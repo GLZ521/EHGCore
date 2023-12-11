@@ -1,0 +1,32 @@
+#include "FecgICAf.h"
+
+MatrixXf FecgICAf(Ref<MatrixXf> Xe,int fs,Ref<MatrixXf> Qf,Ref<MatrixXf> wf){
+
+    MatrixXf Se1(Xe.cols(),Xe.rows());
+
+    printf("\n --------------------------------------------------------- \n");
+//    [progpath, progname] = fileparts(which(mfilename));
+//    fprintf("Program: %s,  record name: %s\n", progname, cName);
+
+    int ndt = Xe.rows();
+    int ns  = Xe.cols();
+
+    float vtime[ndt];
+    for (int i = 0; i < ndt; i++) {
+        vtime[i] = float(i+1.0)/float(fs) ;
+    }
+    VectorXf col_mean = Xe.colwise().mean();
+    VectorXf col_std(ns);
+    Std_col(Xe,col_std);
+    for (int i = 0; i < ns; ++i) {
+        Xe.col(i).array() -= col_mean(i);
+        Xe.col(i) =  Xe.col(i) /col_std(i);
+    }
+
+    int cerr =0;
+    coshFpDeIca(Xe.transpose(),Se1,cerr,Qf,wf);
+    if (cerr)kurtFpDeIca(Xe.transpose(),Se1,cerr,Qf,wf);
+
+    return Se1.transpose();
+}
+

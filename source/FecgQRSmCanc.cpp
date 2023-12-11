@@ -1,0 +1,226 @@
+
+#include "FecgQRSmCanc.h"
+
+
+using namespace Eigen;
+using namespace std;
+MatrixXf weightFun2(int npp,int npd,int fs){
+    int nppc1=floor(float(0.06)*float (fs));
+    int npdc1=floor(float(0.06)*float (fs));
+    int nppc2=floor(float(0.08)*float (fs));
+    int npdc2=int (min(floor(float(0.2)*float (fs)),npd-npdc1));
+    int ii1=1;
+    int ie1=npp-nppc1-nppc2;
+    int ii2=ie1+1;
+    int ie2=ie1+nppc2;
+    int ii3=ie2+1;
+    int ie3=ie2+nppc1+npdc1+1;
+    int ii4=ie3+1;
+    int ie4=ie3+npdc2;
+    int ii5=ie4+1;
+    int ie5=npp+npd+1;
+    MatrixXf wwg(npp+npd+1,1);
+    wwg.middleRows(ii1-1,ie1-ii1+1).array()=0.2;
+    MatrixXf tmp1(nppc2,1);
+    for(int m=0;m<nppc2;m++){
+        tmp1(m,0)=m+1;
+    }
+    wwg.middleRows(ii2-1,ie2-ii2+1).array()=0.2+0.8*tmp1.array()/nppc2;
+    wwg.middleRows(ii3-1,ie3-ii3+1).array()=1;
+    MatrixXf tmp2(npdc2,1);
+    for(int m=0;m<npdc2;m++){
+        tmp2(m,0)=m+1;
+    }
+    wwg.middleRows(ii4-1,ie4-ii4+1).array()=1-0.8*tmp2.array()/npdc2;
+    wwg.middleRows(ii5-1,ie5-ii5+1).array()=0.2;
+    return wwg;
+}
+
+
+/////////iwq 类型
+
+//////diag为x的特征值，即S的对角线上的值
+//void svd(const MatrixXf x,Ref<MatrixXf> U,Ref<MatrixXf> S,Ref<MatrixXf> V,Ref<MatrixXf> diag){
+//    if(x.rows()>x.cols()){
+//        JacobiSVD<MatrixXf> svd(x, ComputeThinU | ComputeFullV);
+//        diag.resize(x.cols(),1);
+//        diag=svd.singularValues();
+//        S.resize(x.cols(),x.cols());
+//        for(int i=0;i<S.cols();i++){
+//            S(i,i)=diag(i,0);
+//        }
+//        U.resize(x.rows(),x.cols());
+//        U=svd.matrixU();
+//        V.resize(x.cols(),x.cols());
+//        V=svd.matrixV();
+//    }else{
+//        JacobiSVD<MatrixXf> svd(x, ComputeFullU | ComputeThinV);
+//        diag.resize(x.rows(),1);
+//        diag=svd.singularValues();
+//        S.resize(x.rows(),x.rows());
+//        for(int i=0;i<S.rows();i++){
+//            S(i,i)=diag(i,0);
+//        }
+//        U.resize(x.rows(),x.rows());
+//        U=svd.matrixU();
+//        V.resize(x.rows(),x.cols());
+//        V=svd.matrixV();
+//    }
+//}
+
+
+/*
+ *
+ * @param x 经过函数FecgInterp内插后的分解得到的原始信号Se
+ * @param qrsM 经过函数FecgQRSmDet得到的母亲QRS波位置
+ * @param fs 内插后的频率2000（内插前为1000）
+ * @return 返回从原始信号Se中剥离母亲心电的信号Xr
+ * @author lidongfang
+ * @create 2023/11/7
+ * */
+
+
+MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
+    int ndt=x.rows();
+    int ns=x.cols();
+
+    int nqrs=qrsM.rows();
+    std::cout<<"Number of detected QRSs="<<nqrs<<std::endl;
+    MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
+//    cout<<rrc<<endl;
+    MatrixXf rrs=rrc/float(fs);/////暂定大小
+    float RRmean=meansc(rrs,4,4);
+
+//    float rrstd=Std1(rrs.col(0));
+//    std::cout<<"RR mean = "<<RRmean<<", stdev = "<<rrstd<<std::endl;
+
+    int npp=int (floor(float(0.2)*float (fs)));
+    int npd=int (floor(float(min(0.5,0.8*(RRmean-0.1)))*float(fs)));
+    int npt=1+npp+npd;
+
+////extend the signals in order to manage the first and the last QRS
+    MatrixXf Xx=x;
+    int npqp=floor(float(0.12)*float (fs));
+    int qi;
+    int npxp;
+    if(qrsM(0,0)-npqp<1){
+        qi=2;
+        npxp=0;
+        Xx.topRows(npqp)=Xx.row(npqp).replicate(npqp,1);
+    }else{
+        qi=1;
+        npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        Xx.resize(x.rows()+npxp,x.cols());
+        if(npxp>1){
+            Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        }
+        Xx.bottomRows(x.rows())=x;
+    }
+    int npqd=int (floor(float(0.14)*float (fs)));
+    int qf=nqrs;
+    if(qrsM(last,0)+npqd>x.rows()){
+        qf-=1;
+        Xx.bottomRows(npqd)=Xx.row(Xx.rows()-npqd-2).replicate(npqd,1);////////////-1?-2
+    }
+    if(rrs.rows()>4){
+        if(qrsM(qf-1,0)+0.85*fs*median(rrs.bottomRows(4))<x.rows()){
+            int npep=int (floor(max(float(0.1)*float(fs),float(0.15)*float(fs)*rrs.bottomRows(4).mean())));
+            Xx.bottomRows(npep)=Xx.row(Xx.rows()-npep-2).replicate(npep,1);
+        }
+    }else{
+        if(qrsM(qf-1,0)+0.85*fs*median(rrs)<x.rows()){
+            int npep=int (floor(max(float(0.1)*float(fs),float(0.15)*float(fs)*rrs.mean())));
+            Xx.bottomRows(npep)=Xx.row(Xx.rows()-npep-2).replicate(npep,1);
+        }
+    }
+    int npxd=max(0,float(qrsM(qf-1,0)+npd-ndt+1));
+    MatrixXf Xx1(Xx.rows()+npxd,Xx.cols());
+    Xx1.topRows(Xx.rows())=Xx;
+    Xx1.bottomRows(npxd)=x.row(x.rows()-1).replicate(npxd,1);
+
+    int ndtx=Xx1.rows();
+    int nqe=qf-qi+1;
+
+////built vectors of indexes (start and end) of QRS window
+    MatrixXi iqw=qrsM.middleRows(qi-1,qf-qi+1);
+    MatrixXi iw=iqw.array()+npxp-npp;
+    MatrixXi fw=iqw.array()+npxp+npd;
+    int iwq,fwq;
+    MatrixXf A=MatrixXf ::Zero(npt,nqe);
+    MatrixXf wwg=weightFun2(npp,npd,fs);
+    MatrixXf Xc=MatrixXf ::Zero(ndtx,ns);
+    for(int i=0;i<ns;i++){
+        for(int j=0;j<nqe;j++){
+            iwq=iw(j,0);
+            fwq=fw(j,0);
+            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwq是否要减一
+        }
+        MatrixXf U(1,1);
+        MatrixXf S(1,1);
+        MatrixXf V(1,1);
+        MatrixXf sv(1,1);
+        if(A.rows()>A.cols()){
+            JacobiSVD<MatrixXf> svd(A, ComputeThinU | ComputeFullV);
+            sv.resize(A.cols(),1);
+            sv=svd.singularValues();
+            S.resize(A.cols(),A.cols());
+            for(int i=0;i<S.cols();i++){
+                S(i,i)=sv(i,0);
+            }
+            U.resize(A.rows(),A.cols());
+            U=svd.matrixU();
+            V.resize(A.cols(),A.cols());
+            V=svd.matrixV();
+        }else{
+            JacobiSVD<MatrixXf> svd(A, ComputeFullU | ComputeThinV);
+            sv.resize(A.rows(),1);
+            sv=svd.singularValues();
+            S.resize(A.rows(),A.rows());
+            for(int i=0;i<S.rows();i++){
+                S(i,i)=sv(i,0);
+            }
+            U.resize(A.rows(),A.rows());
+            U=svd.matrixU();
+            V.resize(A.rows(),A.cols());
+            V=svd.matrixV();
+        }
+        int nds=2;
+//        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
+//        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
+
+        MatrixXf ar;
+        ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
+
+        for(int j=0;j<nqe-1;j++){
+            iwq=iw(j,0);
+            fwq=fw(j,0);
+            Xc.block(iwq,i,fwq-iwq+1,1)=ar.col(j).array()/wwg.array();///////iwq-1???
+        }
+
+        for(int j=0;j<nqe-1;j++){
+            fwq=fw(j,0);
+            int iwqs=iw(j+1,0);
+            if(iwqs>fwq){
+                float dv=Xc(int (iwqs),i)-Xc(int (fwq),i);/////////-1?
+                float pv=dv/(iwqs-fwq);
+                MatrixXf q(int(iwqs-fwq-1),1);
+                for(int m=0;m<q.rows();m++){
+                    q(m,0)=m+1;
+                }
+                Xc.block(fwq+1,i,iwqs-1-fwq,1)=Xc(int (fwq),i)+pv*q.array();
+            }
+        }
+    }
+    MatrixXf Xc1(Xc.rows()-npxd-npxp,Xc.cols());
+    Xc1=Xc.middleRows(npxp,Xc.rows()-npxp-npxd);
+    Se=Xc1;
+    Xc.resize(0,0);
+    MatrixXf Xx2(Xx1.rows()-npxd-npxp,Xx1.cols());
+    Xx2=Xx1.middleRows(npxp,Xx1.rows()-npxp-npxd);
+    MatrixXf Xe(Xc1.rows()-npxd-npxp,Xc1.cols());
+    Xe=Xx2.array()-Xc1.array();
+    return Xe;
+}
+
+
+

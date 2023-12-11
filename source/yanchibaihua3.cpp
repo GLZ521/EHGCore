@@ -1,0 +1,91 @@
+#include "yanchibaihua3.h"
+
+/////生成托普利兹矩阵
+////输入两个一维数组，输出一个维数组
+///c作为第一列，r作为第一行，c，r的第一个元素需相等,len为输出第二维的长度
+///matlab代码中c，r第一个元素始终相等，不考虑不相等情况，若不相等报错r
+void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) {
+    if (r(0,0) != c(0,0)) {
+        printf("error!,r[0]!=c[0]");
+        exit(-1);
+    }
+    int i,j;
+    for (i = 0; i < y.rows(); i++) {
+        for (j = 0; j < y.cols(); j++) {
+            if (j > i){
+                y(i, j) = r(0,j - i);
+            }else if (j < i){
+                y(i, j) = c(0,i - j);
+            }else{
+                y(i, j) = c(0,0);}
+        }
+    }
+}
+
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q){
+    float cond;
+    int Nsignal =x.rows();
+    int Nsample=x.cols();
+    MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
+    for(int i=0;i<Nsignal;i++){
+        MatrixXf r=MatrixXf::Zero(1,2*R+1);
+        MatrixXf c=MatrixXf::Zero(1,Nsample);
+        r.leftCols(R+1)=x(i,seq(R,0,Eigen::fix<-1>));
+        c.leftCols(x.cols()-R)=x(i,lastN(x.cols()-R));
+        toeplitz(r,c,xt.middleRows(i*(2*R+1),2*R+1));
+    }
+    xt=xt-xt.rowwise().mean()*MatrixXf::Ones(1,Nsample);
+    MatrixXf x_cov(Nsignal,Nsignal);
+    x_cov=(xt*xt.transpose()).array()/(Nsample-1);
+    JacobiSVD<MatrixXf> svd(x_cov, ComputeFullU | ComputeFullV);
+    MatrixXf sv=svd.singularValues();
+    JacobiSVD<MatrixXf> svd1(x_cov.inverse(), ComputeFullU | ComputeFullV);
+    MatrixXf sv1=svd1.singularValues();
+    cond=sv.maxCoeff()*sv1.maxCoeff();
+    Eigen::SelfAdjointEigenSolver<Eigen::MatrixXf> eigensolver(x_cov);
+    MatrixXf lamda=eigensolver.eigenvalues();
+    MatrixXf E=eigensolver.eigenvectors();
+    MatrixXf D=lamda.asDiagonal();
+    x_cov.resize(0,0);
+    int num=lamda.size();
+    int trun=floor(float (num)*float(1-po));
+    MatrixXf w=lamda;
+    MatrixXi j(lamda.rows(),lamda.cols());
+    for(int i=0;i<lamda.rows();i++){
+        j(i,0)=i;
+    }
+    quicksort(w,j,0,w.size()-1,0);
+    MatrixXf E1(E.rows(),trun);
+    for(int i=0;i<trun;i++){
+        E1.col(i)=E.col(j(i,0));
+    }
+//    E1.col(2)=E1.col(2).array()*(-1);
+//    E1.col(3)=E1.col(3).array()*(-1);
+//    E1.col(4)=E1.col(4).array()*(-1);
+//    E1.col(7)=E1.col(7).array()*(-1);
+//    E1.col(9)=E1.col(9).array()*(-1);
+//    E1.col(11)=E1.col(11).array()*(-1);
+    MatrixXf D1;
+    D1=w.topRows(trun).asDiagonal();
+    D1=D1.array().sqrt();
+    Q=D1.ldlt().solve(E1.transpose());
+    MatrixXf y=Q*xt;
+    return y;
+}
+
+MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q){
+    float cond;
+    int Nsignal =x.rows();
+    int Nsample=x.cols();
+    MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
+    for(int i=0;i<Nsignal;i++){
+        MatrixXf r=MatrixXf::Zero(1,2*R+1);
+        MatrixXf c=MatrixXf::Zero(1,Nsample);
+        r.leftCols(R+1)=x(i,seq(R,0,Eigen::fix<-1>));
+        c.leftCols(x.cols()-R)=x(i,lastN(x.cols()-R));
+        toeplitz(r,c,xt.middleRows(i*(2*R+1),2*R+1));
+    }
+    xt=xt-xt.rowwise().mean()*MatrixXf::Ones(1,Nsample);
+    MatrixXf y=Q*xt;
+    return y;
+}

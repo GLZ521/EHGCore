@@ -1,0 +1,17 @@
+#ifndef ALGORITHM_YANCHIBAIHUA3_H
+#define ALGORITHM_YANCHIBAIHUA3_H
+
+#include "Eigen/Dense"
+#include "Eigen/LU"
+#include <stdlib.h>
+#include <stdio.h>
+#include "Eigen/SVD"
+#include <iostream>
+#include "sort.h"
+
+using namespace Eigen;
+
+void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y);
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q);
+MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q);
+#endif //ALGORITHM_YANCHIBAIHUA3_H
