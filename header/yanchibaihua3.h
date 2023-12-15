@@ -10,8 +10,8 @@
 #include "sort.h"
 
 using namespace Eigen;
-
+using namespace std;
 void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y);
-MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q);
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,Ref<MatrixXf> Q);
 MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q);
 #endif //ALGORITHM_YANCHIBAIHUA3_H

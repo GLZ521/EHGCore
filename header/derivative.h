@@ -9,7 +9,7 @@
 using namespace Eigen;
 using namespace std;
 
-MatrixXf derivative(const MatrixXf &ecg);
+MatrixXf derivative(const MatrixXf &ecg,int fs);
 
 
 

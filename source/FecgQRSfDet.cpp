@@ -1,5 +1,5 @@
 #include "FecgQRSfDet.h"
-
+#include "constant.h"
 
 /**
  *matlab一些内置函数转换
@@ -312,7 +312,7 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
         else
             vsdx = -vdx;
     }
-cout<<vsdx.size()<<endl;
+//    cout<<vsdx.size()<<endl;
     int j=1;
     float RRsm=RRsi;
     float RRcm=RRsm*float(fs);
@@ -327,11 +327,17 @@ cout<<vsdx.size()<<endl;
         if(flag++>25){
             break;
         }
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"dset2::"<<QRSrefj<<endl;
+#endif
         int QRSrefjlmi=int(max(QRSrefj-wleft,1));
         int QRSrefjrma=int(min(float(QRSrefj+wright),float(vdx.rows())));
+#ifdef FecgQRSfDet_LoG_ON
+        if (QRSrefjrma<-21474827)
+            int stop = 1;
         cout<<"error 332 "<<"jlmi: "<<QRSrefjlmi<<" jrma: "<<QRSrefjrma<<" max: "<<QRSrefj-wleft<<" min1: "<<QRSrefj+wright<<" min2: "<<vdx.rows()<<" refj: "<<QRSrefj<<endl;
         cout<<" wleft: "<<wleft<<" wright: "<<wright<<endl;
+#endif
         if(j>1){
             weightw=MatrixXf::Ones(wleft+wright+1,1);
             for(int k=wrightc;k<=wright;k++){
@@ -351,7 +357,9 @@ cout<<vsdx.size()<<endl;
             int imaxs1=0;
             imaxs=0;
             maxs=(weightw.array()*vsdx.middleRows(QRSrefjlmi-1,QRSrefjrma-QRSrefjlmi+1).array()).maxCoeff(&imaxs,&imaxs1);
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"err 354"<<"vsdx size"<<vsdx.rows()<<" "<<vsdx.cols()<<" imaxs:"<<imaxs<<endl;
+#endif
 //            cout<<"vsdx0"<<vsdx.middleRows(QRSrefjlmi-1,QRSrefjrma-QRSrefjlmi+1)<<endl;
         }else{
             weightw=MatrixXf::Ones(wleft+wright+1,1);
@@ -361,28 +369,37 @@ cout<<vsdx.size()<<endl;
                 else
                     weightw(wleft+k,0)= weightw(wleft+k-1,0);
             }
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"resize error 364:"<<QRSrefjrma-QRSrefjlmi+1<<" original size: "<<wleft+wright+1<<endl;
+#endif
             weightw.conservativeResize(QRSrefjrma-QRSrefjlmi+1,1);
             int imaxs1=0;
             imaxs=0;
             maxs=(weightw.array()*vsdx.middleRows(QRSrefjlmi-1,QRSrefjrma-QRSrefjlmi+1).array()).maxCoeff(&imaxs,&imaxs1);
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"err 369"<<"vsdx size"<<vsdx.rows()<<" "<<vsdx.cols()<<" imaxs:"<<imaxs<<endl;
+#endif
         }
         if(maxs>th*weightw(imaxs,0)){
             QRSrefj=QRSrefjlmi-1+imaxs;
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"err 373"<<QRSrefj<<endl;
             cout<<"j:"<<j<<endl;
             cout<<weightw.rows()<<"QRSref "<<QRSref.size()<<endl;
+#endif
             QRSref(j-1,0)=QRSrefj;
             float sz2=0;
             float RRczest=0;
             MatrixXf RRcVzj=MatrixXf ::Zero(1,1);
+            float RRcmp=0;
             if(j>1){
                 float RRcj=QRSref(j-1,0)-QRSref(j-2,0);
-                float RRcmp=RRcm;
+                RRcmp=RRcm;
                 float RRczj=RRcj-RRcmp;
                 RRcVz(j-1,0)=RRczj;
+#ifdef FecgQRSfDet_LoG_ON
                 cout<<"err 384"<<endl;
+#endif
                 RRcm=RRcmp+float(0.05)*sign(RRczj)*min(abs(RRczj),float(0.05)*RRcmp);
                 RRsm=RRcm/float(fs);
                 if(RRsm<RRst*float (0.5)||RRsm>RRst*float(2.5)){
@@ -394,18 +411,37 @@ cout<<vsdx.size()<<endl;
                 wleftc= int(round(float(0.02)*RRsm*float(fs)));
                 wrightc= int(round(float(0.02)*RRsm*float(fs)));
                 RRest=RRcm;
+#ifdef FecgQRSfDet_LoG_ON
                 cout<<"err 395 RRcVz size "<<RRcVz.rows()<<endl;
+#endif
                 if(j==m+1){
+#ifdef FecgQRSfDet_LoG_ON
                     cout<<"err 398"<<endl;
+#endif
                     RRcVzj=RRcVz.middleRows(1,m);
                     MatrixXf a=lpc(RRcVzj,m);//////////debug
                     w=(-1*a(seq(a.rows()-1,1,fix<-1>),0));
 //                    MatrixXf RRczest1=w*RRcVzj;
+#ifdef FecgQRSfDet_LoG_ON
+                    cout<<"RRcVz:"<<RRcVz<<endl;
+                    cout<<"RRcVzj:"<<RRcVzj<<endl;
+                    cout<<"RRczest:"<<RRczest<<endl;
+                    cout<<"lpc:"<<lpc<<endl;
+                    cout<<"a:"<<a<<endl;
+#endif
                     RRczest=(w.transpose()*RRcVzj)(0,0);////////////
+#ifdef FecgQRSfDet_LoG_ON
+                    cout<<"RRczest:"<<RRczest<<endl;
+                    cout<<"w.transpose():"<<w.transpose()<<endl;
+                    cout<<"RRcVzj:"<<RRcVzj<<endl;
+                    cout<<"(w.transpose()*RRcVzj)(0,0):"<<(w.transpose()*RRcVzj)(0,0)<<endl;
+#endif
                     RRest=RRcmp+RRczest;
                     sz2=((RRcVzj.transpose()*RRcVzj)/m)(0,0);
                 }else if(j>m+1){
+#ifdef FecgQRSfDet_LoG_ON
                     cout<<"err 408"<<endl;
+#endif
                     sz2+=alp*sign(RRczj*RRczj-sz2)*min(RRczj*RRczj-sz2,sz2);
                     float cp=float(0.01)*sz2;
                     float er=RRczj-RRczest;
@@ -416,21 +452,48 @@ cout<<vsdx.size()<<endl;
                         w=0.97*w;
                     }
                     RRczest=(w.transpose()*RRcVzj)(0,0);
-                    if(abs(RRczest)>0.03*RRcmp)
+#ifdef FecgQRSfDet_LoG_ON
+                    if (isnan(RRczest)){
+                        cout<<"RRczest:"<<RRczest<<endl;
+                        cout<<"w.transpose():"<<w.transpose()<<endl;
+                        cout<<"RRcVzj:"<<RRcVzj<<endl;
+                        cout<<"(w.transpose()*RRcVzj)(0,0):"<<(w.transpose()*RRcVzj)(0,0)<<endl;
+                    }
+#endif
+                    if(abs(RRczest)>0.03*RRcmp){
+#ifdef FecgQRSfDet_LoG_ON
+                        cout<<"RRczest:"<<RRczest<<endl;
+#endif
                         RRczest=sign(RRczest)*float(0.03)*RRcmp;
+#ifdef FecgQRSfDet_LoG_ON
+                        cout<<"RRczest:"<<RRczest<<endl;
+#endif
+                    }
+
                     RRest=RRcmp+RRczest;
                 }
             }
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"err 424 RRest: "<<round(RRest)<<"refj : "<<QRSrefj<<endl;
+            if (isnan(RRest)){
+                int stop =1 ;
+                cout<<"RRczest:"<<RRczest<<endl;
+                cout<<"RRcmp:"<<RRcmp<<endl;
+            }
+#endif
             QRSrefj=QRSrefj+int(round(RRest));
             j+=1;
         }else{
+#ifdef FecgQRSfDet_LoG_ON
             cout<<"err 428 jlmi"<<QRSrefjlmi<<" imaxs: "<<imaxs<<" wleft: "<<wleft<<endl;
+#endif
             QRSrefj=QRSrefjlmi+imaxs+wleft;
         }
     }
     if(j>1) {
+#ifdef FecgQRSfDet_LoG_ON
         cout << "resize error 420:" << j << " original size: " << QRSref.rows() << endl;
+#endif
         QRSref.conservativeResize(j - 1, 1);
     }else
         QRSref.resize(0,0);
@@ -448,7 +511,27 @@ cout<<vsdx.size()<<endl;
  * @update 2023/11/17
  * */
 MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
+    if (x0.rows()!=WINDOW_SIZE*inter || x0.cols()!= CHANNELS*(2*R_delay+1)){
+        cout<<"FecgQRSfDet error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x0.rows()<<","<<x0.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS*(2*R_delay+1)<<")"<<endl;
+    }
+    if(!x0.any()){
+        cout<<"FecgQRSfDet error :input data is all 0!"<<endl;
+    }
+    if(!qrsM.any()){
+        cout<<"FecgQRSfDet error :input qrsM is all 0!"<<endl;
+    }
+    if(fs!=FS*inter){
+        cout<<"FecgQRSfDet error :input fs*inter is not FS*inter!"<<endl;
+        cout<<"input*inter fs is:"<<fs<<endl;
+        cout<<"FS*inter is:"<<FS*inter<<endl;
+    }
+
+#ifdef FecgQRSfDet_LoG_ON
     cout<<"start fdet"<<endl;
+#endif
+
     int ndt=x0.rows();
     int ns=x0.cols();
     MatrixXf qrsMs=qrsM.array()/fs;
@@ -537,7 +620,9 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
     MatrixXf RRms=(diff(qrsM))/float(fs);
     QRSFS qrsFs[ns];
     QRSFS RRfs[ns];
+#ifdef FecgQRSfDet_LoG_ON
     cout<<"error 523"<<endl;
+#endif
     for(int ic=0;ic<ns;ic++){
 
         MatrixXf decgic=decgr.col(ic);
@@ -558,9 +643,11 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
             RRfs[ic].data.resize(0,0);
             continue;
         }
-        cout<<"qrsFp1 size"<<qrsFp1.rows()<<" "<<qrsFp1.cols()<<endl;
         MatrixXf RRfs1=diff(qrsFp1)/float(fs);
+#ifdef FecgQRSfDet_LoG_ON
+        cout<<"qrsFp1 size"<<qrsFp1.rows()<<" "<<qrsFp1.cols()<<endl;
         cout<<"err 536 "<<"RRfs1:: "<<RRfs1.rows()<<" "<<RRfs1.cols()<<endl;
+#endif
         MatrixXf RRfsc11=RRfs1;
         MatrixXi index=MatrixXi::Zero(RRfs1.rows(),RRfs1.cols());
         for(int i=0;i<index.rows();i++){
@@ -584,7 +671,9 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 //        找到RR间隔的众数即为RRst
         nb.maxCoeff(&ibm,&minkkkkk);
         float RRst=vp(ibm,0);
-cout<<"error 553"<<endl;
+#ifdef FecgQRSfDet_LoG_ON
+        cout<<"error 553"<<endl;
+#endif
         MatrixXf adRR=diff(RRfs1).array().abs();
 //        cout<<"adRR::"<<endl;
 //        cout<<adRR<<endl;
@@ -608,7 +697,9 @@ cout<<"error 553"<<endl;
         VectorXi ieRRok(0);
         int im=0;
         int flag=0;
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"error 577"<<endl;
+#endif
         while(RRoklen==0){
             //防止陷入死循环
             if(flag++>100){
@@ -663,11 +754,15 @@ cout<<"error 553"<<endl;
             RRfs[ic].data.resize(0,0);
             continue;
         }
-cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ierrok: "<<ieRRok(im)-1<<endl;
+#ifdef FecgQRSfDet_LoG_ON
+        cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ierrok: "<<ieRRok(im)-1<<endl;
+#endif
         float RRsmi=RRfs1.middleRows(isRRok(im)-1,ieRRok(im)-isRRok(im)+1).mean();
         int iqis=qrsFp1(isRRok(im)-1,0);
         int iqie=qrsFp1(ieRRok(im)-1,0);
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"iqis:: "<<iqis<<"iqie:: "<<iqie<<endl;
+#endif
         float sgnOklens=float(iqie-iqis)/float(fs);
 
 ////        %   --- Fetal QRS detection in backward direction starting from the end
@@ -676,7 +771,9 @@ cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ie
         MatrixXf tmp1=adecgBpic(seq(iqie,0,fix<-1>),0);
         MatrixXf tmp2=decgic(seq(iqie,0,fix<-1>),0);
         ////倒序切片不是block，直接作为函数参数报错，可设置临时变量
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"error 641"<<endl;
+#endif
         MatrixXf qrsFb=QRSdetectorF2(tmp1,tmp2,fs,pth,RRst,RRsmi,sgnOklens,1);
         tmp1.resize(0,0);
         tmp2.resize(0,0);
@@ -690,18 +787,22 @@ cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ie
 ////        %   --- Fetal QRS detection in forward direction starting from the beginning
 ////        %       of the identified "good"  RR interval
         pth=0.2;
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"error 650"<<endl;
+#endif
         MatrixXf qrsFf=QRSdetectorF2(adecgBpic.bottomRows(adecgBpic.rows()-iqis+1),decgic.bottomRows(decgic.rows()-iqis+1),fs,pth,RRst,RRsmi,sgnOklens,0);/////
         if(qrsFf.size()==0){
             qrsFs[ic].data.resize(0,0);
             RRfs[ic].data.resize(0,0);
             continue;
         }
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"error 652"<<endl;
+#endif
         qrsFf=iqis+qrsFf.array();
         MatrixXf qrsFic=MatrixXf::Zero(1,1);
         if(qrsFb.size()==0) {
-            if(qrsFic.size()==0){
+            if(qrsFf.size()==0){
                 qrsFs[ic].data.resize(0,0);
                 RRfs[ic].data.resize(0,0);
                 continue;
@@ -757,7 +858,9 @@ cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ie
                 }
             }
         }
+#ifdef FecgQRSfDet_LoG_ON
         cout<<"error 688"<<endl;
+#endif
         MatrixXf qrsFsic=qrsFic.cast<float>()/float(fs);
         MatrixXf RRfsic=diff(qrsFsic);
 
@@ -773,7 +876,9 @@ cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ie
     MatrixXf maddRR=MatrixXf ::Zero(ns,1);
     MatrixXf cFMsim=MatrixXf ::Zero(ns,1);
     MatrixXf chanIqf=MatrixXf ::Zero(ns,1);
+#ifdef FecgQRSfDet_LoG_ON
     cout<<"error 703"<<endl;
+#endif
     for(int ic=0;ic<ns;ic++){
         //某通道信号质量很差，5s窗长找到胎心数量小于3，丢弃此通道，
         if(RRfs[ic].data.rows()<3){

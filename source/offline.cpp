@@ -4,7 +4,35 @@
 
 #include "offline.h"
 
+///文件输出函数
+void file_output(char* loadpath,const MatrixXf array) {
+    char* filepath = (char*)malloc(strlen(loadpath) + 1);
+    if (filepath == NULL) {
+        printf("Memory allocation error.");
+        exit(1);
+    }
 
+    sprintf(filepath, "%s", loadpath);
+    FILE *fpWrite = fopen(filepath, "w");
+    if (fpWrite == NULL) {
+        printf("File can not open.");
+        fflush(stdout);
+        exit(1);
+    }
+
+    for (int i = 0; i < array.rows(); i++){
+        for (int j = 0; j < array.cols(); ++j) {
+            if(j!=array.cols()-1)
+                fprintf(fpWrite, "%f  ", array(i,j));
+            else
+                fprintf(fpWrite, "%f\n", array(i,j));
+        }
+    }
+    printf("成功写入。\n");
+    fclose(fpWrite);
+    free(filepath);
+    fpWrite = NULL;
+}
 /**
  * 主要参数
  * @param fs 采样频率
@@ -15,11 +43,24 @@
 */
 
 void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf){
-    if(!ECG.any()){
-        cout<<"ECG error :all 0"<<endl;
-        exit('0');
+    if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
+        cout<<"offline error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
     }
-
+    if(!ECG.any()){
+        cout<<"offline error :input data is all 0!"<<endl;
+    }
+    if(fs!=FS){
+        cout<<"offline error :input fs is not FS!"<<endl;
+        cout<<"input fs is"<<fs<<endl;
+        cout<<"FS is"<<FS<<endl;
+    }
+    if(R!=R_delay){
+        cout<<"offline error :input R is not R_delay!"<<endl;
+        cout<<"input R is"<<R<<endl;
+        cout<<"R_delay is"<<R_delay<<endl;
+    }
     int indexm;
     MatrixXf Sem_all;
     double start=clock();
@@ -34,16 +75,17 @@ void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf
     Se.resize(0,0);
     MatrixXi qrsM =   FecgQRSmDet(xo,fs,indexm);
     MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all);
+//    cout<<"qrsM:"<<qrsM<<endl;
     Sem_all.resize(0,0);
     xo.resize(0,0);
     qrsM.resize(0,0);
-    MatrixXf Xr2  =   derivative(Xr);
+    MatrixXf Xr2  =   derivative(Xr,fs);
     Xr.resize(0,0);
     MatrixXf Z    =   yanchibaihua3(Xr2.transpose(),R,PO,Qf);////Qf为胎儿的白化矩阵
     Xr2.resize(0,0);
     MatrixXf Zt   =   Z.transpose();
     Z.resize(0,0);
-    FecgICAm(Zt,fs,Qf,wf);////wf为胎儿的解混向量
+    FecgICAf(Zt,fs,wf);////wf为胎儿的解混向量
     Zt.resize(0,0);
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;

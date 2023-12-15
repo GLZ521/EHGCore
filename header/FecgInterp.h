@@ -13,10 +13,10 @@ using namespace Eigen;
 #include <iostream>
 #include "fftw3.h"
 #include "interpft.h"
-//////////////¶¯Ì¬¶þÎ¬Êý×é£¬ÐèÊäÈëÊý×éÐÐÁÐ´óÐ¡
+//////////////ï¿½ï¿½Ì¬ï¿½ï¿½Î¬ï¿½ï¿½ï¿½é£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð´ï¿½Ð¡
 using namespace Eigen;
 using namespace std;
 
 
-MatrixXf FecgInterp(MatrixXf x,int &fs, int inter );
+MatrixXf FecgInterp(MatrixXf x,int &fs, int inter1 );
 #endif //SAMAT_C_FECGINTERP_H

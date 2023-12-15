@@ -1,7 +1,7 @@
 //
 // Created by lidon on 2023/11/2.
 //
-
+#include "constant.h"
 #include "FecgNotchFilt.h"
 
 
@@ -56,6 +56,22 @@ MatrixXf findi(const MatrixXf &bot,const MatrixXf &top,const MatrixXf &x){
 * @return  60000*4的矩阵,输出陷波滤波后的信号矩阵(每列一个通道信号)。
 */
 MatrixXf FecgNotchFilt(const MatrixXf &x,int fs){
+    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+        cout<<"FecgNotchFilt error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"FecgNotchFilt error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(fs!=FS){
+        cout<<"FecgNotchFilt error :input fs is not FS!"<<endl;
+        cout<<"input fs is:"<<fs<<endl;
+        cout<<"FS is:"<<FS<<endl;
+        return x;
+    }
     int ndt=x.rows();
     int ns=x.cols();
     MatrixXf Xf =MatrixXf ::Zero(ndt,ns);
@@ -89,6 +105,8 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs){
         float pestd50w=Std1(Px(iFes50w.col(0),0));
         float d50P=maxP50-pem50w;
         bool e50=d50P>5*pestd50w;
+
+
 
         bot.resize(1,1);
         top.resize(1,1);

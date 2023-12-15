@@ -1,6 +1,6 @@
 #include "FecgImpArtCanc.h"
 #include <stdlib.h>
-
+#include "constant.h"
 //MatrixXf Medfilt1(MatrixXf x,int m){
 //    MatrixXf win=MatrixXf ::Zero(m,1);
 //
@@ -161,6 +161,22 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 * @return  60000*4?????,??????????????????????(????????????)??
 */
 MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
+    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+        cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"FecgImpArtCanc error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(fs!=FS){
+        cout<<"FecgImpArtCanc error :input fs is not FS!"<<endl;
+        cout<<"input fs is:"<<fs<<endl;
+        cout<<"FS is:"<<FS<<endl;
+        return x;
+    }
     int ndt=x.rows();
     int ns=x.cols();
 ////Set the first ten samples to the median of the following three

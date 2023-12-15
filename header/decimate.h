@@ -11,5 +11,5 @@
 #include"Eigen/Dense"
 
 using namespace Eigen;
-
+void decimate(const MatrixXf &x,int r,MatrixXf &y);
 #endif //ALGORITHM_DECIMATE_H
