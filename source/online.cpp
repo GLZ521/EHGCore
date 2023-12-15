@@ -48,7 +48,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     Se=Se.transpose().eval();
     //扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
     // 若不需要此函数,将函数注释，将以下的xo替换成Se
-    MatrixXf xo   =   FecgInterp(Se,fs,inter);
+    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
     Se.resize(0,0);
     //检测母亲心电，输出通道最好的序列
     qrsM =   FecgQRSmDet(xo,fs,indexm);

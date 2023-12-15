@@ -6,11 +6,11 @@
 #define ALGORITHM_CONSTANT_H
 
 // NOTE 通道数，可调整，解析文件有用到。
-#define CHANNELS (4)
+#define CHANNELS (16)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 窗口大小，可调整
-#define WINDOW_SIZE (1000)
+#define WINDOW_SIZE (100)
 // 步长大小，可调整
 #define WINDOW_STEP (20)
 
@@ -21,9 +21,9 @@
 
 //#define fs (1000) fs会改变
 //延迟白化中的截取长度的剩余比例
-#define po (0.0)
+#define PO (0.0)
 //频率在插值函数中的倍率
-#define inter (2)
+#define INTER (2)
 //延迟因子
 #define R_delay (1)
 

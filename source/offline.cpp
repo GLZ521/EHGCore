@@ -30,7 +30,7 @@ void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf
     Xd.resize(0,0);
     MatrixXf Se   =   FecgICAm(Xf,fs,Qm,wm);////Qm,wm为母亲的白化矩阵和解混向量，需保存下来，在线直接用
     Xf.resize(0,0);
-    MatrixXf xo   =   FecgInterp(Se,fs,inter);
+    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
     Se.resize(0,0);
     MatrixXi qrsM =   FecgQRSmDet(xo,fs,indexm);
     MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all);
@@ -39,7 +39,7 @@ void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf
     qrsM.resize(0,0);
     MatrixXf Xr2  =   derivative(Xr);
     Xr.resize(0,0);
-    MatrixXf Z    =   yanchibaihua3(Xr2.transpose(),R,po,Qf);////Qf为胎儿的白化矩阵
+    MatrixXf Z    =   yanchibaihua3(Xr2.transpose(),R,PO,Qf);////Qf为胎儿的白化矩阵
     Xr2.resize(0,0);
     MatrixXf Zt   =   Z.transpose();
     Z.resize(0,0);

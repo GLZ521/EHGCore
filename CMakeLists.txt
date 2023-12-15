@@ -52,8 +52,7 @@ else()
             main.cpp
             ${TEST_SOURCE}
             ${ALGORITHM_SOURCE}
-            ${DATA_SOURCE}
-            source/decimate.cpp header/decimate.h)
+            ${DATA_SOURCE})
 endif ()
 
 
