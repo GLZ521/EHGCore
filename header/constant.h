@@ -10,7 +10,7 @@
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 窗口大小，可调整
-#define WINDOW_SIZE (100)
+#define WINDOW_SIZE (1000)
 // 步长大小，可调整
 #define WINDOW_STEP (200)
 // 采样率大小，可调整
@@ -21,11 +21,11 @@
 //频率在插值函数中的倍率
 #define INTER (2)
 //延迟因子
-#define R_delay (1)
+#define R_DELAY (1)
 //在线识别中取母亲的后mother_thre个数据计算心率
-#define mother_thre (3)
+#define MOTHER_THRE (3)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
-#define fetal_thre (4)
+#define FETAL_THRE (4)
 
 ////日志开关
 //开关FecgQRSfDet_LOG_ON日志
@@ -33,13 +33,13 @@
 //开关FecgICAm FecgICAf函数日志
 //#define FecgICAmf_LOG_ON
 //开关main函数查看Qm QF wm wf日志
-#define main_LOG_ON
+#define MAIN_LOG_ON
 //开关在线测试
-#define online_test
+#define ONLINE_TEST
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
-#define online_LOG_ON
+#define ONLINE_LOG_ON
 
 #define IMU_DATA_SIZE (6)
 #define TOUCH_STATUS_SIZE (CHANNELS/8 + 1)

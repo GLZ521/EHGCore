@@ -56,10 +56,10 @@ void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf
         cout<<"input fs is"<<fs<<endl;
         cout<<"FS is"<<FS<<endl;
     }
-    if(R!=R_delay){
-        cout<<"offline error :input R is not R_delay!"<<endl;
+    if(R!=R_DELAY){
+        cout<<"offline error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
-        cout<<"R_delay is"<<R_delay<<endl;
+        cout<<"R_DELAY is"<<R_DELAY<<endl;
     }
     int indexm;
     MatrixXf Sem_all;

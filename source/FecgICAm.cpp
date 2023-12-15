@@ -103,7 +103,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 //                0.238207245810665,
 //                -0.323733855505382,
 //                -0.0942937869379045;
-//    }else if(numVars==(2*R_delay+1)*CHANNELS){
+//    }else if(numVars==(2*R_DELAY+1)*CHANNELS){
 //
 //        ws<<0.450129285147175,
 //                -0.268861486425712,
@@ -548,7 +548,7 @@ void coshFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1)
 //                0.238207245810665,
 //                -0.323733855505382,
 //                -0.0942937869379045;
-//    }else if(numVars==(2*R_delay+1)*CHANNELS){
+//    }else if(numVars==(2*R_DELAY+1)*CHANNELS){
 //
 //        ws<<0.450129285147175,
 //                -0.268861486425712,
@@ -885,18 +885,18 @@ void kurtFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1)
 void FecgICAf(Ref<MatrixXf> X,int fs,Ref<MatrixXf> wf){
 
 //    MatrixXf X(x_row,x_col);
-    if (X.rows()!=WINDOW_SIZE*inter || X.cols()!= CHANNELS*(2*R_delay+1)){
+    if (X.rows()!=WINDOW_SIZE*INTER || X.cols()!= CHANNELS*(2*R_DELAY+1)){
         cout<<"FecgICAf error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS*(2*R_delay+1)<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
     }
     if(!X.any()){
         cout<<"FecgICAf error :input data is all 0!"<<endl;
     }
-    if(fs!=FS*inter){
+    if(fs!=FS*INTER){
         cout<<"FecgICAf error :input fs*inter is not FS*inter!"<<endl;
         cout<<"input*inter fs is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*inter<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
     }
 
 //    printf("\n --------------------------------------------------------- \n");

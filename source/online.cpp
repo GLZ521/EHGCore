@@ -40,10 +40,10 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         cout<<"input fs is"<<fs<<endl;
         cout<<"FS is"<<FS<<endl;
     }
-    if(R!=R_delay){
-        cout<<"online error :input R is not R_delay!"<<endl;
+    if(R!=R_DELAY){
+        cout<<"online error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
-        cout<<"R_delay is"<<R_delay<<endl;
+        cout<<"R_DELAY is"<<R_DELAY<<endl;
     }
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
         cout<<"online Qm, wm, Qf, wf error"<<endl;
@@ -72,7 +72,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     Se=Se.transpose().eval();
     //扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
     // 若不需要此函数,将函数注释，将以下的xo替换成Se
-    MatrixXf xo   =   FecgInterp(Se,fs,inter);
+    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
 
 
 
@@ -83,7 +83,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 
     cout<<"qrsM:"<<qrsM<<endl;
 
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmDet is right"<<endl;
 #endif
     //输出滤波后的通道质量最好的原始信号
@@ -94,7 +94,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 
 
 
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmCanc is right"<<endl;
 #endif
     //输出质量最好的母亲心电
@@ -107,7 +107,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 
     //延迟白化,延迟需不需要，看测试
     MatrixXf Z    =   yanchibaihua(Xr2.transpose(),R,Qf);
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"yanchibaihua is right"<<endl;
 #endif
 
@@ -122,12 +122,12 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     loadpath = "F:\\2.txt";
     file_output(loadpath,Ser);
 
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"count is right"<<endl;
 #endif
     //检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>());
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
     qrsf=(qrsFcfica*float(fs)).cast<int>();
@@ -140,7 +140,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     loadpath = "F:\\3.txt";
     file_output(loadpath,Sef_all);
 
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmCanc_f is right"<<endl;
 #endif
     Xr.resize(0,0);

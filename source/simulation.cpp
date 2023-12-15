@@ -30,8 +30,8 @@ void simulation(){
     int point_size = emg_values[0].size() ;
     // 分离数据，模拟实际使用情况。存储CHANNELS的数据
     EmgData emg_data(CHANNELS, WINDOW_SIZE, WINDOW_STEP) ;
-    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1)),wf(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1));
-    int offline_row_size = WINDOW_SIZE * 40 ;
+    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
+    int offline_row_size = WINDOW_SIZE * 1 ;
     MatrixXf offline_ecg( offline_row_size, CHANNELS);
     MatrixXf  Sem_step, Sef_step, Semf_step;
     MatrixXi  RRm, RRf;
@@ -44,7 +44,7 @@ void simulation(){
             if (i < offline_row_size) {
                 offline_ecg(i, j) = point;
                 if (i == offline_row_size - 1){
-                    offline(FS, R_delay, offline_ecg, Qm, wm, Qf, wf);
+                    offline(FS, R_DELAY, offline_ecg, Qm, wm, Qf, wf);
                     online_on = true ;
                 }
             }else {
@@ -78,7 +78,7 @@ void process_window(EmgData &emg_data){
     MatrixXf  Sem_step, Sef_step, Semf_step;
     MatrixXi  RRm, RRf;
     int mhr, fhr;
-    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1)),wf(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1));
+    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
     // 按照通道数来遍历得到缓存
     int size = emg_data.getSingleChannelSize() ;
     MatrixXf ECG( size, CHANNELS);
@@ -92,5 +92,5 @@ void process_window(EmgData &emg_data){
         }
     }
     cout << content << endl ;
-    offline(FS, R_delay, ECG, Qm, wm, Qf, wf);
+    offline(FS, R_DELAY, ECG, Qm, wm, Qf, wf);
 }

@@ -83,10 +83,10 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
-    if (x.rows()!=WINDOW_SIZE*inter || x.cols()!= CHANNELS){
+    if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS<<")"<<endl;
+        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
         return x;
     }
     if(!x.any()){
@@ -97,10 +97,10 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
         return x;
     }
-    if(fs!=FS*inter){
+    if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*inter<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
         return x;
     }
     int ndt=x.rows();

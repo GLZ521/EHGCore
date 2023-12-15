@@ -23,26 +23,26 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
 }
 
 MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,Ref<MatrixXf> Q){
-    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*inter){
+    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*INTER){
         cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*inter<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*INTER<<")"<<endl;
         return x;
     }
     if(!x.any()){
         cout<<"yanchibaihua3 error :input data is all 0!"<<endl;
         return x;
     }
-    if(R!=R_delay){
-        cout<<"yanchibaihua3 error :input R is not R_delay!"<<endl;
+    if(R!=R_DELAY){
+        cout<<"yanchibaihua3 error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
-        cout<<"R_delay is"<<R_delay<<endl;
+        cout<<"R_DELAY is"<<R_DELAY<<endl;
         return x;
     }
-    if(po1!=po){
+    if(po1!=PO){
         cout<<"yanchibaihua3 error :input po is not po!"<<endl;
         cout<<"input po is:"<<po1<<endl;
-        cout<<"po is:"<<po<<endl;
+        cout<<"po is:"<<PO<<endl;
         return x;
     }
     float cond;
@@ -96,26 +96,26 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,Ref<MatrixXf> Q){
 }
 
 MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q){
-    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*inter){
+    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*INTER){
         cout<<"yanchibaihua error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*inter<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*INTER<<")"<<endl;
         return x;
     }
     if(!x.any()){
         cout<<"yanchibaihua error :input data is all 0!"<<endl;
         return x;
     }
-    if(R!=R_delay){
-        cout<<"yanchibaihua error :input R is not R_delay!"<<endl;
+    if(R!=R_DELAY){
+        cout<<"yanchibaihua error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
-        cout<<"R_delay is"<<R_delay<<endl;
+        cout<<"R_DELAY is"<<R_DELAY<<endl;
         return x;
     }
-    if (Q.rows()!=CHANNELS*(2*R_delay+1) || Q.cols()!= CHANNELS*(2*R_delay+1)){
+    if (Q.rows()!=CHANNELS*(2*R_DELAY+1) || Q.cols()!= CHANNELS*(2*R_DELAY+1)){
         cout<<"yanchibaihua error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
-        cout<<"(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1)) is:("<<CHANNELS*(2*R_delay+1)<<","<<CHANNELS*(2*R_delay+1)<<")"<<endl;
+        cout<<"(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
         return x;
     }
     if(!Q.any()){

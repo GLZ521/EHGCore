@@ -40,10 +40,10 @@ MatrixXf FecgInterp(MatrixXf x,int &fs, int inter1 ){
         cout<<"FS is"<<FS<<endl;
         return x;
     }
-    if(inter1!=inter){
+    if(inter1!=INTER){
         cout<<"FecgInterp error :input inter is not inter!"<<endl;
         cout<<"input inter is:"<<inter1<<endl;
-        cout<<"inter is:"<<inter<<endl;
+        cout<<"inter is:"<<INTER<<endl;
         return x;
     }
     MatrixXf Xi(inter1*x.rows(),x.cols());
