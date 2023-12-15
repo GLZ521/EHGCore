@@ -19,6 +19,6 @@
 #include "emg_data.h"
 #include "FecgQRSfDet.h"
 
-
+void file_output(char* loadpath,const MatrixXf array);
 void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf);
 #endif //FILE_UTILS_CPP_OFFLINE_H

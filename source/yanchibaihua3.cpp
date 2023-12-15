@@ -1,5 +1,5 @@
 #include "yanchibaihua3.h"
-
+#include "constant.h"
 /////生成托普利兹矩阵
 ////输入两个一维数组，输出一个维数组
 ///c作为第一列，r作为第一行，c，r的第一个元素需相等,len为输出第二维的长度
@@ -22,7 +22,29 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
     }
 }
 
-MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q){
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,Ref<MatrixXf> Q){
+    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*inter){
+        cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*inter<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"yanchibaihua3 error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(R!=R_delay){
+        cout<<"yanchibaihua3 error :input R is not R_delay!"<<endl;
+        cout<<"input R is"<<R<<endl;
+        cout<<"R_delay is"<<R_delay<<endl;
+        return x;
+    }
+    if(po1!=po){
+        cout<<"yanchibaihua3 error :input po is not po!"<<endl;
+        cout<<"input po is:"<<po1<<endl;
+        cout<<"po is:"<<po<<endl;
+        return x;
+    }
     float cond;
     int Nsignal =x.rows();
     int Nsample=x.cols();
@@ -48,7 +70,7 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q){
     MatrixXf D=lamda.asDiagonal();
     x_cov.resize(0,0);
     int num=lamda.size();
-    int trun=floor(float (num)*float(1-po));
+    int trun=floor(float (num)*float(1-po1));
     MatrixXf w=lamda;
     MatrixXi j(lamda.rows(),lamda.cols());
     for(int i=0;i<lamda.rows();i++){
@@ -74,6 +96,32 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po,Ref<MatrixXf> Q){
 }
 
 MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q){
+    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*inter){
+        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*inter<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"yanchibaihua error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(R!=R_delay){
+        cout<<"yanchibaihua error :input R is not R_delay!"<<endl;
+        cout<<"input R is"<<R<<endl;
+        cout<<"R_delay is"<<R_delay<<endl;
+        return x;
+    }
+    if (Q.rows()!=CHANNELS*(2*R_delay+1) || Q.cols()!= CHANNELS*(2*R_delay+1)){
+        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
+        cout<<"(CHANNELS*(2*R_delay+1),CHANNELS*(2*R_delay+1)) is:("<<CHANNELS*(2*R_delay+1)<<","<<CHANNELS*(2*R_delay+1)<<")"<<endl;
+        return x;
+    }
+    if(!Q.any()){
+        cout<<"yanchibaihua error :input Qf is all 0!"<<endl;
+        return x;
+    }
     float cond;
     int Nsignal =x.rows();
     int Nsample=x.cols();

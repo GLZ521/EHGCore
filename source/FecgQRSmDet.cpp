@@ -1,5 +1,5 @@
 #include "FecgQRSmDet.h"
-
+#include "constant.h"
 /**
  * @param vadx 原始信号的导数的绝对值
  * @param vdx 原始信号的导数
@@ -12,6 +12,7 @@
  * @update 2023/11/1
  * */
 MatrixXi QRSdetectorM( Ref<MatrixXf> vadx,Ref< MatrixXf> vdx,int fs, float pth, float RRts,int pmQT ){
+
     float sqRRts = sqrtf(RRts);
     float QTlen=float (0.42)*sqRRts;
 
@@ -133,6 +134,19 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 //        learning=0;
 //    else
 //        learning=1;
+    if (se.rows()!=WINDOW_SIZE*inter || se.cols()!= CHANNELS){
+        cout<<"FecgQRSmDet error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<se.rows()<<","<<se.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS<<")"<<endl;
+    }
+    if(!se.any()){
+        cout<<"FecgQRSmDet error :input data is all 0!"<<endl;
+    }
+    if(fs!=FS*inter){
+        cout<<"FecgQRSmDet error :input fs*inter is not FS!"<<endl;
+        cout<<"input fs*inter is:"<<fs<<endl;
+        cout<<"FS*inter is:"<<FS*inter<<endl;
+    }
 
 ////-----------    标准化
     int ndt=se.rows();

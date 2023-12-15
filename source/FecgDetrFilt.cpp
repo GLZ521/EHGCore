@@ -1,4 +1,4 @@
-
+#include "constant.h"
 #include "FecgDetrFilt.h"
 
 //void butter_low_pass_01(const float* array_in, float* array_out){
@@ -152,7 +152,23 @@ MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
 * @return Xd  60000*4的矩阵,输出低通滤波后的信号矩阵(每列一个通道信号)。
 */
 MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
-    printf("\n --------------------------------------------------------- \n");
+    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS){
+        cout<<"FecgDetrFilt error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        return X;
+    }
+    if(!X.any()){
+        cout<<"FecgDetrFilt error :input data is all 0!"<<endl;
+        return X;
+    }
+    if(fs!=FS){
+        cout<<"FecgDetrFilt error :input fs is not FS!"<<endl;
+        cout<<"input fs is:"<<fs<<endl;
+        cout<<"FS is:"<<FS<<endl;
+        return X;
+    }
+//    printf("\n --------------------------------------------------------- \n");
 //    [progpath, progname] = fileparts(which(mfilename));
 //    fprintf('Program: %s,   record name: %s\n', progname, cName);
     int ndt = X.rows();
@@ -178,7 +194,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
     MatrixXf Xd = X - Xb;
     int RRpmean = 1;
     float ww = floor(RRpmean*1.5*fs);
-    printf("no");
+//    printf("no");
     for (int i = 0; i < ns; i++) {
         MatrixXf x = Xd.col(i);
         float xmeaMi,xmeaMa;
@@ -204,7 +220,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
 //        printf("\n1.3*fs:%f\n", 1.3*fs);
         if (iibadDetr_length > 1.3*fs){
 //            printf("Switching to median filtering,rec=%s, is=%d, bads=%d\n",cName, i, iibadDetr_length);
-            printf("出错啦！！在第%d个错了！",i);
+//            printf("第%d个基线未减完！！",i);
             int wm = int(floor(0.26*fs));
             wm = 2*int(floor(wm/2))+1;
             Xb.col(i) = medfilt1mit(X.col(i),wm,1);

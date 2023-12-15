@@ -1,4 +1,4 @@
-
+#include "constant.h"
 #include "FecgInterp.h"
 
 //MatrixXf fftw2matrix(fftw_complex *data,int len){
@@ -23,12 +23,34 @@ fftw_complex *matrix2fftw1(MatrixXf a){
 * @param inter 信号扩展倍数，此处为2。
 * @return  120000*4的矩阵,输出插值后的内插信号矩阵(每列一个通道信号)。
 */
-MatrixXf FecgInterp(MatrixXf x,int &fs, int inter ){
-    MatrixXf Xi(inter*x.rows(),x.cols());
+MatrixXf FecgInterp(MatrixXf x,int &fs, int inter1 ){
+    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+        cout<<"FecgInterp error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"FecgInterp error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(fs!=FS){
+        cout<<"FecgInterp error :input fs is not FS!"<<endl;
+        cout<<"input fs is"<<fs<<endl;
+        cout<<"FS is"<<FS<<endl;
+        return x;
+    }
+    if(inter1!=inter){
+        cout<<"FecgInterp error :input inter is not inter!"<<endl;
+        cout<<"input inter is:"<<inter1<<endl;
+        cout<<"inter is:"<<inter<<endl;
+        return x;
+    }
+    MatrixXf Xi(inter1*x.rows(),x.cols());
     for(int j=0;j<x.cols();j++){
         fftw_complex *temp=matrix2fftw1(x.col(j));
-        Xi.col(j)=interpft(temp,x.rows(),int(round(inter*x.rows())));
+        Xi.col(j)=interpft(temp,x.rows(),int(round(inter1*x.rows())));
     }
-    fs=inter*fs;
+    fs=inter1*fs;
     return Xi;
 }

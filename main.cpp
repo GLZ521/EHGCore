@@ -51,7 +51,7 @@ int main() {
     system("chcp 65001");
     //初始化
     bool reset= true;
-    int fs = 200;
+    int fs = FS;
     MatrixXf  Sem_step, Sef_step, Semf_step;
     MatrixXi  RRm, RRf;
     int mhr, fhr;
@@ -106,7 +106,7 @@ int main() {
 
 
 
-    if((ehg=fopen("G:/algo_test_200hz_5000.txt","r"))==NULL){
+    if((ehg=fopen("G:\\algo_12_15\\algo(1)\\algo\\algo_test_200hz_5000.txt","r"))==NULL){
         printf("can not open data file\n");
         exit(0);
     }
@@ -130,9 +130,10 @@ int main() {
     offline(fs, R_delay, ECG.topRows(1000), Qm, wm, Qf, wf);
     //判断离线参数是否含有nan或是否全0
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
-        cout<<"offline parameter error"<<endl;
+        cout<<"offline Qm, wm, Qf, wf error"<<endl;
         exit('0');
     }
+#ifdef main_LOG_ON
     cout<<"Qm::"<<endl;
     cout<<Qm<<endl;
     cout<<"wm::"<<endl;
@@ -141,12 +142,13 @@ int main() {
     cout<<Qf<<endl;
     cout<<"wf::"<<endl;
     cout<<wf<<endl;
+#endif
 
 
 
-
+#ifdef online_test
 ////在线测试
-MatrixXf ECG0=ECG.bottomRows(4000);
+    MatrixXf ECG0=ECG.bottomRows(4000);
     int len=WINDOW_SIZE;
     int k=0,flag=0;
     MatrixXf Semf(WINDOW_SIZE,1),Sem(WINDOW_SIZE*inter,1), Sef(WINDOW_SIZE*inter,1);
@@ -158,8 +160,14 @@ MatrixXf ECG0=ECG.bottomRows(4000);
     qrsM=MatrixXi::Zero(1,1);
     qrsf=qrsM;
 
+
+
+
+//    k = 6;
+//    len = 3000;
+
 //设置滑窗次数，窗长为1000，步长为20
-    while(len<=1500){
+    while(len<=4000){
         MatrixXf ECG1=ECG0.middleRows(WINDOW_STEP*k,WINDOW_SIZE);
         if (flag == 0) {
             fs=200;
@@ -189,10 +197,23 @@ MatrixXf ECG0=ECG.bottomRows(4000);
             fs=200;
             online(fs, R_delay, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf);
             //由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
-            cout<<qrsf<<endl;
-            RRm=diff(qrsM.bottomRows(3).cast<float>()).cast<int>();
-            RRf=diff(qrsf.bottomRows(4).cast<float>()).cast<int>();
-            cout<<RRf<<endl;
+//            cout<<qrsf<<endl;
+            if(qrsM.size()<mother_thre){
+                cout<<"mother heart rate <"<<float(WINDOW_SIZE*inter/FS)*mother_thre<<"times/min";
+            }
+            else{
+                RRm=diff(qrsM.bottomRows(mother_thre).cast<float>()).cast<int>();
+            }
+
+            if(qrsf.size()<fetal_thre){
+                cout<<"fetal heart rate <"<<float(WINDOW_SIZE*inter/FS)*fetal_thre<<"times/min";
+            }
+            else{
+                RRf=diff(qrsf.bottomRows(fetal_thre).cast<float>()).cast<int>();
+            }
+//            RRm=diff(qrsM.bottomRows(3).cast<float>()).cast<int>();
+//            RRf=diff(qrsf.bottomRows(4).cast<float>()).cast<int>();
+//            cout<<RRf<<endl;
 
             //心率计算 单位 次/分
             mhr=int(floor(60.0*fs/RRm.mean()));
@@ -214,7 +235,7 @@ MatrixXf ECG0=ECG.bottomRows(4000);
         k+=1;
         len+=WINDOW_STEP;
     }
-
+#endif
 
 
 

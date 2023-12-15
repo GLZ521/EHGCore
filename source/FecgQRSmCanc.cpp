@@ -1,6 +1,8 @@
-
+#include "constant.h"
 #include "FecgQRSmCanc.h"
-
+#ifdef FecgQRSmCanc_LOG_ON
+#include "offline.h"
+#endif
 
 using namespace Eigen;
 using namespace std;
@@ -81,6 +83,26 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
+    if (x.rows()!=WINDOW_SIZE*inter || x.cols()!= CHANNELS){
+        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS<<")"<<endl;
+        return x;
+    }
+    if(!x.any()){
+        cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+        return x;
+    }
+    if(!qrsM.any()){
+        cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+        return x;
+    }
+    if(fs!=FS*inter){
+        cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
+        cout<<"input fs*inter is:"<<fs<<endl;
+        cout<<"FS*inter is:"<<FS*inter<<endl;
+        return x;
+    }
     int ndt=x.rows();
     int ns=x.cols();
 
@@ -164,9 +186,10 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
             sv.resize(A.cols(),1);
             sv=svd.singularValues();
             S.resize(A.cols(),A.cols());
-            for(int i=0;i<S.cols();i++){
-                S(i,i)=sv(i,0);
-            }
+//            for(int i=0;i<S.cols();i++){
+//                S(i,i)=sv(i,0);
+//            }
+            S=sv.asDiagonal();
             U.resize(A.rows(),A.cols());
             U=svd.matrixU();
             V.resize(A.cols(),A.cols());
@@ -176,14 +199,21 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
             sv.resize(A.rows(),1);
             sv=svd.singularValues();
             S.resize(A.rows(),A.rows());
-            for(int i=0;i<S.rows();i++){
-                S(i,i)=sv(i,0);
-            }
+//            for(int i=0;i<S.rows();i++){
+//                S(i,i)=sv(i,0);
+//            }
+            S=sv.asDiagonal();
             U.resize(A.rows(),A.rows());
             U=svd.matrixU();
             V.resize(A.rows(),A.cols());
             V=svd.matrixV();
         }
+#ifdef FecgQRSmCanc_LOG_ON
+        char * loadpath = "F:\\1.txt";
+        file_output(loadpath,U);
+        cout<<"S:"<<S<<endl;
+        cout<<"V:"<<V<<endl;
+#endif
         int nds=2;
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
@@ -191,7 +221,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         MatrixXf ar;
         ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
 
-        for(int j=0;j<nqe-1;j++){
+        for(int j=0;j<nqe;j++){
             iwq=iw(j,0);
             fwq=fw(j,0);
             Xc.block(iwq,i,fwq-iwq+1,1)=ar.col(j).array()/wwg.array();///////iwq-1???

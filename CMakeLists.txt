@@ -53,7 +53,7 @@ else()
             ${TEST_SOURCE}
             ${ALGORITHM_SOURCE}
             ${DATA_SOURCE}
-            source/decimate.cpp header/decimate.h)
+    )
 endif ()
 
 
