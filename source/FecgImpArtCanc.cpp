@@ -139,7 +139,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
             while(i<kv.size() && kv(i,0)==kv(i-1,0)+1)
                 i++;
             float ifvx=kv(i-1,0);
-            float xck=(xc(int(max(iivx-1,1)),0)+xc(int(min(ifvx+1,n)),0))/float(2);
+            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
             xc.middleRows(iivx,ifvx-iivx+1).array()=xck;
             i++;
         }
