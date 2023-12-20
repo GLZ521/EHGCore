@@ -18,6 +18,7 @@
 #include "constant.h"
 #include "emg_data.h"
 #include "FecgQRSfDet.h"
+#include "online.h"
 
 void file_output(char* loadpath,const MatrixXf array);
 void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf);

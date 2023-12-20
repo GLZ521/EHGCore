@@ -8,6 +8,7 @@
 #include <emg_data.h>
 #include "Eigen/Dense"
 #include "offline.h"
+#include <devicerawdata.h>
 
 void simulation() ;
 #endif //ALGORITHM_SIMULATION_H
