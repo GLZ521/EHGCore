@@ -166,6 +166,9 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 =======
             float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
 >>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
+=======
+            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
+>>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
             xc.middleRows(iivx,ifvx-iivx+1).array()=xck;
             i++;
         }
@@ -227,4 +230,8 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
         Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc);
     }
     return Xc;
+<<<<<<< HEAD
   }
+=======
+}
+>>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
