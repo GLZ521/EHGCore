@@ -52,8 +52,7 @@ else()
             main.cpp
             ${TEST_SOURCE}
             ${ALGORITHM_SOURCE}
-            ${DATA_SOURCE}
-    )
+            ${DATA_SOURCE})
 endif ()
 
 

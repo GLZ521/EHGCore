@@ -83,10 +83,10 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
-    if (x.rows()!=WINDOW_SIZE*inter || x.cols()!= CHANNELS){
+    if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS<<")"<<endl;
+        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
         return x;
     }
     if(!x.any()){
@@ -97,10 +97,10 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
         return x;
     }
-    if(fs!=FS*inter){
+    if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*inter<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
         return x;
     }
     int ndt=x.rows();
@@ -209,8 +209,8 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
             V=svd.matrixV();
         }
 #ifdef FecgQRSmCanc_LOG_ON
-        char * loadpath = "F:\\1.txt";
-        file_output(loadpath,U);
+//        char * loadpath = "F:\\1.txt";
+//        file_output(loadpath,U);
         cout<<"S:"<<S<<endl;
         cout<<"V:"<<V<<endl;
 #endif
@@ -252,5 +252,172 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     return Xe;
 }
 
+void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
+    if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
+        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
+        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
+    }
+    if(!x.any()){
+        cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+    }
+    if(!qrsM.any()){
+        cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+    }
+    if(fs!=FS*INTER){
+        cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
+        cout<<"input fs*inter is:"<<fs<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
+    }
+    int ndt=x.rows();
+    int ns=x.cols();
 
+    int nqrs=qrsM.rows();
+    std::cout<<"Number of detected QRSs="<<nqrs<<std::endl;
+    MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
+//    cout<<rrc<<endl;
+    MatrixXf rrs=rrc/float(fs);/////暂定大小
+    float RRmean=meansc(rrs,4,4);
+
+//    float rrstd=Std1(rrs.col(0));
+//    std::cout<<"RR mean = "<<RRmean<<", stdev = "<<rrstd<<std::endl;
+
+    int npp=int (floor(float(0.15)*float (fs)));
+    int npd=int (floor(float(min(0.35,0.8*(RRmean-0.1)))*float(fs)));
+    int npt=1+npp+npd;
+
+////extend the signals in order to manage the first and the last QRS
+    MatrixXf Xx=x;
+    int npqp=floor(float(0.12)*float (fs));
+    int qi;
+    int npxp;
+    if(qrsM(0,0)-npqp<1){
+        qi=2;
+        npxp=0;
+        Xx.topRows(npqp)=Xx.row(npqp).replicate(npqp,1);
+    }else{
+        qi=1;
+        npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        Xx.resize(x.rows()+npxp,x.cols());
+        if(npxp>1){
+            Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        }
+        Xx.bottomRows(x.rows())=x;
+    }
+    int npqd=int (floor(float(0.14)*float (fs)));
+    int qf=nqrs;
+    if(qrsM(last,0)+npqd>x.rows()){
+        qf-=1;
+        Xx.bottomRows(npqd)=Xx.row(Xx.rows()-npqd-2).replicate(npqd,1);////////////-1?-2
+    }
+    if(rrs.rows()>4){
+        if(qrsM(qf-1,0)+0.85*fs*median(rrs.bottomRows(4))<x.rows()){
+            int npep=int (floor(max(float(0.1)*float(fs),float(0.15)*float(fs)*rrs.bottomRows(4).mean())));
+            Xx.bottomRows(npep)=Xx.row(Xx.rows()-npep-2).replicate(npep,1);
+        }
+    }else{
+        if(qrsM(qf-1,0)+0.85*fs*median(rrs)<x.rows()){
+            int npep=int (floor(max(float(0.1)*float(fs),float(0.15)*float(fs)*rrs.mean())));
+            Xx.bottomRows(npep)=Xx.row(Xx.rows()-npep-2).replicate(npep,1);
+        }
+    }
+    int npxd=max(0,float(qrsM(qf-1,0)+npd-ndt+1));
+    MatrixXf Xx1(Xx.rows()+npxd,Xx.cols());
+    Xx1.topRows(Xx.rows())=Xx;
+    Xx1.bottomRows(npxd)=x.row(x.rows()-1).replicate(npxd,1);
+
+    int ndtx=Xx1.rows();
+    int nqe=qf-qi+1;
+
+////built vectors of indexes (start and end) of QRS window
+    MatrixXi iqw=qrsM.middleRows(qi-1,qf-qi+1);
+#ifdef FecgQRSmCanc_LOG_ON
+    cout<<"iqw.size():"<<iqw.rows()<<" * "<<iqw.cols()<<endl;
+#endif
+    MatrixXi iw=iqw.array()+npxp-npp;
+    MatrixXi fw=iqw.array()+npxp+npd;
+    int iwq,fwq;
+    MatrixXf A=MatrixXf ::Zero(npt,nqe);
+    MatrixXf wwg=weightFun2(npp,npd,fs);
+    MatrixXf Xc=MatrixXf ::Zero(ndtx,ns);
+#ifdef FecgQRSmCanc_LOG_ON
+    cout<<"bofore for is right:"<<endl;
+#endif
+    for(int i=0;i<ns;i++){
+        for(int j=0;j<nqe;j++){
+            iwq=iw(j,0);
+            fwq=fw(j,0);
+            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwq是否要减一
+        }
+        MatrixXf U(1,1);
+        MatrixXf S(1,1);
+        MatrixXf V(1,1);
+        MatrixXf sv(1,1);
+        if(A.rows()>A.cols()){
+            JacobiSVD<MatrixXf> svd(A, ComputeThinU | ComputeFullV);
+            sv.resize(A.cols(),1);
+            sv=svd.singularValues();
+            S.resize(A.cols(),A.cols());
+//            for(int i=0;i<S.cols();i++){
+//                S(i,i)=sv(i,0);
+//            }
+            S=sv.asDiagonal();
+            U.resize(A.rows(),A.cols());
+            U=svd.matrixU();
+            V.resize(A.cols(),A.cols());
+            V=svd.matrixV();
+        }else{
+            JacobiSVD<MatrixXf> svd(A, ComputeFullU | ComputeThinV);
+            sv.resize(A.rows(),1);
+            sv=svd.singularValues();
+            S.resize(A.rows(),A.rows());
+//            for(int i=0;i<S.rows();i++){
+//                S(i,i)=sv(i,0);
+//            }
+            S=sv.asDiagonal();
+            U.resize(A.rows(),A.rows());
+            U=svd.matrixU();
+            V.resize(A.rows(),A.cols());
+            V=svd.matrixV();
+        }
+#ifdef FecgQRSmCanc_LOG_ON
+//        char * loadpath = "F:\\1.txt";
+//        file_output(loadpath,U);
+        cout<<"S:"<<S<<endl;
+        cout<<"V:"<<V<<endl;
+#endif
+        int nds=4;
+//        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
+//        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
+
+        MatrixXf ar;
+        ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
+
+        for(int j=0;j<nqe;j++){
+            iwq=iw(j,0);
+            fwq=fw(j,0);
+            Xc.block(iwq,i,fwq-iwq+1,1)=ar.col(j).array()/wwg.array();///////iwq-1???
+        }
+
+        for(int j=0;j<nqe-1;j++){
+            fwq=fw(j,0);
+            int iwqs=iw(j+1,0);
+            if(iwqs>fwq){
+                float dv=Xc(int (iwqs),i)-Xc(int (fwq),i);/////////-1?
+                float pv=dv/(iwqs-fwq);
+                MatrixXf q(int(iwqs-fwq-1),1);
+                for(int m=0;m<q.rows();m++){
+                    q(m,0)=m+1;
+                }
+                Xc.block(fwq+1,i,iwqs-1-fwq,1)=Xc(int (fwq),i)+pv*q.array();
+            }
+        }
+    }
+#ifdef FecgQRSmCanc_LOG_ON
+    cout<<"after for is right:"<<endl;
+#endif
+    MatrixXf Xc1(Xc.rows()-npxd-npxp,Xc.cols());
+    Xc1=Xc.middleRows(npxp,Xc.rows()-npxp-npxd);
+    Se=Xc1;
+}
 

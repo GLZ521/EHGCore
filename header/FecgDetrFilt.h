@@ -14,6 +14,6 @@
 using namespace std;
 using namespace Eigen;
 MatrixXf Medfilt1(MatrixXf x,int m);
-MatrixXf medfilt1mit(MatrixXf x,int m,int nit) ;
-MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs);
+MatrixXf medfilt1mit(MatrixXf x,int m,int nit);
+MatrixXf FecgDetrFilt(const MatrixXf &X,int fs);
 #endif //ALGORITHM_FECGDETRFILT_H

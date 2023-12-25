@@ -11,5 +11,5 @@ using namespace std;
 
 MatrixXf weightFun2(int npp,int npd,int fs);
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se);
-
+void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se);
 #endif //ALGORITHM_FECGQRSMCANC_H

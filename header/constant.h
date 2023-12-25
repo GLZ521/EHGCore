@@ -17,29 +17,36 @@
 #define FS (200)
 #define OFFLINE_SIZE (5000)
 //延迟白化中的截取长度的剩余比例
-#define po (0.0)
+#define PO (0.0)
 //频率在插值函数中的倍率
-#define inter (2)
+#define INTER (2)
 //延迟因子
-#define R_delay (1)
+#define R_DELAY (1)
 //在线识别中取母亲的后mother_thre个数据计算心率
-#define mother_thre (3)
+#define MOTHER_THRE (3)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
-#define fetal_thre (4)
-
+#define FETAL_THRE (4)
+//如果offline中矩阵算错，数据往后移的步长数
+#define off_wrong_step (2)
 ////日志开关
 //开关FecgQRSfDet_LOG_ON日志
 //#define FecgQRSfDet_LoG_ON
 //开关FecgICAm FecgICAf函数日志
 //#define FecgICAmf_LOG_ON
 //开关main函数查看Qm QF wm wf日志
-#define main_LOG_ON
+#define MAIN_LOG_ON
 //开关在线测试
-#define online_test
+#define ONLINE_TEST
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
-#define online_LOG_ON
+//#define ONLINE_LOG_ON
+//开关simulation函数日志
+//#define SIMULATION_LOG_ON
+//开关offline函数日志
+//#define OFFLINE_LOG_ON
+//开关FecgImpArtCanc函数日志
+//#define FECGIMPARTCANC_LOG_ON
 
 #define IMU_DATA_SIZE (6)
 #define TOUCH_STATUS_SIZE (CHANNELS/8 + 1)

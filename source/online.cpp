@@ -26,29 +26,33 @@
 */
 
 
-void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf){
+void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int offline_on){
     if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
         cout<<"online error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        offline_on = 1;
     }
     if(!ECG.any()){
         cout<<"online error :input data is all 0!"<<endl;
+        offline_on = 1;
     }
     if(fs!=FS){
         cout<<"online error :input fs is not FS!"<<endl;
         cout<<"input fs is"<<fs<<endl;
         cout<<"FS is"<<FS<<endl;
+        offline_on = 1;
     }
-    if(R!=R_delay){
-        cout<<"online error :input R is not R_delay!"<<endl;
+    if(R!=R_DELAY){
+        cout<<"online error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
-        cout<<"R_delay is"<<R_delay<<endl;
+        cout<<"R_DELAY is"<<R_DELAY<<endl;
+        offline_on = 1;
     }
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
         cout<<"online Qm, wm, Qf, wf error"<<endl;
+        offline_on = 1;
     }
-
     int indexm;
     MatrixXf Sem_all;
     MatrixXf Sef_all;
@@ -62,28 +66,25 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     MatrixXf Xf   =   FecgNotchFilt(Xd,fs);
     Xd.resize(0,0);
 
-
-
     //通过白化矩阵和解混向量得到源信号
     MatrixXf Se   =   wm*Qm*Xf.transpose();
-
-
 
     Se=Se.transpose().eval();
     //扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
     // 若不需要此函数,将函数注释，将以下的xo替换成Se
-    MatrixXf xo   =   FecgInterp(Se,fs,inter);
-
-
+    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
 
     Se.resize(0,0);
     //检测母亲心电，输出通道最好的序列
 
     qrsM =   FecgQRSmDet(xo,fs,indexm);
-
+    if(qrsM.rows()<=3){
+        offline_on = 1;
+        return;
+    }
     cout<<"qrsM:"<<qrsM<<endl;
 
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmDet is right"<<endl;
 #endif
     //输出滤波后的通道质量最好的原始信号
@@ -91,10 +92,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     //剥离母亲心电信号，同时输出剥离后的和母亲心电
     MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all);
 
-
-
-
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmCanc is right"<<endl;
 #endif
     //输出质量最好的母亲心电
@@ -103,44 +101,43 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     //差分滤波
     MatrixXf Xr2  =   derivative(Xr,fs);
 
-
-
     //延迟白化,延迟需不需要，看测试
     MatrixXf Z    =   yanchibaihua(Xr2.transpose(),R,Qf);
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"yanchibaihua is right"<<endl;
+    char * loadpath = "F:/1.txt";
+    file_output(loadpath,Z);
 #endif
 
-    char * loadpath = "F:\\1.txt";
-    file_output(loadpath,Z);
+
 
     Xr2.resize(0,0);
     //通过解混向量得到源信号
     MatrixXf Ser  =   (wf*Z).transpose();
     Z.resize(0,0);
 
-    loadpath = "F:\\2.txt";
-    file_output(loadpath,Ser);
 
-#ifdef online_LOG_ON
+
+#ifdef ONLINE_LOG_ON
+    loadpath = "F:/2.txt";
+    file_output(loadpath,Ser);
     cout<<"count is right"<<endl;
 #endif
     //检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>());
-#ifdef online_LOG_ON
+#ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
     qrsf=(qrsFcfica*float(fs)).cast<int>();
-
+#ifdef ONLINE_LOG_ON
     cout<<"qrsf:"<<qrsf<<endl;
-
+#endif
     //胎儿所有通道心电
     FecgQRSmCanc(Xr,qrsf,fs,Sef_all);
 
-    loadpath = "F:\\3.txt";
+#ifdef ONLINE_LOG_ON
+    loadpath = "F:/3.txt";
     file_output(loadpath,Sef_all);
-
-#ifdef online_LOG_ON
     cout<<"FecgQRSmCanc_f is right"<<endl;
 #endif
     Xr.resize(0,0);

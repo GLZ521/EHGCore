@@ -145,5 +145,13 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs){
             Xf.col(i)=x.col(i);
         }
     }
+    while(Xf.maxCoeff()<=50 || Xf.maxCoeff()>=200){
+        if(Xf.maxCoeff()<=50){
+            Xf = Xf*2;
+        }
+        else if(Xf.maxCoeff()>=200){
+            Xf = Xf/2;
+        }
+    }
     return Xf;
 }

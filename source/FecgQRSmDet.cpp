@@ -134,18 +134,18 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 //        learning=0;
 //    else
 //        learning=1;
-    if (se.rows()!=WINDOW_SIZE*inter || se.cols()!= CHANNELS){
+    if (se.rows()!=WINDOW_SIZE*INTER || se.cols()!= CHANNELS){
         cout<<"FecgQRSmDet error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<se.rows()<<","<<se.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS<<")"<<endl;
+        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
     }
     if(!se.any()){
         cout<<"FecgQRSmDet error :input data is all 0!"<<endl;
     }
-    if(fs!=FS*inter){
+    if(fs!=FS*INTER){
         cout<<"FecgQRSmDet error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*inter<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
     }
 
 ////-----------    ±ê×¼»¯

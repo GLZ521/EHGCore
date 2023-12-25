@@ -20,5 +20,6 @@
 #include "FecgQRSfDet.h"
 
 void file_output(char* loadpath,const MatrixXf array);
-void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf);
+void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int offline_on);
+void file_input(char* loadpath,MatrixXf &array,int data_length);
 #endif //FILE_UTILS_CPP_OFFLINE_H

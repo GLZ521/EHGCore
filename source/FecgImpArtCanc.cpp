@@ -93,7 +93,9 @@ MatrixXi find0(MatrixXf a){
 }
 
 MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
-
+#ifdef FECGIMPARTCANC_LOG_ON
+    cout<<"ImpArtElimS begin"<<endl;
+#endif
     int nr=x.rows();
     int nc=x.cols();
     int n;
@@ -105,7 +107,13 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     }
     MatrixXf xc=x;
     wm=2*int(floor(float(wm)/float(2)))+1;
+#ifdef FECGIMPARTCANC_LOG_ON
+    cout<<"medfilt1mit begin"<<endl;
+#endif
     MatrixXf xmed=medfilt1mit(xc,wm,1);
+#ifdef FECGIMPARTCANC_LOG_ON
+    cout<<"medfilt1mit is right"<<endl;
+#endif
 
 
 
@@ -130,20 +138,41 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 
     MatrixXf in = xad.array()-the*xadm;
     MatrixXi kv=find0(in);
+#ifdef FECGIMPARTCANC_LOG_ON
+    cout<<"if begin"<<endl;
+    cout<<"kv.size:"<<kv.rows()<<"*"<<kv.cols()<<endl;
+    cout<<"kv:"<<kv<<endl;
+#endif
     if(kv.size()!=0){
 //        printf("????????????\n");
 //        std::cout<<kv<<std::endl;
         int i=1;
         while(i<=kv.size()){
             float iivx = kv(i-1,0);
+#ifdef FECGIMPARTCANC_LOG_ON
+            cout<<"iivx:"<<iivx<<endl;
+#endif
             while(i<kv.size() && kv(i,0)==kv(i-1,0)+1)
                 i++;
             float ifvx=kv(i-1,0);
-            float xck=(xc(int(max(iivx-1,1)),0)+xc(int(min(ifvx+1,n)),0))/float(2);
+<<<<<<< HEAD
+#ifdef FECGIMPARTCANC_LOG_ON
+            cout<<"ifvx:"<<ifvx<<endl;
+#endif
+            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
+#ifdef FECGIMPARTCANC_LOG_ON
+            cout<<"xck:"<<xck<<endl;
+#endif
+=======
+            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
+>>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
             xc.middleRows(iivx,ifvx-iivx+1).array()=xck;
             i++;
         }
     }
+#ifdef FECGIMPARTCANC_LOG_ON
+    cout<<"ImpArtElimS is right"<<endl;
+#endif
     xmed.resize(0,0);
     xad.resize(0,0);
     xad0.resize(0,0);
@@ -157,10 +186,12 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 
 /**???????:
 * @param x  60000*4????????60s??????????????????????????????????
+
 * @param fs  ??????????????1000??
+
 * @return  60000*4?????,??????????????????????(????????????)??
-*/
-MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
+  */
+  MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
     if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
         cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
@@ -179,7 +210,7 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
     }
     int ndt=x.rows();
     int ns=x.cols();
-////Set the first ten samples to the median of the following three
+  ////Set the first ten samples to the median of the following three
     int npti=10;
     int nptim=3;
     for(int i=0;i<ns;i++){
@@ -190,7 +221,10 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
     int pvsc=2;
     MatrixXf Xc=MatrixXf ::Zero(ndt,ns);
     for(int i=0;i<ns;i++){
+  #ifdef FECGIMPARTCANC_LOG_ON
+        cout<<"it is "<<i<<" times ImpArtElimS begin:\n"<<endl;
+  #endif
         Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc);
     }
     return Xc;
-}
+  }

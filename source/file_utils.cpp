@@ -54,9 +54,8 @@ bool is_custom_file(const string file_suffix, const string format){
         cout << "invalid file -> " << file_suffix<<endl ;
         return false ;
     }
-
 #ifndef _WIN32
-    if(strcasecmp(file_suffix.c_str(),format.c_str())) {
+    if(strcasecmp(file_suffix.c_str(),format.c_str()) != 0) {
         cout << "invalid suffix, should be .filter . -> " << file_suffix << endl ;
         return false ;
     }
@@ -88,23 +87,10 @@ bool is_valid_data(string root_dir,const string& name, const string valid_suffix
 
 #endif
     const char *suffix = strrchr(name.c_str(),'.') ;
+    if (nullptr == suffix){
+        return false ;
+    }
     return is_custom_file(suffix, valid_suffix) ;
-//    return is_custom_file(suffix, ".filter") ;
-//    if (nullptr == suffix){
-//        cout << "invalid file -> " << name<<endl ;
-//        return false ;
-//    }
-//#ifndef _WIN32
-//    if(strcasecmp(suffix,".filter")) {
-//        cout << "invalid suffix, should be .filter . -> " << name << endl ;
-//        return false ;
-//    }
-//#else
-//    if (stricmp(suffix,".filter")){
-//        cout << "invalid suffix, should be .filter . -> " << name << endl ;
-//        return false ;
-//    }
-//#endif
 }
 
 #ifndef _WIN32
@@ -159,7 +145,7 @@ void win_get_dataset_in_dir(const string& dataset_path,list<string> &file_list,c
 #endif
 
 void parse_filter_file(const string &file_path,vector<vector<float>> &emg_values,int channels, int start_channel_id, int imu_channel_id){
-    cout << " parsed file : " << file_path << endl ;
+//    cout << " parsed file : " << file_path << endl ;
     ifstream is(file_path.c_str(),ifstream::binary) ;
     is.seekg(0,ios::beg) ;
 //    list<float> emg_values[channels] ;

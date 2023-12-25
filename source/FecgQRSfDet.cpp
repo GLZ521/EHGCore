@@ -511,10 +511,10 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
  * @update 2023/11/17
  * */
 MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
-    if (x0.rows()!=WINDOW_SIZE*inter || x0.cols()!= CHANNELS*(2*R_delay+1)){
+    if (x0.rows()!=WINDOW_SIZE*INTER || x0.cols()!= CHANNELS*(2*R_DELAY+1)){
         cout<<"FecgQRSfDet error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x0.rows()<<","<<x0.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*inter<<","<<CHANNELS*(2*R_delay+1)<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
     }
     if(!x0.any()){
         cout<<"FecgQRSfDet error :input data is all 0!"<<endl;
@@ -522,10 +522,10 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
     if(!qrsM.any()){
         cout<<"FecgQRSfDet error :input qrsM is all 0!"<<endl;
     }
-    if(fs!=FS*inter){
+    if(fs!=FS*INTER){
         cout<<"FecgQRSfDet error :input fs*inter is not FS*inter!"<<endl;
         cout<<"input*inter fs is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*inter<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
     }
 
 #ifdef FecgQRSfDet_LoG_ON
@@ -638,12 +638,17 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 //            exit('1');
 //        }
         MatrixXf qrsFp1=QRSdetectorF1(adecgBpic,decgic,fs,pth,0.45,0.8);
-        if(qrsFp1.size()==0){
+        if(qrsFp1.size()<3){
             qrsFs[ic].data.resize(0,0);
             RRfs[ic].data.resize(0,0);
             continue;
         }
         MatrixXf RRfs1=diff(qrsFp1)/float(fs);
+//        if(RRfs1.size()==0){
+//            qrsFs[ic].data.resize(0,0);
+//            RRfs[ic].data.resize(0,0);
+//            continue;
+//        }
 #ifdef FecgQRSfDet_LoG_ON
         cout<<"qrsFp1 size"<<qrsFp1.rows()<<" "<<qrsFp1.cols()<<endl;
         cout<<"err 536 "<<"RRfs1:: "<<RRfs1.rows()<<" "<<RRfs1.cols()<<endl;
