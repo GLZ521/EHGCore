@@ -156,6 +156,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
                 i++;
             float ifvx=kv(i-1,0);
 <<<<<<< HEAD
+<<<<<<< HEAD
 #ifdef FECGIMPARTCANC_LOG_ON
             cout<<"ifvx:"<<ifvx<<endl;
 #endif
