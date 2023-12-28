@@ -188,7 +188,6 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout){
         if(mu2==0){
             gdg2.array()=0;
         }else{
-            double start =clock();
             for(int k=1;k<=IClen-1;k++){
 //                cout<<"error 313"<<endl;
                 MatrixXf tkt = circShift(y.transpose(),-k);
@@ -198,9 +197,6 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout){
                 MatrixXf T=tk.array()+tkt.array();
                 sumgd2=sumgd2+x*T*r11(0,k);
             }
-            double finish   = clock();
-            double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-            printf("Iclen circ all time is %f seconds\n", duration);
             gdg2=float(-2)*sumgd2/float(IClen);
         }
 //        cout<<"error 324"<<endl;
@@ -237,5 +233,5 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout){
     wout=w.transpose();
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-    printf("all time is %f seconds\n", duration);
+    printf("cfica time is %f seconds\n", duration);
 }

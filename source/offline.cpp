@@ -236,8 +236,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         MatrixXf wtt;
         cfica(Z,ref,fs,wtt);
         wt.row(i)=wtt;
-        cout<<"wtt ::"<<endl;
-        cout<<wtt<<endl;
+//        cout<<"wtt ::"<<endl;
+//        cout<<wtt<<endl;
         i++;
     }
 #ifdef OFFLINE_LOG_ON
