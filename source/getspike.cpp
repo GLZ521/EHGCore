@@ -383,9 +383,9 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
     MatrixXf Spike = MatrixXf::Zero(L.size(),left+right+1);
     for (int i = 0; i < L.size(); ++i) {
         int pos = L(i,0);
-        if(L(i,0)-left<=0){
+        if(L(i,0)-left+1<=0){
             Spike(i,seq(left-pos,left+right)) = X(0,seq(0,pos+right));
-        }else if (L(i,0)+right>x_jd_length){
+        }else if (L(i,0)+right+1>x_jd_length){
             Spike(i,seq(0,x_jd_length-pos+left-1)) = X(0,seq(pos-left,x_jd_length-1));
         }else{
             Spike.row(i) = x(0,seq(pos-left,pos+right));

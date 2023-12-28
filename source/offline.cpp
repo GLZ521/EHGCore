@@ -189,7 +189,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         F1=getspike(tmp,fs,peakinterval);
 //        cout<<F1.data<<endl;
 //        cout<<F1.index<<endl;
-        if(F1.size!=0){
+        while(F1.size!=0){
             cell* temp = new cell[lenF + F1.size]; // 创建临时数组以扩展
             for (int i = 0; i < lenF; ++i) {
                 temp[i] = F[i]; // 复制之前的数据
@@ -202,7 +202,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             F = temp; // 更新指针
 
             lenF += F1.size;
-            totalSize += F1.size;
+            totalSize += 1;
             F1.size -= 1;
         }
     }
