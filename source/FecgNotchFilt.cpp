@@ -55,7 +55,7 @@ MatrixXf findi(const MatrixXf &bot,const MatrixXf &top,const MatrixXf &x){
 * @param fs  采样率，采样率为1000。
 * @return  60000*4的矩阵,输出陷波滤波后的信号矩阵(每列一个通道信号)。
 */
-MatrixXf FecgNotchFilt(const MatrixXf &x,int fs){
+MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
     if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
         cout<<"FecgNotchFilt error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
@@ -145,13 +145,22 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs){
             Xf.col(i)=x.col(i);
         }
     }
-    while(Xf.maxCoeff()<=50 || Xf.maxCoeff()>=200){
-        if(Xf.maxCoeff()<=50){
-            Xf = Xf*2;
+    if(larger){
+        Xf = Xf * larger;
+    }
+    else{
+        float larger_new = 1;
+        while(Xf.maxCoeff()<=50 || Xf.maxCoeff()>=200){
+            if(Xf.maxCoeff()<=50){
+                Xf = Xf*2;
+                larger_new = larger_new*2;
+            }
+            else if(Xf.maxCoeff()>=200){
+                Xf = Xf/2;
+                larger_new = larger_new/2;
+            }
         }
-        else if(Xf.maxCoeff()>=200){
-            Xf = Xf/2;
-        }
+        larger = larger_new;
     }
     return Xf;
 }

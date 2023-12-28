@@ -13,7 +13,6 @@
 
 /**
  * 主要参数
- * @param reset 是否进行离线处理
  * @param Semf_step 步长内的滤波后的原始通道信号，含母心和胎心
  * @param Sef_step 步长内的胎儿心电
  * @param Sem_step 步长内的母亲心电
@@ -28,17 +27,17 @@
 int main() {
 //    system("chcp 65001");
 //#define SIMULATION
-
+    double start   = clock();
 #ifdef SIMULATION
     simulation() ;
 #else
     system("chcp 65001");
-    //初始化
-    bool reset= true;
+
+    ///采样频率
     int fs = FS;
-    MatrixXf  Sem_step, Sef_step, Semf_step;
-    MatrixXi  RRm, RRf;
+    ///母亲和胎儿心率
     int mhr, fhr;
+    ///解混矩阵
     MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
 
     //////test
@@ -50,7 +49,7 @@ int main() {
     /// 初始化在线操作开始
     int online_on = 1;
     /// 总数据长度
-    int data_length = 12000;
+    int data_length = 35000;
     /// 总数据
     MatrixXf ECG(data_length,CHANNELS);
     /// 当前数据所在位置
@@ -59,32 +58,58 @@ int main() {
     int last_len=0;
     /// offline中报错
     int offline_err = 0;
+    ///从整个数据中剥离出的母亲心电
+    MatrixXf Ecg_m = MatrixXf::Zero(data_length*INTER,1);
+    ///从整个数据中剥离出的胎儿心电
+    MatrixXf Ecg_f = MatrixXf::Zero(data_length*INTER,1);
+    ///从整个数据中剥离出的混合心电
+    MatrixXf Ecg_mf = MatrixXf::Zero(data_length,1);
+    ///母亲、胎儿和混合心电信号的步长输出
+    MatrixXf Sem_step, Sef_step, Semf_step;
+    ///数据读取路径
     char * loadpath = "E:\\project1\\ECG_mat2c-dev-integration_android\\data\\filter_200Hz_35000.txt";
+//    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
+    ///读取数据
     file_input(loadpath,ECG,data_length);
-
-//    int res_length = data_length - WINDOW_SIZE;
-//    MatrixXf ECG0=ECG.bottomRows(res_length);
+    ///k为当前窗长索引，初始化为0
     int k=0;
-    MatrixXf Semf(WINDOW_SIZE,1),Sem(WINDOW_SIZE*INTER,1), Sef(WINDOW_SIZE*INTER,1);
-    Semf=MatrixXf::Zero(WINDOW_SIZE,1);
-    Sem=MatrixXf::Zero(WINDOW_SIZE*INTER,1);
-    Sef=MatrixXf::Zero(WINDOW_SIZE*INTER,1);
-    MatrixXi qrsM, qrsf;
-    //初始化
-    qrsM=MatrixXi::Zero(1,1);
-    qrsf=qrsM;
+    ///混合心电信号的窗长输出
+    MatrixXf Semf = MatrixXf::Zero(WINDOW_SIZE,1);
+    ///母亲心电信号的窗长输出
+    MatrixXf Sem  = MatrixXf::Zero(WINDOW_SIZE*INTER,1);
+    ///胎儿心电信号的窗长输出
+    MatrixXf Sef  = MatrixXf::Zero(WINDOW_SIZE*INTER,1);
+    ///母亲QRS波所在位置
+    MatrixXi qrsM = MatrixXi::Zero(1,1);
+    ///胎儿QRS波所在位置
+    MatrixXi qrsf = MatrixXi::Zero(1,1);
+    ///每次输出数据长度
+    int data_step;
+    ///是否显示每次的QRS具体数值
+    int show_QRS = 0;
+    ///是否显示每次的解混矩阵具体数值
+    int show_QW_mf = 0;
+    ///
+    float larger = 0;
+//    ///纠错用
+//    k = 19;
+//    len = 1380;
+//    last_len = 1360;
 
-//    k = 8;
-//    len = res_length;
 ///设置滑窗次数，窗长为1000，步长为200
     while(len<=data_length){
         MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*k,WINDOW_SIZE);
+        cout<<"k::"<<k<<endl;
         ///  离线操作部分，取前1000点
         if(offline_on){
-            fs = FS;
-            offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err);
-            //判断离线参数是否含有nan或是否全0
+            ///离线
+            ///NOTE ECG数量更多，解混矩阵泛化性更好
+            offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err,larger);
+            ///判断离线参数是否含有nan或是否全0
             if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
+
+                //TODO offline_err提示使用者，增加offline跑的次数
+                //FIXME 有bug
                 cout<<"offline Qm, wm, Qf, wf error!"<<endl;
                 cout<<"use next-step data to try again!"<<endl;
                 len+=WINDOW_STEP*off_wrong_step;
@@ -95,63 +120,55 @@ int main() {
                 offline_err = 0;
                 continue;
             }
-#ifdef MAIN_LOG_ON
-            cout<<"Qm::"<<endl;
-            cout<<Qm<<endl;
-            cout<<"wm::"<<endl;
-            cout<<wm<<endl;
-            cout<<"Qf::"<<endl;
-            cout<<Qf<<endl;
-            cout<<"wf::"<<endl;
-            cout<<wf<<endl;
-#endif
+            if(show_QW_mf){
+                cout<<"Qm::"<<endl;
+                cout<<Qm<<endl;
+                cout<<"wm::"<<endl;
+                cout<<wm<<endl;
+                cout<<"Qf::"<<endl;
+                cout<<Qf<<endl;
+                cout<<"wf::"<<endl;
+                cout<<wf<<endl;
+            }
             offline_on = 0;
         }
         else{
             online_on=1;
             while(offline_on==0 && online_on==1){
-                ////从文件读取数据并保存到矩阵中
-                fs = FS;
-                online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on);
-                //由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
-                if(qrsM.size()<MOTHER_THRE){
-                    cout<<"mother heart rate <"<<float(WINDOW_SIZE*INTER/FS)*MOTHER_THRE<<"times/min";
-                    cout<<"use next-step data to try offline!"<<endl;
-                    offline_on = 1;
+                ///在线
+                online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
+                if (offline_on==1){
+                    break;
                 }
-                else{
-                    RRm=diff(qrsM.bottomRows(MOTHER_THRE).cast<float>()).cast<int>();
-                }
-
-                if(qrsf.size()<FETAL_THRE){
-                    cout<<"fetal heart rate <"<<float(WINDOW_SIZE*INTER/FS)*FETAL_THRE<<"times/min";
-                    cout<<"use next-step data to try offline!"<<endl;
-                    offline_on = 1;
-                }
-                else{
-                    RRf=diff(qrsf.bottomRows(FETAL_THRE).cast<float>()).cast<int>();
-                }
-//            cout<<RRf<<endl;
-                //心率计算 单位 次/分
-                mhr=int(floor(60.0*fs/RRm.mean()));
-                fhr=int(floor(60.0*fs/RRf.mean()));
-//                    parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);
+///未用上函数     parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);
 #ifdef MAIN_LOG_ON
                 cout<<"before Sef_step is right!"<<endl;
 #endif
-                //对心电波形，取步长内的数据
-                //注意此处，如果online里用了插值函数，即对数据进行扩展，则频率为采样频率的两倍，时间轴需注意
+                ///对心电波形，取步长内的数据
+                ///注意此处，如果online里用了插值函数，即对数据进行扩展，则频率为采样频率的两倍，时间轴需注意
                 ////这里如果offline一直报错，将导致max(len-last_len,WINDOW_SIZE)中可能只能取到WINDOW_SIZE长度
-                ////例如中间连续offline报错
-                Sef_step = Sef.bottomRows(min(len-last_len,WINDOW_SIZE) * INTER);
-                Sem_step = Sem.bottomRows(min(len-last_len,WINDOW_SIZE) * INTER);
-                Semf_step = Semf.bottomRows(min(len-last_len,WINDOW_SIZE));
+                ////例如中间连续offline报错，数据将一直后移
+                ///此次数据段长度
+                data_step = min(len-last_len,WINDOW_SIZE);
+                Sem_step = Sem.bottomRows(data_step * INTER);
+                Sef_step = Sef.bottomRows(data_step * INTER);
+                Semf_step = Semf.bottomRows(data_step);
+                Ecg_m.middleRows(last_len * INTER ,data_step * INTER) = Sem_step;
+                Ecg_f.middleRows(last_len * INTER ,data_step * INTER) = Sef_step;
+                Ecg_mf.middleRows(last_len,data_step) = Semf_step;
 #ifdef MAIN_LOG_ON
+//                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;
+//                cout<<"Sem_step.size():"<<Sem_step.rows()<<" * "<<Sem_step.cols()<<endl;
+//                cout<<"Semf_step.size():"<<Semf_step.rows()<<" * "<<Semf_step.cols()<<endl;
                 cout<<"after Sef_step is right!"<<endl;
 #endif
                 cout<<"第 "<<last_len<<" 到 "<<len<<"长度中：："<<endl;
                 cout<<"母亲心率：："<<mhr<<endl;
                 cout<<"胎儿心率：："<<fhr<<endl;
+                if(show_QRS){
+                    cout<<"母亲QRS位置：："<<qrsM.array()+last_len<<endl;
+                    cout<<"胎儿QRS位置：："<<qrsf.array()+last_len<<endl;
+                }
                 qrsM.resize(0,0);
                 qrsf.resize(0,0);
                 last_len = len;
@@ -168,6 +185,19 @@ int main() {
             k+=1;
             len+=WINDOW_STEP;
         }
+//        ///纠错用
+//        k = 49;
+//        len = 1980;
+//        last_len = 1960;
     }
 #endif
+    loadpath = "F:/m.txt";
+    file_output(loadpath,Ecg_m);
+    loadpath = "F:/f.txt";
+    file_output(loadpath,Ecg_f);
+    loadpath = "F:/mf.txt";
+    file_output(loadpath,Ecg_mf);
+    double finish   = clock();
+    double duration = (double)(finish - start) / CLOCKS_PER_SEC;
+    printf("all time is %f seconds\n", duration);
 }

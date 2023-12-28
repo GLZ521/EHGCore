@@ -18,8 +18,12 @@
 #include "constant.h"
 #include "emg_data.h"
 #include "FecgQRSfDet.h"
+#include "getspike.h"
+#include "dis_spike.h"
+#include "structCell.h"
+#include "cfica.h"
 
 void file_output(char* loadpath,const MatrixXf array);
-void offline(int fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int offline_on);
+void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_on,float &larger);
 void file_input(char* loadpath,MatrixXf &array,int data_length);
 #endif //FILE_UTILS_CPP_OFFLINE_H

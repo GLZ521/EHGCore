@@ -10,5 +10,5 @@
 #include"Eigen/Dense"
 #include "pwelch.h"
 using namespace Eigen;
-MatrixXf FecgNotchFilt(const MatrixXf &x,int fs) ;
+MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger) ;
 #endif //ALGORITHM_FECGNOTCHFILT_H

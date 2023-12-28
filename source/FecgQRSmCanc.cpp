@@ -18,9 +18,22 @@ MatrixXf weightFun2(int npp,int npd,int fs){
     int ii3=ie2+1;
     int ie3=ie2+nppc1+npdc1+1;
     int ii4=ie3+1;
+
     int ie4=ie3+npdc2;
     int ii5=ie4+1;
     int ie5=npp+npd+1;
+#ifdef FecgQRSmCanc_LOG_ON
+    cout<<"ie1:"<<ie1<<endl;
+    cout<<"ie2:"<<ie2<<endl;
+    cout<<"ie3:"<<ie3<<endl;
+    cout<<"ie4:"<<ie4<<endl;
+    cout<<"ie5:"<<ie5<<endl;
+    cout<<"ie1-ii1+1:"<<ie1-ii1+1<<endl;
+    cout<<"ie2-ii2+1:"<<ie2-ii2+1<<endl;
+    cout<<"ie3-ii3+1:"<<ie3-ii3+1<<endl;
+    cout<<"ie4-ii4+1:"<<ie4-ii4+1<<endl;
+    cout<<"ie5-ii5+1:"<<ie5-ii5+1<<endl;
+#endif
     MatrixXf wwg(npp+npd+1,1);
     wwg.middleRows(ii1-1,ie1-ii1+1).array()=0.2;
     MatrixXf tmp1(nppc2,1);
@@ -82,25 +95,29 @@ MatrixXf weightFun2(int npp,int npd,int fs){
  * */
 
 
-MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
+MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
     if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
+        offline_on = 1;
         return x;
     }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+        offline_on = 1;
         return x;
     }
     if(!qrsM.any()){
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+        offline_on = 1;
         return x;
     }
     if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
+        offline_on = 1;
         return x;
     }
     int ndt=x.rows();
@@ -214,7 +231,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         cout<<"S:"<<S<<endl;
         cout<<"V:"<<V<<endl;
 #endif
-        int nds=2;
+        int nds=min(2,S.rows());
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
 
@@ -252,22 +269,30 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     return Xe;
 }
 
-void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
-    if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
+void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
+    if (x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
+        offline_on = 1;
+        return;
     }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+        offline_on = 1;
+        return;
     }
     if(!qrsM.any()){
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+        offline_on = 1;
+        return;
     }
     if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
+        offline_on = 1;
+        return;
     }
     int ndt=x.rows();
     int ns=x.cols();
@@ -333,12 +358,17 @@ void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
     MatrixXi iqw=qrsM.middleRows(qi-1,qf-qi+1);
 #ifdef FecgQRSmCanc_LOG_ON
     cout<<"iqw.size():"<<iqw.rows()<<" * "<<iqw.cols()<<endl;
+    cout<<"npp:"<<npp<<endl;
+    cout<<"npd:"<<npd<<endl;
 #endif
     MatrixXi iw=iqw.array()+npxp-npp;
     MatrixXi fw=iqw.array()+npxp+npd;
     int iwq,fwq;
     MatrixXf A=MatrixXf ::Zero(npt,nqe);
     MatrixXf wwg=weightFun2(npp,npd,fs);
+#ifdef FecgQRSmCanc_LOG_ON
+    cout<<"wwg:"<<wwg<<endl;
+#endif
     MatrixXf Xc=MatrixXf ::Zero(ndtx,ns);
 #ifdef FecgQRSmCanc_LOG_ON
     cout<<"bofore for is right:"<<endl;
@@ -386,17 +416,29 @@ void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se){
         cout<<"S:"<<S<<endl;
         cout<<"V:"<<V<<endl;
 #endif
-        int nds=4;
+        int nds=min(4,S.rows());
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
 
         MatrixXf ar;
+#ifdef FecgQRSmCanc_LOG_ON
+        cout<<"ar is right?"<<endl;
+#endif
         ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
-
+#ifdef FecgQRSmCanc_LOG_ON
+        cout<<"ar is right!"<<endl;
+#endif
         for(int j=0;j<nqe;j++){
             iwq=iw(j,0);
             fwq=fw(j,0);
+#ifdef FecgQRSmCanc_LOG_ON
+            cout<<"fwq:"<<fwq<<endl;
+            cout<<"iwq:"<<iwq<<endl;
+#endif
             Xc.block(iwq,i,fwq-iwq+1,1)=ar.col(j).array()/wwg.array();///////iwq-1???
+#ifdef FecgQRSmCanc_LOG_ON
+            cout<<"Xc.block is right"<<endl;
+#endif
         }
 
         for(int j=0;j<nqe-1;j++){

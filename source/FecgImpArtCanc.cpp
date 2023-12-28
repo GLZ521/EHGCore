@@ -155,8 +155,6 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
             while(i<kv.size() && kv(i,0)==kv(i-1,0)+1)
                 i++;
             float ifvx=kv(i-1,0);
-<<<<<<< HEAD
-<<<<<<< HEAD
 #ifdef FECGIMPARTCANC_LOG_ON
             cout<<"ifvx:"<<ifvx<<endl;
 #endif
@@ -164,12 +162,6 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 #ifdef FECGIMPARTCANC_LOG_ON
             cout<<"xck:"<<xck<<endl;
 #endif
-=======
-            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
->>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
-=======
-            float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
->>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a
             xc.middleRows(iivx,ifvx-iivx+1).array()=xck;
             i++;
         }
@@ -190,12 +182,10 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 
 /**???????:
 * @param x  60000*4????????60s??????????????????????????????????
-
 * @param fs  ??????????????1000??
-
 * @return  60000*4?????,??????????????????????(????????????)??
-  */
-  MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
+*/
+MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
     if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
         cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
@@ -214,7 +204,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     }
     int ndt=x.rows();
     int ns=x.cols();
-  ////Set the first ten samples to the median of the following three
+////Set the first ten samples to the median of the following three
     int npti=10;
     int nptim=3;
     for(int i=0;i<ns;i++){
@@ -225,14 +215,10 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     int pvsc=2;
     MatrixXf Xc=MatrixXf ::Zero(ndt,ns);
     for(int i=0;i<ns;i++){
-  #ifdef FECGIMPARTCANC_LOG_ON
+#ifdef FECGIMPARTCANC_LOG_ON
         cout<<"it is "<<i<<" times ImpArtElimS begin:\n"<<endl;
-  #endif
+#endif
         Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc);
     }
     return Xc;
-<<<<<<< HEAD
-  }
-=======
 }
->>>>>>> 24745525af2ea64fe34d2ab05d23083a914fba9a

@@ -6,13 +6,13 @@
 #define ALGORITHM_CONSTANT_H
 
 // NOTE 通道数，可调整，解析文件有用到。
-#define CHANNELS (4)
+#define CHANNELS (16)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 窗口大小，可调整
 #define WINDOW_SIZE (1000)
 // 步长大小，可调整
-#define WINDOW_STEP (200)
+#define WINDOW_STEP (10)
 // 采样率大小，可调整
 #define FS (200)
 #define OFFLINE_SIZE (5000)
@@ -34,9 +34,7 @@
 //开关FecgICAm FecgICAf函数日志
 //#define FecgICAmf_LOG_ON
 //开关main函数查看Qm QF wm wf日志
-#define MAIN_LOG_ON
-//开关在线测试
-#define ONLINE_TEST
+//#define MAIN_LOG_ON
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
@@ -44,7 +42,7 @@
 //开关simulation函数日志
 //#define SIMULATION_LOG_ON
 //开关offline函数日志
-//#define OFFLINE_LOG_ON
+#define OFFLINE_LOG_ON
 //开关FecgImpArtCanc函数日志
 //#define FECGIMPARTCANC_LOG_ON
 

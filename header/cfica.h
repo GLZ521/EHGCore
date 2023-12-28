@@ -6,9 +6,19 @@
 #define ALGORITHM_CFICA_H
 
 
-class cfica {
+#include "Eigen/Dense"
+#include "constant.h"
+#include "findc.h"
+#include "mean.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <iostream>
+#include "fftw3.h"
+using namespace Eigen;
+using namespace std;
 
-};
+void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option);
+void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout);
 
 
 #endif //ALGORITHM_CFICA_H

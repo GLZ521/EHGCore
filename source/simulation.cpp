@@ -7,7 +7,7 @@ using namespace Eigen;
 
 #define ENABLE_PARSE_FILTER
 
-#define FS (200)
+//#define FS (200)
 
 void process_window(EmgData &emg_data) ;
 
@@ -42,6 +42,10 @@ void simulation(){
     bool online_on = false ;
     /// offline中报错
     int offline_err = 0;
+    ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
+    int fs = FS;
+    ///初始化数据放大倍数larger
+    float larger = 0;
     for (int i = 0; i < point_size; ++i) {
         // 模拟实际情况，按照一个通道一次写入一个点模拟。
         for (int j = 0; j < CHANNELS; ++j) {
@@ -59,7 +63,7 @@ void simulation(){
                     file_output(loadpath,offline_ecg);
                     cout<<"file_output is right"<<endl;
 #endif
-                    offline(FS, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err);
+                    offline(fs, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err,larger);
                     online_on = true ;
                 }
             }else {
@@ -108,5 +112,9 @@ void process_window(EmgData &emg_data){
         }
     }
     cout << content << endl ;
-    offline(FS, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err);
+    ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
+    int fs = FS;
+    ///初始化数据放大倍数larger
+    float larger = 0;
+    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger);
 }
