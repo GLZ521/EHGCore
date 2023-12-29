@@ -12,7 +12,7 @@
 // 窗口大小，可调整
 #define WINDOW_SIZE (1000)
 // 步长大小，可调整
-#define WINDOW_STEP (200)
+#define WINDOW_STEP (10)
 // 采样率大小，可调整
 #define FS (200)
 #define OFFLINE_SIZE (5000)
@@ -26,20 +26,25 @@
 #define MOTHER_THRE (3)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (4)
-
+//如果offline中矩阵算错，数据往后移的步长数
+#define off_wrong_step (2)
 ////日志开关
 //开关FecgQRSfDet_LOG_ON日志
 //#define FecgQRSfDet_LoG_ON
 //开关FecgICAm FecgICAf函数日志
 //#define FecgICAmf_LOG_ON
 //开关main函数查看Qm QF wm wf日志
-#define MAIN_LOG_ON
-//开关在线测试
-#define ONLINE_TEST
+//#define MAIN_LOG_ON
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
-#define ONLINE_LOG_ON
+//#define ONLINE_LOG_ON
+//开关simulation函数日志
+//#define SIMULATION_LOG_ON
+//开关offline函数日志
+#define OFFLINE_LOG_ON
+//开关FecgImpArtCanc函数日志
+//#define FECGIMPARTCANC_LOG_ON
 
 #define IMU_DATA_SIZE (6)
 #define TOUCH_STATUS_SIZE (CHANNELS/8 + 1)

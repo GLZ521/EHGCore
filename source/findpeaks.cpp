@@ -45,11 +45,11 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
     MatrixXf yt=diff(ytt);
     MatrixXf s=yt.cwiseSign().cast<float>();
     MatrixXi iMax=1+find_loc(-1*diff(s)).array();
-    cout<<"iMax  "<<iMax<<endl;
+//    cout<<"iMax  "<<iMax<<endl;
 //    MatrixXi iAny=1+find_loc((s.topRows(s.rows()-1).array()!=s.bottomRows(s.rows()-1).array()).cast<int>()).array();
     iPk=iTemp(iMax.col(0),0).array()-1;
-    cout<<"iPk::"<<endl;
-    cout<<iPk<<endl;
+//    cout<<"iPk::"<<endl;
+//    cout<<iPk<<endl;
 }
 
 
@@ -63,8 +63,8 @@ void removePeaksBelowMinPeakHeight(const MatrixXf &y,MatrixXi &iPk,float th){
 }
 
 void removePeaksBelowThreshold(const MatrixXf &y,MatrixXi &iPk){
-    cout<<"new iPk"<<endl;
-    cout<<iPk<<endl;
+//    cout<<"new iPk"<<endl;
+//    cout<<iPk<<endl;
     MatrixXf base=MatrixXf ::Zero(iPk.rows(),1);
     for(int i=0;i<iPk.rows();i++){
         if(y(iPk(i,0)-1,0)>y(iPk(i,0)+1,0))
@@ -112,7 +112,11 @@ void findPeaksSeparatedByMoreThanMinPeakDistance(const MatrixXf &y,const MatrixX
     idx=idx_tmp.cast<int>();
 }
 
-void findPeaks(const MatrixXf &y,float th,int peakInterval,MatrixXi &Loc){
+void findPeaks(const MatrixXf &y0,float th,int peakInterval,MatrixXi &Loc){
+    MatrixXf y=y0;
+    if(y.rows()<y.cols()){
+        y=y0.transpose();
+    }
     int len=y.rows();
     int maxN=len;
     MatrixXi x=MatrixXi ::Zero(len,1);
@@ -122,19 +126,19 @@ void findPeaks(const MatrixXf &y,float th,int peakInterval,MatrixXi &Loc){
     MatrixXi iPk(1,1);
     iPk<<1;
     getAllPeaks(y,iPk);
-    cout<<"1"<<endl;
+//    cout<<"1"<<endl;
     removePeaksBelowMinPeakHeight(y,iPk,th);
-    cout<<"removePeaksBelowMinPeakHeight:::"<<endl;
-    cout<<iPk<<endl;
+//    cout<<"removePeaksBelowMinPeakHeight:::"<<endl;
+//    cout<<iPk<<endl;
     removePeaksBelowThreshold(y,iPk);
-    cout<<"3"<<endl;
+//    cout<<"3"<<endl;
     if(iPk.size()==0){
         Loc.resize(0,0);
     }else {
         MatrixXi idx(1, 1);
         idx << 1;
         findPeaksSeparatedByMoreThanMinPeakDistance(y, x, iPk, peakInterval, idx);
-        cout << 4 << endl;
+//        cout << 4 << endl;
         MatrixXi ipk1 = iPk(idx.col(0), 0);
         Loc = x(ipk1.col(0), 0);
     }

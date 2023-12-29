@@ -26,126 +26,187 @@
 */
 
 
-void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf){
+void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger){
+    ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
+    fs = FS;
     if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
         cout<<"online error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        offline_on = 1;
     }
     if(!ECG.any()){
         cout<<"online error :input data is all 0!"<<endl;
+        offline_on = 1;
     }
     if(fs!=FS){
         cout<<"online error :input fs is not FS!"<<endl;
         cout<<"input fs is"<<fs<<endl;
         cout<<"FS is"<<FS<<endl;
+        offline_on = 1;
     }
     if(R!=R_DELAY){
         cout<<"online error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
         cout<<"R_DELAY is"<<R_DELAY<<endl;
+        offline_on = 1;
     }
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
         cout<<"online Qm, wm, Qf, wf error"<<endl;
+        offline_on = 1;
     }
-
+    ///母亲和胎儿RR曲线
+    MatrixXi  RRm, RRf;
+    ///质量最好通道索引
     int indexm;
+    ///母亲全通道心电数据
     MatrixXf Sem_all;
+    ///胎儿全通道心电数据
     MatrixXf Sef_all;
     double start = clock();
-    //去尖峰噪声
+    ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs);
-    //低通滤波
+    ///低通滤波
     MatrixXf Xd   =   FecgDetrFilt(X,fs);
     X.resize(0,0);
-    //陷波，输出的原始数据即为陷波后的数据
-    MatrixXf Xf   =   FecgNotchFilt(Xd,fs);
+    ///陷波，输出的原始数据即为陷波后的数据
+    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
     Xd.resize(0,0);
-
-
-
-    //通过白化矩阵和解混向量得到源信号
+    ///通过白化矩阵和解混向量得到源信号
     MatrixXf Se   =   wm*Qm*Xf.transpose();
-
-
-
     Se=Se.transpose().eval();
-    //扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
-    // 若不需要此函数,将函数注释，将以下的xo替换成Se
+    ///扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
+    /// 若不需要此函数,将函数注释，将以下的xo替换成Se
     MatrixXf xo   =   FecgInterp(Se,fs,INTER);
-
-
-
     Se.resize(0,0);
-    //检测母亲心电，输出通道最好的序列
-
+    ///检测母亲心电，输出通道最好的序列
     qrsM =   FecgQRSmDet(xo,fs,indexm);
-
+#ifdef ONLINE_LOG_ON
     cout<<"qrsM:"<<qrsM<<endl;
-
+    cout<<"qrsM.size():"<<qrsM.size()<<endl;
+#endif
+    ///由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此步长取5s，暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
+    ///母亲心率低于36和高于36*5=180报错
+    if(qrsM.size()<=MOTHER_THRE){
+        cout<<"qrsM:"<<qrsM<<endl;
+        cout<<"qrsM.size():"<<qrsM.size()<<endl;
+        cout<<"mother heart rate <="<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE)<<"times/min"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
+    else if(qrsM.size()>MOTHER_THRE*5){
+        cout<<"qrsM:"<<qrsM<<endl;
+        cout<<"qrsM.size():"<<qrsM.size()<<endl;
+        cout<<"mother heart rate >"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE)*float(5)<<"times/min"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
+    else{
+        RRm=diff(qrsM.bottomRows(MOTHER_THRE).cast<float>()).cast<int>();
+    }
+    ///心率计算 单位 次/分
+    mhr=int(floor(60.0*fs/RRm.mean()));
+    if(mhr<=36||mhr>=180){
+        cout<<"mother heart rate is "<<mhr<<" times/min"<<endl;
+        cout<<"qrsM:"<<qrsM<<endl;
+        cout<<"mother heart rate is not in 36-180 times/min";
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmDet is right"<<endl;
 #endif
-    //输出滤波后的通道质量最好的原始信号
+    ///输出滤波后的通道质量最好的原始信号
     Semf=Xf.col(indexm);
-    //剥离母亲心电信号，同时输出剥离后的和母亲心电
-    MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all);
-
-
-
-
+    ///剥离母亲心电信号，同时输出剥离后的和母亲心电
+    MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all,offline_on);
+    if (offline_on){
+        cout<<"FecgQRSmCanc in online is wrong"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        return;
+    }
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmCanc is right"<<endl;
 #endif
-    //输出质量最好的母亲心电
+    ///输出质量最好的母亲心电
     Sem=Sem_all.col(indexm);
     xo.resize(0,0);
-    //差分滤波
+    ///差分滤波
     MatrixXf Xr2  =   derivative(Xr,fs);
-
-
-
-    //延迟白化,延迟需不需要，看测试
+    ///延迟白化,延迟需不需要，看测试
     MatrixXf Z    =   yanchibaihua(Xr2.transpose(),R,Qf);
 #ifdef ONLINE_LOG_ON
     cout<<"yanchibaihua is right"<<endl;
+//    char * loadpath = "F:/1.txt";
+//    file_output(loadpath,Z);
 #endif
-
-    char * loadpath = "F:\\1.txt";
-    file_output(loadpath,Z);
-
     Xr2.resize(0,0);
-    //通过解混向量得到源信号
+    ///通过解混向量得到源信号
     MatrixXf Ser  =   (wf*Z).transpose();
     Z.resize(0,0);
-
-    loadpath = "F:\\2.txt";
-    file_output(loadpath,Ser);
-
 #ifdef ONLINE_LOG_ON
+//    loadpath = "F:/2.txt";
+//    file_output(loadpath,Ser);
     cout<<"count is right"<<endl;
 #endif
-    //检测胎儿心电
+    ///检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>());
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
     qrsf=(qrsFcfica*float(fs)).cast<int>();
-
-    cout<<"qrsf:"<<qrsf<<endl;
-
-    //胎儿所有通道心电
-    FecgQRSmCanc(Xr,qrsf,fs,Sef_all);
-
-    loadpath = "F:\\3.txt";
-    file_output(loadpath,Sef_all);
-
 #ifdef ONLINE_LOG_ON
+    cout<<"qrsf:"<<qrsf<<endl;
+    cout<<"qrsf.size():"<<qrsf.size()<<endl;
+#endif
+    ///胎儿心率低于48和高于48*5=240报错
+    if(qrsf.size()<FETAL_THRE){
+        cout<<"qrsf:"<<qrsf<<endl;
+        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+        cout<<"fetal heart rate <"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)<<"times/min"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
+    else if(qrsf.size()>FETAL_THRE*5){
+        cout<<"qrsf:"<<qrsf<<endl;
+        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+        cout<<"fetal heart rate >"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)*float(5)<<"times/min"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
+    else{
+        RRf=diff(qrsf.bottomRows(FETAL_THRE).cast<float>()).cast<int>();
+    }
+    ///心率计算 单位 次/分
+    fhr=int(floor(60.0*fs/RRf.mean()));
+    if(fhr<=48||fhr>=240){
+        cout<<"fetal heart rate is "<<fhr<<" times/min"<<endl;
+        cout<<"qrsf:"<<qrsf<<endl;
+        cout<<"fetal heart rate is not in 48-240 times/min"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        offline_on = 1;
+        return;
+    }
+    ///胎儿所有通道心电
+    FecgQRSfCanc(Xr,qrsf,fs,Sef_all,offline_on);
+    if (offline_on){
+        cout<<"FecgQRSfCanc in online is wrong"<<endl;
+        cout<<"use next-step data to try offline!"<<endl;
+        return;
+    }
+#ifdef ONLINE_LOG_ON
+//    loadpath = "F:/3.txt";
+//    file_output(loadpath,Sef_all);
     cout<<"FecgQRSmCanc_f is right"<<endl;
 #endif
     Xr.resize(0,0);
-    //输出胎儿心电信号质量最好的通道
-    //求各通道rms值，选择最大的即为最好的
+    ///输出胎儿心电信号质量最好的通道
+    ///求各通道rms值，选择最大的即为最好的
     MatrixXf Ser_tmp=(Sef_all.array().square()).colwise().sum().array().pow(0.5)/pow(Sef_all.rows(),2);
     int indexf,indexColf;
     Ser_tmp.maxCoeff(&indexf,&indexColf);

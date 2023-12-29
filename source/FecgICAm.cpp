@@ -290,10 +290,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
     float n;
 //    cout<<"ICA1"<<endl;
     for (int ic = 0; ic < numOfIC; ++ic) {
-
-#ifdef FecgICAmf_LOG_ON
         printf("Component=%3d\n",ic+1);
-#endif
         for (int j = 0; j < numVars; j++) {
             w(j,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;
         }
@@ -301,14 +298,10 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
         cout<<"random w is："<<w<<endl;
 #endif
 //            w=ws.col(ic);
-
-
 //        w = ws.row(ic).transpose();
 //        cout<<"w1:\n"<<w<<endl;
-
         w = w/w.norm();
 //        cout<<"w2:\n"<<w<<endl;
-
         MatrixXf wOld(numVars,1);
         wOld.setZero(numVars,1);
         int iter = 0;
@@ -336,9 +329,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 
 //            cout<<"w2:\n"<<w<<endl;
         }
-#ifdef FecgICAmf_LOG_ON
         printf("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
-#endif
         W.col(ic)= w;
         if (1-absCos>=epsilon) cerr = 1;
         if(cerr)printf("  ==> Convergence failure!\n");
@@ -504,7 +495,7 @@ MatrixXf FecgICAm(Ref<MatrixXf> X,int fs,Ref<MatrixXf> Qm,Ref<MatrixXf> wm){
     return Se1.transpose();
 }
 
-void coshFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1){
+void coshFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     int numVars = X.rows();
 
@@ -791,11 +782,11 @@ void coshFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1)
 
 //    MatrixXf Ae = E*D2*W;
     ica = W.transpose()*Z;
-    w1  = W.transpose();
+
 //    cout << "ica:" << ica.transpose() << endl;
 }
 
-void kurtFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1){
+void kurtFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     int numVars = X.rows();
     int numSamples  = X.cols();
@@ -879,24 +870,25 @@ void kurtFpDeIcaf(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> w1)
 
 //    MatrixXf Ae = E*D2*W;
     ica = W.transpose()*Z ;
-    w1  = W.transpose();
+
 }
 
-void FecgICAf(Ref<MatrixXf> X,int fs,Ref<MatrixXf> wf){
-
-//    MatrixXf X(x_row,x_col);
-    if (X.rows()!=WINDOW_SIZE*INTER || X.cols()!= CHANNELS*(2*R_DELAY+1)){
+MatrixXf FecgICAf(Ref<MatrixXf> X,int fs){
+    if (X.rows()!=WINDOW_SIZE*INTER ){
         cout<<"FecgICAf error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+        return X;
     }
     if(!X.any()){
         cout<<"FecgICAf error :input data is all 0!"<<endl;
+        return X;
     }
     if(fs!=FS*INTER){
         cout<<"FecgICAf error :input fs*inter is not FS*inter!"<<endl;
         cout<<"input*inter fs is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
+        return X;
     }
 
 //    printf("\n --------------------------------------------------------- \n");
@@ -920,7 +912,7 @@ void FecgICAf(Ref<MatrixXf> X,int fs,Ref<MatrixXf> wf){
         X.col(i) =  X.col(i) /col_std(i);
     }
     int cer =0;
-    coshFpDeIcaf(X.transpose(), Se1, cer, wf);
-    if (cer)kurtFpDeIcaf(X.transpose(), Se1, cer, wf);
-
+    coshFpDeIcaf(X.transpose(), Se1, cer);
+    if (cer)kurtFpDeIcaf(X.transpose(), Se1, cer);
+    return Se1.transpose();
 }
