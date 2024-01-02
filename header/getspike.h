@@ -14,7 +14,7 @@
 #include "findpeaks.h"
 #include <cmath>
 #include "structCell.h"
-#include <stdlib.h>
+#include <cstdlib>
 cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval);
 
 

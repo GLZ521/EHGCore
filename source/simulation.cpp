@@ -9,7 +9,17 @@ using namespace Eigen;
 
 //#define FS (200)
 
-void process_window(EmgData &emg_data) ;
+/**
+ * 处理缓存中的数据，
+ * @param emg_data 存放的是m*n的数据，其中m为通道数，n是窗口的大小
+ */
+bool process_window(EmgData &emg_data,
+                    MatrixXf &Qm,MatrixXf &wm, MatrixXf &Qf, MatrixXf &wf
+        ,
+                    MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM, MatrixXi &qrsf
+        ,
+                    MatrixXf &Sem_step, MatrixXf &Sef_step, MatrixXf &Semf_step
+) ;
 
 void simulation(){
     string current_process_path = get_current_process_path() ;
@@ -31,12 +41,22 @@ void simulation(){
 #ifdef SIMULATION_LOG_ON
     cout<<"point_size:"<<point_size<<endl;
 #endif
+    ///混合心电信号的窗长输出
+    MatrixXf Semf = MatrixXf::Zero(WINDOW_SIZE,1);
+    ///母亲心电信号的窗长输出
+    MatrixXf Sem  = MatrixXf::Zero(WINDOW_SIZE*INTER,1);
+    ///胎儿心电信号的窗长输出
+    MatrixXf Sef  = MatrixXf::Zero(WINDOW_SIZE*INTER,1);
+    ///母亲QRS波所在位置
+    MatrixXi qrsM = MatrixXi::Zero(1,1);
+    ///胎儿QRS波所在位置
+    MatrixXi qrsf = MatrixXi::Zero(1,1);
+    MatrixXf Sem_step, Sef_step, Semf_step;
     // 分离数据，模拟实际使用情况。存储CHANNELS的数据
     EmgData emg_data(CHANNELS, WINDOW_SIZE, WINDOW_STEP) ;
     MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
     int offline_row_size = WINDOW_SIZE * 1 ;
     MatrixXf offline_ecg( offline_row_size, CHANNELS);
-    MatrixXf  Sem_step, Sef_step, Semf_step;
     MatrixXi  RRm, RRf;
     // 遍历当前的的点数量
     bool online_on = false ;
@@ -46,35 +66,44 @@ void simulation(){
     int fs = FS;
     ///初始化数据放大倍数larger
     float larger = 0;
+    int offline_last_index = offline_row_size ;
+    int offline_begin_index = 0 ;
     for (int i = 0; i < point_size; ++i) {
         // 模拟实际情况，按照一个通道一次写入一个点模拟。
         for (int j = 0; j < CHANNELS; ++j) {
             float point = emg_values[j].at(i);
-            if (i < offline_row_size) {
-                offline_ecg(i, j) = point;
-//                if (i == offline_row_size - 1 && j == CHANNELS-1){
-                if (i == offline_row_size - 1){
-#ifdef SIMULATION_LOG_ON
-                    cout<<"i:"<<i<<endl;
-                    cout<<"j:"<<j<<endl;
-                    cout<<"offline_ecg.size:"<<offline_ecg.rows()<<"*"<<offline_ecg.cols()<<endl;
-                    char * loadpath = "F:\\1.txt";
-                    cout<<"file_output begin"<<endl;
-                    file_output(loadpath,offline_ecg);
-                    cout<<"file_output is right"<<endl;
-#endif
-                    offline(fs, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err,larger);
-                    online_on = true ;
-                }
+            if (i < offline_last_index) {
+                offline_ecg(i-offline_begin_index, j) = point;
             }else {
                 emg_data.write(j, point);
             }
         }
+
+        if (i == offline_last_index - 1){
+            cout << "offline cal" << endl ;
+            offline(fs, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err,larger);
+            if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
+                // offline have some issue.
+                offline_err = 0;
+//                MatrixXf temp = offline_ecg;
+//                const int old_row = offline_row_size ;
+//                offline_row_size += offline_row_size ;
+                offline_ecg.setZero() ;
+//                offline_ecg.block(0,0,old_row, CHANNELS) = temp ;
+                offline_begin_index = i+1 ;
+                offline_last_index = i+ offline_row_size+1 ;
+                continue;
+            }
+
+            online_on = true ;
+        }
+
         if (!online_on){
             continue;
         }
         // 判断窗口是否已满
         if (emg_data.is_full()){
+            cout << "online cal" << endl ;
             // 处理窗口中的数据，窗口的数据是根据步长和窗长来的，
             // 比如emg_values中单个通道的数据为1000点，窗长为100，步长为10，那么窗口的数据依次为
             // 1. 1～100范围的点
@@ -82,6 +111,45 @@ void simulation(){
             // 3. 20~120范围的点
 //            process_window(emg_data);
             // 数据向前移动 "步长"。
+            if(!process_window(emg_data,
+                           Qm,wm,Qf, wf,
+                           Semf, Sem,Sef,qrsM,qrsf,
+                           Sem_step, Sef_step, Semf_step
+                           ) ){
+                online_on = false ;
+                offline_ecg.setZero() ;
+//                cout << offline_ecg << endl ;
+                offline_err = 0;
+                offline_begin_index = i+1 ;
+                offline_last_index = i+ offline_row_size+1 ;
+                emg_data.clear() ;
+                continue;
+            }
+
+
+
+            ///对心电波形，取步长内的数据
+            ///注意此处，如果online里用了插值函数，即对数据进行扩展，则频率为采样频率的两倍，时间轴需注意
+            ////这里如果offline一直报错，将导致max(len-last_len,WINDOW_SIZE)中可能只能取到WINDOW_SIZE长度
+            ////例如中间连续offline报错，数据将一直后移
+            ///此次数据段长度
+//            data_step = min(len-last_len,WINDOW_SIZE);
+//            Sem_step = Sem.bottomRows(data_step * INTER);
+//            Sef_step = Sef.bottomRows(data_step * INTER);
+//            Semf_step = Semf.bottomRows(data_step);
+//            Ecg_m.middleRows(last_len * INTER ,data_step * INTER) = Sem_step;
+//            Ecg_f.middleRows(last_len * INTER ,data_step * INTER) = Sef_step;
+//            Ecg_mf.middleRows(last_len,data_step) = Semf_step;
+//            cout<<"第 "<<last_len<<" 到 "<<len<<"长度中：："<<endl;
+//            cout<<"母亲心率：："<<mhr<<endl;
+//            cout<<"胎儿心率：："<<fhr<<endl;
+//            if(show_QRS){
+//                cout<<"母亲QRS位置：："<<qrsM.array()+last_len<<endl;
+//                cout<<"胎儿QRS位置：："<<qrsf.array()+last_len<<endl;
+//            }
+            qrsM.resize(0,0);
+            qrsf.resize(0,0);
+
             emg_data.reset() ;
         }
     }
@@ -92,29 +160,36 @@ void simulation(){
  * 处理缓存中的数据，
  * @param emg_data 存放的是m*n的数据，其中m为通道数，n是窗口的大小
  */
-void process_window(EmgData &emg_data){
+bool process_window(EmgData &emg_data,
+                    MatrixXf &Qm,MatrixXf &wm, MatrixXf &Qf, MatrixXf &wf
+                    ,
+                    MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM, MatrixXi &qrsf
+                    ,
+                    MatrixXf &Sem_step, MatrixXf &Sef_step, MatrixXf &Semf_step
+                    ){
     /// offline中报错
-    int offline_err = 0;
-    MatrixXf  Sem_step, Sef_step, Semf_step;
+//    int offline_err = 0;
     MatrixXi  RRm, RRf;
     int mhr, fhr;
-    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
     // 按照通道数来遍历得到缓存
     int size = emg_data.getSingleChannelSize() ;
+    cout << "size: " << size << endl ;
     MatrixXf ECG( size, CHANNELS);
-    std::string  content ;
+//    std::string  content ;
     for (int m = 0; m < size; ++m) {
-        content.append("\r\n") ;
+//        content.append("\r\n") ;
         for (int n = 0; n < emg_data.getChannels(); ++n) {
             float f = emg_data.get(n,m) ;
             ECG(m,n) = f ;
-            content.append(std::to_string(f)).append(",") ;
+//            content.append(std::to_string(f)).append(",") ;
         }
     }
-    cout << content << endl ;
+//    cout << content << endl ;
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     int fs = FS;
     ///初始化数据放大倍数larger
     float larger = 0;
-    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger);
+    int offline_on ;
+    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
+    return offline_on != 1 ;
 }

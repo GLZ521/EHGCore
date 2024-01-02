@@ -75,7 +75,9 @@ VectorXi MtoV(const MatrixXi x){
 MatrixXf isnan(Ref<MatrixXf> x,float y){
     for (int i = 0; i < x.rows(); ++i) {
         for (int j = 0; j < x.cols(); ++j) {
-            if (_isnanf(x(i,j))){
+//            if (_isnanf(x(i,j))){
+
+            if (isnan(x(i,j))){
                 x(i,j) = y;
             }
         }

@@ -26,6 +26,7 @@ public:
     float get(int index) ;
     int size() const ;
     void reset(int readStep) ;
+    void clear() ;
 };
 
 #endif // SINGLE_CHANNEL_DATA_H

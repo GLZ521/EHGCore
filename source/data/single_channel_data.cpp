@@ -48,7 +48,7 @@ float SingleChannelData::get(int index){
 }
 
 int SingleChannelData::size() const {
-    if (w > r) {
+    if (w >= r) {
         return w - r;
     }else{
         return capacity - r + w;
@@ -64,6 +64,10 @@ void SingleChannelData::reset(int readStep){
 
 int SingleChannelData::getCurrentChannel() const {
     return current_channel;
+}
+
+void SingleChannelData::clear() {
+    w=r = 0 ;
 }
 
 

@@ -25,12 +25,11 @@
 */
 
 int main() {
-//    system("chcp 65001");
-//#define SIMULATION
-    double start   = clock();
+#define SIMULATION
 #ifdef SIMULATION
     simulation() ;
 #else
+    double start   = clock();
     system("chcp 65001");
 
     ///采样频率
@@ -190,7 +189,7 @@ int main() {
 //        len = 1980;
 //        last_len = 1960;
     }
-#endif
+
     loadpath = "F:/m.txt";
     file_output(loadpath,Ecg_m);
     loadpath = "F:/f.txt";
@@ -200,4 +199,5 @@ int main() {
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     printf("all time is %f seconds\n", duration);
+#endif
 }

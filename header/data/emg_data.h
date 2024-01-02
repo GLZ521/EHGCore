@@ -24,6 +24,7 @@ public:
     float get(int ch,int index) ;
     bool is_full() ;
     void reset() ;
+    void clear() ;
     int getSingleChannelSize() ;
 
     const int getChannels() const;

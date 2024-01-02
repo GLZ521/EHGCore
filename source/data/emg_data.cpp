@@ -70,6 +70,16 @@ void EmgData::reset() {
     }
 }
 
+void EmgData::clear() {
+    for (int i = 0; i < channels; ++i) {
+        SingleChannelData *channel = getChannel(i) ;
+        if (nullptr == channel){
+            throw "invalid channel" ;
+        }
+        channel->clear() ;
+    }
+}
+
 const int EmgData::getChannels() const {
     return channels;
 }
