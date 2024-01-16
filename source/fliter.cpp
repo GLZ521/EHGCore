@@ -70,6 +70,13 @@ MatrixXf filter1(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x,const Mat
 }
 
 ///b,a,x均为列向量
+/**
+ * XXX: 针对单个点，这个函数可能要修改
+ * @param b 滤波系数
+ * @param a 滤波系数
+ * @param x 单一通道中的肌电数据
+ * @return
+ */
 MatrixXf filtfilt(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x){
     int npts=x.rows();
 //    cout<<npts<<endl;

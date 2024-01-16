@@ -478,12 +478,46 @@ MatrixXf FecgICAm(Ref<MatrixXf> X,int fs,Ref<MatrixXf> Qm,Ref<MatrixXf> wm){
 
     MatrixXf Se1(ns,ndt);
 
+    // FIXME: 此变量在上下文中没有用到，是干嘛用的？
     float vtime[ndt];
     for (int i = 0; i < ndt; i++) {
         vtime[i] = float(i+1.0)/float(fs) ;
     }
+    /*
+     * XXX: 假设X是N*16的矩阵，其中列为通道，行为每个通道的值。
+     *  · col_mean为 每行之间的平均值。即可以理解为某一时刻（此时刻每个通道都有一个点），所有通道的平均值。
+     */
     VectorXf col_mean = X.colwise().mean();
     VectorXf col_std(ns);
+    /**
+     * XXX: 求列的标准方差。
+     *  · 每个通道的点，减去当前的col_mean 的平方的绝对值，得到新的矩阵。A_std1
+     *  · A_std1 矩阵每行的点的总和，构成一维矩阵A_std2
+     *  · 一维矩阵的平方，得到最终的结果col_std。rows->1000,rows -> 3
+     *  伪代码：
+     *      for(int i = 0 ;i < rows;i++){ // 可以把这个循环抽象为每次实时进来一个点，分散到各个数据处理部分去，可以把这个循环优化掉
+     *          float col_mean = 0 ;
+     *          float col_sum = 0 ;
+     *          for(int j = 0 ;j < cols;j++){ // 能不能分散到其他地方去？
+     *              float current_point = X(i,j) ;
+     *              col_sum+=current_point ;
+     *          }
+     *          col_mean = col_sum / rows;
+     *          float A_std2 = 0 ;
+     *          for(int j = 0 ;j < cols;j++){
+     *              float current_point = X(i,j) ;
+     *              float A_std1 = abs(pow(current_point-col_mean)) ;
+     *              A_std2 += A_std1 ;
+     *              X(i,j) = current_point - col_mean ;
+     *          }
+     *          A_std2 = sqrt(A_std2/(rows-1)) // 这个rows有没有什么限制？比如说取10，20，1000一类的
+     *          col_std[i] = A_std2 ;
+     *          for(int j = 0 ;j < cols;j++){
+     *              float current_point = X(i,j) ;
+     *               X(i,j) = current_point /col_std[i] ;
+     *          }
+     *      }
+     */
     Std_col(X,col_std);
     for (int i = 0; i < ns; ++i) {
         X.col(i).array() -= col_mean(i);

@@ -50,7 +50,7 @@ MatrixXf findi(const MatrixXf &bot,const MatrixXf &top,const MatrixXf &x){
     return y;
 }
 
-/** 函数说明:
+/** 函数说明: XXX: 这里能不能按照单点或多个点的方式处理
 * @param x   60000*4的矩阵，输入已低通滤波后的信号(每列一个通道信号)。
 * @param fs  采样率，采样率为1000。
 * @return  60000*4的矩阵,输出陷波滤波后的信号矩阵(每列一个通道信号)。

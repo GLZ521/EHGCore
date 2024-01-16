@@ -32,9 +32,23 @@ void ChannelRawData::setCapacity(int capacity, int filterSize) {
     filterData50 = new double[capacity]{} ;
     filterDataDot5_30 = new double[capacity]{} ;
     filterDataDot5_98 = new double[capacity] ;
+    /**
+     * XXX: 用来实现Medfilt1 函数。Medfilt1这个函数的功能是不是中值滤波？
+     */
+    memset(median_sorted_array,0,sizeof (float ) * median_sorted_size) ;
+    memset(positions_of_data_in_sorted_array,0,sizeof (int ) * median_sorted_size) ;
+    last_remove_index_in_position_of_data_in_sorted_array = 0 ;
 
+    memset(max_sc_sorted_array, 0,sizeof (float) * max_sc_windows) ;
+    memset(index_array_in_max_sc, 0,sizeof (int) * max_sc_windows) ;
+    last_remove_position_in_index_array_in_max_sc = 0 ;
 }
 
+/**
+ * 3 point .filter
+ * @param dest
+ * @param newDataSize
+ */
 void ChannelRawData::filter(double *dest , int newDataSize) {
 #ifdef EXTERNAL_FILTER_CALL_ON
     auto *dataForFilter = new double[this->filterSize] ;
@@ -61,6 +75,11 @@ void ChannelRawData::filter(double *dest , int newDataSize) {
     }
     delete[] dataForFilter ;
 #else
+    /*
+     * XXX: 一个通道，来一个点。用那种方式来低通&陷波滤波
+     * data: 某个通道的原始数据数组，大概25*1.5的循环数组 ，25是滤波的点数
+     * newDataSize: 3 每次来三个点。data.len-4 ~data.len-1 最新的数据 data[0]~data[len-4] 历史数据
+     */
     filterData50W = WaveFilter::filterRealtime200HZ_47_53(data,capacity,w,filterData50,capacity,filterData50W,newDataSize) ;
     filterData1_98W = WaveFilter::filterRealtime200HZ_dot_1_98(filterData50,capacity,filterData50W,filterData1_98,capacity,filterData1_98W,newDataSize) ;
     filterDataDot5_30W = WaveFilter::filterRealtime200HZ_dot_5_30(filterData1_98,capacity,filterData1_98W,filterDataDot5_30,capacity,filterDataDot5_30W,newDataSize) ;
@@ -97,12 +116,134 @@ void ChannelRawData::filter(double *dest , int newDataSize) {
 #endif
 }
 
-//void ChannelRawData::setAlgorithm(Algorithm *algorithm) {
-//    this->algorithm = algorithm;
-//}
+/**
+ *  某一个通道的缓存值，25缓存原始数据，做滤波。1000缓存滤波后的，做maxsc. 每次来一个点
+ * @param d
+ * @return
+ */
+float ChannelRawData::remove_peak_noise(double d) {
+    // XXX: 以下是实现 medfilt1mit 功能部分，相对于medfilt1mit 少了在头部和尾部插值并处理部分
+    // 获取到已排序数组中，需要移除的索引
+    int should_remove_index = positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] ;
+    // 获取到需要移除的数据，并替换
+    median_sorted_array[should_remove_index] = d ;
+    int last_item_index = 0 ;
+    // 移动当前数据，即更新last_value_index
+    bool is_move_to_right = false ;
+    if (
+            (0 == should_remove_index)
+            ||
+                    ( (should_remove_index != median_sorted_size -1) && (median_sorted_array[should_remove_index] > median_sorted_array[should_remove_index+1]))
+            ){
+        is_move_to_right = true ;
+    }
+    if(is_move_to_right){
+        for (int k = should_remove_index+1; k < median_sorted_size; ++k) {
+            if (median_sorted_array[k - 1] > median_sorted_array[k]) {
+                float temp = median_sorted_array[k - 1];
+                median_sorted_array[k - 1] = median_sorted_array[k];
+                median_sorted_array[k] = temp;
+            } else {
+                last_item_index = k -1 ;
+                break;
+            }
+        }
+    }else{
+        for (int k = should_remove_index -1; k >=0 ; --k) {
+            if (median_sorted_array[k] > median_sorted_array[k+1]) {
+                float temp = median_sorted_array[k];
+                median_sorted_array[k] = median_sorted_array[k+1];
+                median_sorted_array[k+1] = temp;
+            } else {
+                last_item_index = k +1 ;
+                break;
+            }
+        }
+    }
+    // 更新当前循环数组中的值。
+    positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] = last_item_index ;
+    // 指向下一个需要移除的元素
+    last_remove_index_in_position_of_data_in_sorted_array++ ;
+    if (last_remove_index_in_position_of_data_in_sorted_array >= median_sorted_size){
+        last_remove_index_in_position_of_data_in_sorted_array = 0 ;
+    }
 
+    // XXX: 按照median_sorted_size窗口,步长为1进行移动移动，得到每个点的中位数
+    float median = (0 == median_sorted_size %2) ? ((median_sorted_array[median_sorted_size/2]  + median_sorted_array[median_sorted_size/2 - 1]) / 2) : median_sorted_array[median_sorted_size/2] ;
+    // FIXME: ?? xad 是啥
+    double xad = abs(d - median) ;
+    if (xad <= 0){
+        // FIXME: ?? return 啥
+        return -1 ;
+    }
+    // FIXME: ?? xad0 是啥？
+    double xad0 = xad ;
+    // FIXME 求xadm 的过程有可能比较耗时，考虑是否放在处理数据外层
+    /**
+     *
+     * 0,1,....1000 : 排序后980个位置 原始数据0位置再排序后的990位置，980
+     * 1,.....1001 : 排序后981个位置
+     */
+    should_remove_index = index_array_in_max_sc[last_remove_position_in_index_array_in_max_sc] ;
+    max_sc_sorted_array[should_remove_index] = xad0 ;
+    last_item_index = 0 ;
+    is_move_to_right = false ;
+    if (
+            (0 == should_remove_index)
+            ||
+            ( (should_remove_index != max_sc_windows -1) && (max_sc_sorted_array[should_remove_index] > max_sc_sorted_array[should_remove_index+1]))
+            ){
+        is_move_to_right = true ;
+    }
+    last_item_index = 0 ;
+    if(is_move_to_right){
+        for (int k = should_remove_index+1; k < max_sc_windows; ++k) {
+            if (max_sc_sorted_array[k - 1] > max_sc_sorted_array[k]) {
+                float temp = max_sc_sorted_array[k - 1];
+                max_sc_sorted_array[k - 1] = max_sc_sorted_array[k];
+                max_sc_sorted_array[k] = temp;
+            } else {
+                last_item_index = k -1 ;
+                break;
+            }
+        }
+    }else{
+        for (int k = should_remove_index -1; k >=0 ; --k) {
+            if (max_sc_sorted_array[k] > max_sc_sorted_array[k+1]) {
+                float temp = max_sc_sorted_array[k];
+                max_sc_sorted_array[k] = max_sc_sorted_array[k+1];
+                max_sc_sorted_array[k+1] = temp;
+            } else {
+                last_item_index = k +1 ;
+                break;
+            }
+        }
+    }
+    // 更新当前循环数组中的值。
+    index_array_in_max_sc[last_remove_position_in_index_array_in_max_sc] = last_item_index ;
+    // 指向下一个需要移除的元素
+    last_remove_position_in_index_array_in_max_sc++ ;
+    if (last_remove_position_in_index_array_in_max_sc >= max_sc_windows){
+        last_remove_position_in_index_array_in_max_sc = 0 ;
+    }
+    float xadm = max_sc_sorted_array[max_sc_position] ;
+    int the = 4 ;
+    float in = xad - xadm*4*xadm ;
+//    if (in < 0){
+//        std::cout << in << std::endl ;
+//    }
+    std::cout << in << std::endl ;
+    //FIXME 待实现ImpArtElimS kv的处理部分....
+    /*
+     *  TODO：
+     *      1. 循环数组
+     *      2. 标记
+     *      3. HashMap做缓存，O(1)
+     */
+    return in ;
+}
 
+void ChannelRawData::low_pass_filter(double *dest, int newDataSize) {
 
-
-
+}
 

@@ -107,10 +107,14 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     MatrixXf Sem_all;
 
     double start=clock();
+    // XXX: 已经实现大部分，但是待验证。缺少实现KV的部分？
+    // 160～180ms
+    // 50～60ms 并且分散处理 分散5s。 0.04ms
     MatrixXf X    =   FecgImpArtCanc(ECG,fs);
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
+    // 低通滤波
     MatrixXf Xd   =   FecgDetrFilt(X,fs);
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgDetrFilt is right"<<endl;

@@ -25,6 +25,51 @@
 */
 
 int main() {
+    /**
+     * 1. 共享内存：加锁，性能降低
+     * 2. 队列通信：生产者，消费者模型
+     *          实时计算参数线程（生产者）（跑耗时操作无所谓） -> 参数队列 -> 在线计算胎心（消费者）线程
+     *          在线计算胎心（消费者）线程：
+     *              a: 如果队列为空，没有新的参数，不更新参数，如果队列不为空，取到为空再更新参数（这个操作需要加锁...）。0.00001可能无所谓，
+     *              b: 异步通知：
+     *                      队列为空，在线计算胎心（消费者）线程不用管的
+     *                      队列不为空，在线计算胎心（消费者）线程会收到信号，再去队列里去取数据。
+     *                          1） 第三个线程来判断队列，再给在线计算胎心（消费者）线程发信号。
+     *                          2） 在线计算胎心（消费者）线程 会向实时计算参数线程（生产者） 注册一个函数。生产者有数据时，调用这个函数。这个函数主要功能是更新参数
+     */
+    static int median_sorted_size = 10 ;
+    int positions_of_data_in_sorted_array[median_sorted_size] ;
+    memset(positions_of_data_in_sorted_array, 0, sizeof(int) * median_sorted_size) ;
+    string str ;
+    for (int j = 0; j < median_sorted_size; ++j) {
+        int index = j  ;
+        int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
+        str += to_string(t) ;
+        str += "," ;
+    }
+    cout << str << endl ;
+    int last_remove_index_in_position_of_data_in_sorted_array = 0 ;
+    for (int i = 0; i < 20; ++i) {
+        // 模拟移除
+       int v = positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] ;
+        int last_value_index = i ;
+        // 移动当前数据，即更新last_value_index
+        positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] = last_value_index ;
+
+        last_remove_index_in_position_of_data_in_sorted_array++ ;
+        if (last_remove_index_in_position_of_data_in_sorted_array >= median_sorted_size){
+            last_remove_index_in_position_of_data_in_sorted_array = 0 ;
+        }
+
+        string s(" current cache:") ;
+        for (int j = 0; j < median_sorted_size; ++j) {
+            int index = j + last_remove_index_in_position_of_data_in_sorted_array ;
+            int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
+            s += to_string(t) ;
+            s += "," ;
+        }
+        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
+    }
 #define SIMULATION
 #ifdef SIMULATION
     simulation() ;

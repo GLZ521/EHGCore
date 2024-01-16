@@ -17,6 +17,7 @@ public:
     ~DeviceRawData() ;
     void write(int channelNumber,double d) ;
     void filter(int channelNumber, int size,double *dest) ;
+    void remove_peak_noise(int channelNumber,double d) ;
 
 private:
     ChannelRawData *getRawDataItem(int channelNumber) ;

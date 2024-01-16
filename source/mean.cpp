@@ -162,12 +162,22 @@ float maxsc(const MatrixXf& v,int perc){
         index(i,0)=i;
     }
     int fi;
+    /*
+     * XXX: 主要用于vo排序，index只是跟着vo的值进行排序，不参与排序中的计算。
+     * FIXME: index有啥用？后面也没用到这个变量？？？？
+     */
     quicksort(vo,index,0,int(v.rows()-1),1);
     if(perc<0){
         fi=int(v.size())+perc;
     }else{
+        // XXX: 这里对应的是 1000- (1000*2)/100 = 1000-20 = 980
         fi=int(v.size())-int(floor(float(v.size()*perc)/float(100)));
     }
+    /*
+     * XXX：因为VO是经过升序（由小到大）排序的，所以是不是可以维护一个fi的最大有序数组，假设max_array，max_array的数组大小远远小于v的数组大小
+     * XXX: 每次新来一个值，之需要和max_array对比排序即可？
+     * XXX: max_array的对比大小复杂度为O(N)能不能用其他数据结构优化（Binary tree，heap）降到O(logN)或借助其他数据结构降到O（1）
+     */
     return vo(fi-1);
 
 }

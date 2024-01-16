@@ -13,15 +13,48 @@ using namespace Eigen;
  * 处理缓存中的数据，
  * @param emg_data 存放的是m*n的数据，其中m为通道数，n是窗口的大小
  */
+/**
+ * 处理缓存中的数据，
+ * @param emg_data 存放的是m*n的数据，其中m为通道数，n是窗口的大小
+ */
 bool process_window(EmgData &emg_data,
                     MatrixXf &Qm,MatrixXf &wm, MatrixXf &Qf, MatrixXf &wf
         ,
                     MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM, MatrixXi &qrsf
         ,
                     MatrixXf &Sem_step, MatrixXf &Sef_step, MatrixXf &Semf_step
-) ;
+){
+    /// offline中报错
+//    int offline_err = 0;
+    MatrixXi  RRm, RRf;
+    int mhr, fhr;
+    // 按照通道数来遍历得到缓存
+    int size = emg_data.getSingleChannelSize() ;
+    cout << "size: " << size << endl ;
+    MatrixXf ECG( size, CHANNELS);
+//    std::string  content ;
+    for (int m = 0; m < size; ++m) {
+//        content.append("\r\n") ;
+        for (int n = 0; n < emg_data.getChannels(); ++n) {
+            float f = emg_data.get(n,m) ;
+            ECG(m,n) = f ;
+//            content.append(std::to_string(f)).append(",") ;
+        }
+    }
+//    cout << content << endl ;
+    ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
+    int fs = FS;
+    ///初始化数据放大倍数larger
+    float larger = 0;
+    int offline_on ;
+    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
+    return offline_on != 1 ;
+}
 
-void simulation(){
+/**
+ * 模拟解析解析后的文件
+ */
+void simulation_filter_file(){
     string current_process_path = get_current_process_path() ;
     //将文件中的数据解析后放到内存依便后续使用
     vector<vector<float>> emg_values ;
@@ -112,10 +145,10 @@ void simulation(){
 //            process_window(emg_data);
             // 数据向前移动 "步长"。
             if(!process_window(emg_data,
-                           Qm,wm,Qf, wf,
-                           Semf, Sem,Sef,qrsM,qrsf,
-                           Sem_step, Sef_step, Semf_step
-                           ) ){
+                               Qm,wm,Qf, wf,
+                               Semf, Sem,Sef,qrsM,qrsf,
+                               Sem_step, Sef_step, Semf_step
+            ) ){
                 online_on = false ;
                 offline_ecg.setZero() ;
 //                cout << offline_ecg << endl ;
@@ -155,41 +188,106 @@ void simulation(){
     }
 }
 
+void simulation_raw_file() {
+    string current_process_path = get_current_process_path();
+    //将文件中的数据解析后放到内存依便后续使用
+    vector<vector<float>> emg_values;
+    for (int i = 0; i < CHANNELS; ++i) {
+        vector<float> c;
+        emg_values.push_back(c);
+    }
+    string dataset_path = concat_path(current_process_path, 4, "..", "data", "raw", "default");
+    bool is_filter = false;
+    parse_dataset(dataset_path, is_filter, emg_values, CHANNELS, START_CHANNEL, IMU_CHANNEL_ID);
 
-/**
- * 处理缓存中的数据，
- * @param emg_data 存放的是m*n的数据，其中m为通道数，n是窗口的大小
- */
-bool process_window(EmgData &emg_data,
-                    MatrixXf &Qm,MatrixXf &wm, MatrixXf &Qf, MatrixXf &wf
-                    ,
-                    MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM, MatrixXi &qrsf
-                    ,
-                    MatrixXf &Sem_step, MatrixXf &Sef_step, MatrixXf &Semf_step
-                    ){
-    /// offline中报错
-//    int offline_err = 0;
-    MatrixXi  RRm, RRf;
-    int mhr, fhr;
-    // 按照通道数来遍历得到缓存
-    int size = emg_data.getSingleChannelSize() ;
-    cout << "size: " << size << endl ;
-    MatrixXf ECG( size, CHANNELS);
-//    std::string  content ;
-    for (int m = 0; m < size; ++m) {
-//        content.append("\r\n") ;
-        for (int n = 0; n < emg_data.getChannels(); ++n) {
-            float f = emg_data.get(n,m) ;
-            ECG(m,n) = f ;
-//            content.append(std::to_string(f)).append(",") ;
+    /**
+     * 这是一个缓存，存储的是CHANNEL*（FILTER_SIZE*1.5)的矩阵，可以对这个矩阵做内部做加减乘除的操作
+     * 16*n 25,100
+     */
+    DeviceRawData deviceRawData(CHANNELS);
+    const int point_size_in_single_package = 3;
+    int point_size = emg_values[0].size();
+    EmgData emg_data(CHANNELS, WINDOW_SIZE, WINDOW_STEP) ;
+    EmgData matrix_emg_data(CHANNELS, WINDOW_SIZE, WINDOW_STEP) ;
+    /**
+     * XXX: 用于验证算法的有效性
+     * FIXME: 应该被移除
+     * */
+    MatrixXi matrix_ecg_for_verify(0,CHANNELS);
+
+    for (int i = 0; i < point_size; ++i) { // 基本上没有的，模拟实时处理。5ms 从设备一个通道那边传过来16*3个点
+        // 模拟实际情况，按照一个通道一次写入一个点模拟。
+        // 模拟实时填充设备缓冲池
+        for (int j = 0; j < CHANNELS; ++j) {
+            float point = emg_values[j].at(i);
+            deviceRawData.write(j, point);
+        }
+        // 模拟实时情况，即当解析完一个包的情况
+        if (0 != i % point_size_in_single_package) continue;
+        // 开始滤波
+        double start = clock() ;
+        for (int j = 0; j < CHANNELS; ++j) {
+            auto *dest = new double[point_size_in_single_package]();
+            // 调用每个通道的滤波函数
+            deviceRawData.filter(j, point_size_in_single_package, dest);
+            // FIXME: 这个循环用于缓存处理的窗口数据，便于做结果校验，后续需要移除
+            for (int k1 = 0; k1 < point_size_in_single_package; ++k1) {
+                matrix_emg_data.write(j,dest[k1]) ;
+            }
+            // TODO: 待实现 去除尖峰滤波
+
+            // TODO: 待实现 低通滤波
+            // TODO: 待实现 陷波滤波函数
+            // TODO,FIXME: 混合信号ICA独立分析是否能否在这里分散处理
+            // TODO,FIXME: 插值处理能否在这里处理
+
+            // 将滤波后的数据填充到，CHANNELs中的缓存中
+            for (int k1 = 0; k1 < point_size_in_single_package; ++k1) {
+
+                deviceRawData.remove_peak_noise(j,dest[k1]) ;
+//                double cost = clock() - start ;
+//                ( (double)clock() - start ) / CLOCKS_PER_SEC
+
+                emg_data.write(j, dest[k1]);
+            }
+            delete[] dest;
+        }
+//        cout << "current point size: " << i << " " << (clock() - start)*1000/CLOCKS_PER_SEC << endl;
+
+        /**
+         * emg_data 存放的是CHANNEL*WINDOWS的矩阵，其中一行是某个通道的数据
+         */
+
+        // 判断窗口是否已满
+        if (emg_data.is_full()){
+            // 根据步长重置
+            // FIXME: 依据窗口数据，做结果对比，后续需要移除此部分代码
+            int size = matrix_emg_data.getSingleChannelSize() ;
+            MatrixXf ECG( size, CHANNELS);
+            for (int m = 0; m < size; ++m) {
+                for (int n = 0; n < emg_data.getChannels(); ++n) {
+                    float f = emg_data.get(n,m) ;
+                    ECG(m,n) = f ;
+                }
+            }
+            // TODO,FIXME：1.依据ECG数据基础，去除尖峰滤波
+            // TODO,FIXME：2. 走低通滤波函数
+            // TODO,FIXME: 3. 走陷波滤波函数
+            // TODO,FIXME: 4. 混合信号ICA...
+            // TODO,FIXME: 5. 其他offline/online公共部分的函数
+
+            emg_data.reset() ;
+
+            start = clock() ;
+            //FIXME： 通过matrix_emg_data 转成matrix eiden。送进去offline做计算。两个结果对比
+            matrix_emg_data.reset() ;
         }
     }
-//    cout << content << endl ;
-    ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
-    int fs = FS;
-    ///初始化数据放大倍数larger
-    float larger = 0;
-    int offline_on ;
-    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
-    return offline_on != 1 ;
 }
+
+void simulation(){
+//    simulation_filter_file() ;
+    simulation_raw_file() ;
+}
+
+

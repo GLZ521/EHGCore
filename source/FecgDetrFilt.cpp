@@ -64,6 +64,12 @@
 //    }
 //}
 
+/**
+ *
+ * @param x  n*1 的数据，其中0～6 是原始0～m中的中位数，n-6~n 是原始数据中xN-6~len(xN)的中位数
+ * @param m  m=2*(0.06*fs) + 1
+ * @return
+ */
 MatrixXf Medfilt1(MatrixXf x,int m){
     MatrixXf win=MatrixXf ::Zero(m,1);
     int r=x.rows();
@@ -114,6 +120,13 @@ MatrixXf Medfilt1(MatrixXf x,int m){
     return y;
 }
 
+/**
+ *
+ * @param x n*1 的数据，代表每个通道的数据. 1000*16 1012*16
+ * @param m 固定值 13
+ * @param nit 固定值 1
+ * @return
+ */
 MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
     int colV;
     if(x.cols()>x.rows()){
@@ -146,7 +159,7 @@ MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
     return xmf;
 }
 
-/** 函数说明:
+/** 函数说明: 低通滤波
 * @param x   60000*4的矩阵，输入已去尖峰噪声后的信号(每列一个通道信号)。
 * @param fs  采样率，采样率为1000。
 * @return Xd  60000*4的矩阵,输出低通滤波后的信号矩阵(每列一个通道信号)。
@@ -185,7 +198,10 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
     MatrixXf a1(2,1);
     b1<<0.0729596572682667,0.0729596572682667;
     a1<<1,-0.854080685463467;
+    // ns为通道数量
     for (int i = 0; i < ns; ++i) {
+        // b1, a1 均为滤波系数
+        // X.col(i) 为每一个通道的肌电数据
         Xb.col(i) = filtfilt(b1,a1,X.col(i));
     }
 //    cout << "Xb:" << Xb << endl;

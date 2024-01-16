@@ -28,5 +28,9 @@ void DeviceRawData::filter(int channelNumber,int size,double *dest) {
     getRawDataItem(channelNumber)->filter(dest,size) ;
 }
 
+void DeviceRawData::remove_peak_noise(int channelNumber,double d) {
+    getRawDataItem(channelNumber)->remove_peak_noise(d) ;
+}
+
 
 
