@@ -37,40 +37,40 @@ int main() {
      *                          1） 第三个线程来判断队列，再给在线计算胎心（消费者）线程发信号。
      *                          2） 在线计算胎心（消费者）线程 会向实时计算参数线程（生产者） 注册一个函数。生产者有数据时，调用这个函数。这个函数主要功能是更新参数
      */
-    static int median_sorted_size = 10 ;
-    int positions_of_data_in_sorted_array[median_sorted_size] ;
-    memset(positions_of_data_in_sorted_array, 0, sizeof(int) * median_sorted_size) ;
-    string str ;
-    for (int j = 0; j < median_sorted_size; ++j) {
-        int index = j  ;
-        int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
-        str += to_string(t) ;
-        str += "," ;
-    }
-    cout << str << endl ;
-    int last_remove_index_in_position_of_data_in_sorted_array = 0 ;
-    for (int i = 0; i < 20; ++i) {
-        // 模拟移除
-       int v = positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] ;
-        int last_value_index = i ;
-        // 移动当前数据，即更新last_value_index
-        positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] = last_value_index ;
-
-        last_remove_index_in_position_of_data_in_sorted_array++ ;
-        if (last_remove_index_in_position_of_data_in_sorted_array >= median_sorted_size){
-            last_remove_index_in_position_of_data_in_sorted_array = 0 ;
-        }
-
-        string s(" current cache:") ;
-        for (int j = 0; j < median_sorted_size; ++j) {
-            int index = j + last_remove_index_in_position_of_data_in_sorted_array ;
-            int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
-            s += to_string(t) ;
-            s += "," ;
-        }
-        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
-    }
-#define SIMULATION
+//    static int median_sorted_size = 10 ;
+//    int positions_of_data_in_sorted_array[median_sorted_size] ;
+//    memset(positions_of_data_in_sorted_array, 0, sizeof(int) * median_sorted_size) ;
+//    string str ;
+//    for (int j = 0; j < median_sorted_size; ++j) {
+//        int index = j  ;
+//        int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
+//        str += to_string(t) ;
+//        str += "," ;
+//    }
+//    cout << str << endl ;
+//    int last_remove_index_in_position_of_data_in_sorted_array = 0 ;
+//    for (int i = 0; i < 20; ++i) {
+//        // 模拟移除
+//       int v = positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] ;
+//        int last_value_index = i ;
+//        // 移动当前数据，即更新last_value_index
+//        positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] = last_value_index ;
+//
+//        last_remove_index_in_position_of_data_in_sorted_array++ ;
+//        if (last_remove_index_in_position_of_data_in_sorted_array >= median_sorted_size){
+//            last_remove_index_in_position_of_data_in_sorted_array = 0 ;
+//        }
+//
+//        string s(" current cache:") ;
+//        for (int j = 0; j < median_sorted_size; ++j) {
+//            int index = j + last_remove_index_in_position_of_data_in_sorted_array ;
+//            int t = positions_of_data_in_sorted_array[index % median_sorted_size] ;
+//            s += to_string(t) ;
+//            s += "," ;
+//        }
+//        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
+//    }
+//#define SIMULATION
 #ifdef SIMULATION
     simulation() ;
 #else
@@ -91,9 +91,9 @@ int main() {
     /// 初始化离线操作开始
     int offline_on = 1;
     /// 初始化在线操作开始
-    int online_on = 1;
+    int online_on = 0;
     /// 总数据长度
-    int data_length = 35000;
+    int data_length = 4000;
     /// 总数据
     MatrixXf ECG(data_length,CHANNELS);
     /// 当前数据所在位置
@@ -111,7 +111,7 @@ int main() {
     ///母亲、胎儿和混合心电信号的步长输出
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
-    char * loadpath = "E:\\project1\\ECG_mat2c-dev-integration_android\\data\\filter_200Hz_35000.txt";
+    char * loadpath = "G:\\data\\filter_200Hz_35000.txt";
 //    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -132,7 +132,7 @@ int main() {
     ///是否显示每次的QRS具体数值
     int show_QRS = 0;
     ///是否显示每次的解混矩阵具体数值
-    int show_QW_mf = 0;
+    int show_QW_mf = 1;
     ///
     float larger = 0;
 //    ///纠错用
