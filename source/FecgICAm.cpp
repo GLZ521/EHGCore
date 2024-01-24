@@ -34,7 +34,7 @@ void Std_col(Ref<MatrixXf> A, VectorXf &OutputMatrix)
     OutputMatrix = A_std2;
 }
 
-void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Ref<MatrixXf> w1){
+void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     int numVars = X.rows();
 
@@ -66,7 +66,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 //    cout << "D3_W:" << D3_W << endl;
     MatrixXf Z = D3_W*X;
 //    printf("no1");
-    Q = D3_W;
+
 #ifdef FecgICAmf_LOG_ON
     cout << "Q:" << Q << endl;
 #endif
@@ -337,11 +337,11 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 
 //    MatrixXf Ae = E*D2*W;
     ica = W.transpose()*Z;
-    w1  = W.transpose();
+
 //    cout << "ica:" << ica.transpose() << endl;
 }
 
-void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Ref<MatrixXf> w1){
+void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     int numVars = X.rows();
     int numSamples  = X.cols();
@@ -361,7 +361,7 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
     MatrixXf D2 = D.array().sqrt();
     MatrixXf D3_W = D2.inverse()*E.transpose();
     MatrixXf Z = D3_W*X;
-    Q = D3_W;
+//    Q = D3_W;
     int numOfIC = numVars;
     float  epsilon= 0.0001;
 #ifdef FecgICAmf_LOG_ON
@@ -441,7 +441,7 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 
 //    MatrixXf Ae = E*D2*W;
     ica = W.transpose()*Z ;
-    w1  = W.transpose();
+//    w1  = W.transpose();
 }
 
 /** 函数说明:
@@ -449,10 +449,10 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Re
 * @param fs  采样率，采样率为1000。
 * @return Ser  60000*4的矩阵,输出ICA独立成分分析后的分离源信号矩阵(每列一个通道信号)。
 */
-MatrixXf FecgICAm(Ref<MatrixXf> X,int fs,Ref<MatrixXf> Qm,Ref<MatrixXf> wm){
+MatrixXf FecgICAm( MatrixXf & X,int fs){
 
 //    MatrixXf X(x_row,x_col);
-    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS){
+    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS*(2*R_DELAY+1)){
         cout<<"FecgICAm error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
@@ -524,8 +524,8 @@ MatrixXf FecgICAm(Ref<MatrixXf> X,int fs,Ref<MatrixXf> Qm,Ref<MatrixXf> wm){
         X.col(i) =  X.col(i) /col_std(i);
     }
     int cer =0;
-    coshFpDeIca(X.transpose(), Se1, cer, Qm, wm);
-    if (cer)kurtFpDeIca(X.transpose(), Se1, cer, Qm, wm);
+    coshFpDeIca(X.transpose(), Se1, cer);
+    if (cer)kurtFpDeIca(X.transpose(), Se1, cer);
     return Se1.transpose();
 }
 

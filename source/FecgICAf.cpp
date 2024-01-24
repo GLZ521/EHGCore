@@ -24,8 +24,8 @@ MatrixXf FecgICAf(Ref<MatrixXf> Xe,int fs,Ref<MatrixXf> Qf,Ref<MatrixXf> wf){
     }
 
     int cerr =0;
-    coshFpDeIca(Xe.transpose(),Se1,cerr,Qf,wf);
-    if (cerr)kurtFpDeIca(Xe.transpose(),Se1,cerr,Qf,wf);
+    coshFpDeIca(Xe.transpose(),Se1,cerr);
+    if (cerr)kurtFpDeIca(Xe.transpose(),Se1,cerr);
 
     return Se1.transpose();
 }

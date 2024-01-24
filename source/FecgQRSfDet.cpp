@@ -559,11 +559,11 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
  * @author lidongfang
  * @update 2023/11/17
  * */
-MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
+MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm){
     if (x0.rows()!=WINDOW_SIZE*INTER){
         cout<<"FecgQRSfDet error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x0.rows()<<","<<x0.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<3<<")"<<endl;
         return MatrixXf::Zero(0,0);
     }
     if(!x0.any()){
@@ -593,21 +593,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
         x.col(i)=(x0.col(i).array()-x0.col(i).mean())/Std1(x0.col(i));
     }
     MatrixXf  ecg=x;
-//    char *loadpath = "F:/1.txt";
-//    file_output(loadpath,ecg);
 
-//
-//    FILE *ehg;
-//
-//    if((ehg=fopen("G:/algo_ecg.txt","w"))==NULL){
-//        printf("can not open data file\n");
-//        exit(0);
-//    }
-//    for (int i=0;i<ecg.rows();i++){
-//        fprintf(ehg,"%f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f\n",ecg(i,0),ecg(i,1),ecg(i,2),ecg(i,3),ecg(i,4),ecg(i,5),ecg(i,6),ecg(i,7),ecg(i,8),ecg(i,9),ecg(i,10),ecg(i,11));
-//    }
-//
-//    fclose(ehg);
 
 
 
@@ -657,17 +643,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 
 
 
-//    FILE *ehg;
-//
-//    if((ehg=fopen("G:/algo_decgr","w"))==NULL){
-//        printf("can not open data file\n");
-//        exit(0);
-//    }
-//    for (int i=0;i<decgr.rows();i++){
-//        fprintf(ehg,"%f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f\n",decgr(i,0),decgr(i,1),decgr(i,2),decgr(i,3),decgr(i,4),decgr(i,5),decgr(i,6),decgr(i,7),decgr(i,8),decgr(i,9),decgr(i,10),decgr(i,11));
-//    }
-//
-//    fclose(ehg);
+
 
 
 
@@ -975,6 +951,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
     }
     quicksort(chanIqf,index,0,int(chanIqf.rows())-1,1);
     int ics=index(0);
+    indexm=chanIqf(ics,0);
     MatrixXf qrsFes=qrsFs[ics].data;
     return qrsFes;
 }

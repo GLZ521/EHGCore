@@ -67,20 +67,40 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs);
     ///低通滤波
-    MatrixXf Xd   =   FecgDetrFilt(X,fs);
-    X.resize(0,0);
+    if(larger){
+        X = X* larger;
+    }else{
+        float larger_new = 1;
+        float X_max = X.maxCoeff();
+        while(X_max<=50 || X_max>=200){
+            if(X_max<=50){
+                X_max = X_max*2;
+                larger_new = larger_new*2;
+            }else if(X_max>=200){
+                X_max = X_max/2;
+                larger_new = larger_new/2;
+            }
+        }
+        larger = larger_new;
+        X = X* larger;
+    }
+    ///差分滤波
+    MatrixXf Xd1  =   derivative(X,fs);
+//    MatrixXf Xd   =   FecgDetrFilt(X,fs);
+//    X.resize(0,0);
     ///陷波，输出的原始数据即为陷波后的数据
-    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
-    Xd.resize(0,0);
+//    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
+//    Xd.resize(0,0);
     ///通过白化矩阵和解混向量得到源信号
-    MatrixXf Se   =   wm*Qm*Xf.transpose();
+    MatrixXf Zm    =   yanchibaihua(Xd1.transpose(),R,Qm);
+    MatrixXf Se   =   wm*Zm;
     Se=Se.transpose().eval();
     ///扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
     /// 若不需要此函数,将函数注释，将以下的xo替换成Se
-    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
-    Se.resize(0,0);
+//    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
+//    Se.resize(0,0);
     ///检测母亲心电，输出通道最好的序列
-    qrsM =   FecgQRSmDet(xo,fs,indexm);
+    qrsM =   FecgQRSmDet(Se,fs,indexm);
 #ifdef ONLINE_LOG_ON
     cout<<"qrsM:"<<qrsM<<endl;
     cout<<"qrsM.size():"<<qrsM.size()<<endl;
@@ -120,9 +140,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"FecgQRSmDet is right"<<endl;
 #endif
     ///输出滤波后的通道质量最好的原始信号
-    Semf=Xf.col(indexm);
+    Semf=X.col(indexm);
     ///剥离母亲心电信号，同时输出剥离后的和母亲心电
-    MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all,offline_on);
+    MatrixXf Xr   =   FecgQRSmCanc(X,qrsM,fs,Sem_all,offline_on);
     if (offline_on){
         cout<<"FecgQRSmCanc in online is wrong"<<endl;
         cout<<"use next-step data to try offline!"<<endl;
@@ -133,7 +153,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #endif
     ///输出质量最好的母亲心电
     Sem=Sem_all.col(indexm);
-    xo.resize(0,0);
+    Se.resize(0,0);
     ///差分滤波
     MatrixXf Xr2  =   derivative(Xr,fs);
     ///延迟白化,延迟需不需要，看测试
@@ -153,7 +173,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"count is right"<<endl;
 #endif
     ///检测胎儿心电
-    MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>());
+    MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>(),indexm);
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif

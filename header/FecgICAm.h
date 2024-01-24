@@ -11,7 +11,7 @@ using namespace Eigen;
 using namespace std;
 
 void Std_col(Ref<MatrixXf> A, VectorXf &OutputMatrix);
-MatrixXf FecgICAm(Ref<MatrixXf> X,int fs,Ref<MatrixXf> Qm,Ref<MatrixXf> wm);
+MatrixXf FecgICAm( MatrixXf& X,int fs);
 MatrixXf FecgICAf(Ref<MatrixXf> X,int fs);
 void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Ref<MatrixXf> w1);
 void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,Ref<MatrixXf> Q,Ref<MatrixXf> w1);

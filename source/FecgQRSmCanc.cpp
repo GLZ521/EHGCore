@@ -269,30 +269,30 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     return Xe;
 }
 
-void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
+MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
     if (x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
         cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
         offline_on = 1;
-        return;
+        return x ;
     }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
         offline_on = 1;
-        return;
+        return x;
     }
     if(!qrsM.any()){
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
         offline_on = 1;
-        return;
+        return x;
     }
     if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
         offline_on = 1;
-        return;
+        return x;
     }
     int ndt=x.rows();
     int ns=x.cols();
@@ -461,5 +461,11 @@ void FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int
     MatrixXf Xc1(Xc.rows()-npxd-npxp,Xc.cols());
     Xc1=Xc.middleRows(npxp,Xc.rows()-npxp-npxd);
     Se=Xc1;
+    Xc.resize(0,0);
+    MatrixXf Xx2(Xx1.rows()-npxd-npxp,Xx1.cols());
+    Xx2=Xx1.middleRows(npxp,Xx1.rows()-npxp-npxd);
+    MatrixXf Xe(Xc1.rows()-npxd-npxp,Xc1.cols());
+    Xe=Xx2.array()-Xc1.array();
+    return Xe;
 }
 

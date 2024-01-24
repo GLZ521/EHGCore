@@ -142,7 +142,7 @@ MatrixXf circShift( const MatrixXf & x,int k){
 
 
 
-void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout){
+void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout){
 //    cout<<"error?"<<endl;
     cout<<"start cfica::"<<endl;
     double start=clock();
@@ -231,6 +231,7 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout){
         loop++;
     }
     wout=w.transpose();
+    yout=wout*x;
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     printf("cfica time is %f seconds\n", duration);

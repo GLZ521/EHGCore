@@ -158,7 +158,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     float xadm=maxsc(xad0,pvsc);
 
 //    printf("xadm????????????:%f",xadm);
-
+//the=4
     MatrixXf in = xad.array()-the*xadm;
     MatrixXi kv=find0(in);
 #ifdef FECGIMPARTCANC_LOG_ON
@@ -190,6 +190,17 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
             i++;
         }
     }
+
+    MatrixXf Xb=MatrixXf ::Zero(nr,nc);
+    MatrixXf b11(2,1);
+    MatrixXf a11(2,1);
+    b11<<0.0729596572682667,0.0729596572682667;
+    a11<<1,-0.854080685463467;
+    // ns为通道数量
+    // b1, a1 均为滤波系数// X.col(i) 为每一个通道的肌电数据
+    Xb = filtfilt(b11,a11,xc.col(0));
+
+
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"ImpArtElimS is right"<<endl;
 #endif
@@ -198,7 +209,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     xad0.resize(0,0);
     kv.resize(0,0);
     if(nc>nr)
-        xc = xc.transpose().eval();
+        xc = Xb.transpose().eval();
     return xc;
 }
 

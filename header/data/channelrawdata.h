@@ -35,7 +35,8 @@ private:
     int filterDataDot5_98W = 0 ;
 
     int w = 0;
-
+    //定义实时过程中进行到整个1000数组的什么位置
+    int loc=0;
     /**
      * android 通过jni来调用
      * 此类用于维护单个通道中的数据。可以是原始数据，滤波后的数据。

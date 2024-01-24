@@ -105,7 +105,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     int indexm;
     ///母亲全通道心电数据
     MatrixXf Sem_all;
-
+    MatrixXi qrsM;
     double start=clock();
     // XXX: 已经实现大部分，但是待验证。缺少实现KV的部分？
     // 160～180ms
@@ -114,140 +114,262 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
-    // 低通滤波
-    MatrixXf Xd   =   FecgDetrFilt(X,fs);
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgDetrFilt is right"<<endl;
-#endif
-    X.resize(0,0);
-    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgNotchFilt is right"<<endl;
-#endif
-    Xd.resize(0,0);
-    MatrixXf Se   =   FecgICAm(Xf,fs,Qm,wm);////Qm,wm为母亲的白化矩阵和解混向量，需保存下来，在线直接用
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgICAm is right"<<endl;
-#endif
-    Xf.resize(0,0);
-    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgInterp is right"<<endl;
-#endif
-    Se.resize(0,0);
-    MatrixXi qrsM =   FecgQRSmDet(xo,fs,indexm);
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgQRSmDet is right"<<endl;
-#endif
-    MatrixXf Xr   =   FecgQRSmCanc(xo,qrsM,fs,Sem_all,offline_err);
-    if (offline_err){
-        cout<<"FecgQRSfCanc in offline is wrong"<<endl;
-        cout<<"use next-step data to try offline!"<<endl;
-        return;
-    }
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgQRSmCanc is right"<<endl;
-#endif
-//    cout<<"qrsM:"<<qrsM<<endl;
-    Sem_all.resize(0,0);
-    xo.resize(0,0);
-    qrsM.resize(0,0);
-    MatrixXf Xr2  =   derivative(Xr,fs);
-#ifdef OFFLINE_LOG_ON
-    cout<<"derivative is right"<<endl;
-#endif
-    Xr.resize(0,0);
-    MatrixXf Z    =   yanchibaihua3(Xr2.transpose(),R,PO,Qf);////Qf为胎儿的白化矩阵
-#ifdef OFFLINE_LOG_ON
-    cout<<"yanchibaihua3 is right"<<endl;
-#endif
-    MatrixXf Zt   =   Z.transpose();
-    MatrixXf Ser1 = FecgICAf(Zt,fs);////wf为胎儿的解混向量
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgICAf(Zt,fs,wf) is right"<<endl;
-#endif
-    Zt.resize(0,0);
-    ///无用矩阵
-//    char *loadpath6="G:\\data\\Xr2.txt";
-//    file_output(loadpath6,Xr2);
-    MatrixXf Ser=FecgICAf(Xr2,fs);
-#ifdef OFFLINE_LOG_ON
-    cout<<"FecgICAf(Xr2,fs,w) is right"<<endl;
-#endif
-    Xr2.resize(0,0);
-    MatrixXf yc;
-    dis_spike(Ser1.transpose(),0.6,yc);
-#ifdef OFFLINE_LOG_ON
-    cout<<"dis_spike is right"<<endl;
-#endif
-    MatrixXf yc1(Ser.cols()+yc.rows(),Ser.rows());
-    yc1.topRows(Ser.cols())=Ser.transpose();
-    yc1.bottomRows(yc.rows())=yc;
-    int peakinterval=int(float(0.3)*float(fs));
-    int lenF=0;
-    int totalSize=0;
-    cell *F= nullptr;
-    cell F1;
-    for(int i=0,j=0;i<yc1.rows();i++){
-        MatrixXf tmp=yc1.row(i);
-        F1=getspike(tmp,fs,peakinterval);
-//        cout<<F1.data<<endl;
-//        cout<<F1.index<<endl;
-        while(F1.size!=0){
-            cell* temp = new cell[lenF + F1.size]; // 创建临时数组以扩展
-            for (int i = 0; i < lenF; ++i) {
-                temp[i] = F[i]; // 复制之前的数据
-            }
-            for (int l = 0; l < F1.size; ++l) {
-                temp[lenF + l].data = F1.data.middleRows(F1.index(l, 0), F1.index(l + 1, 0) - F1.index(l, 0));
-            }
 
-            delete[] F; // 释放之前的内存
-            F = temp; // 更新指针
-
-            lenF += F1.size;
-            totalSize += 1;
-            F1.size -= 1;
+    if(larger){
+        X = X* larger;
+    }else{
+        float larger_new = 1;
+        float X_max = X.maxCoeff();
+        while(X_max<=50 || X_max>=200){
+            if(X_max<=50){
+                X_max = X_max*2;
+                larger_new = larger_new*2;
+            }else if(X_max>=200){
+                X_max = X_max/2;
+                larger_new = larger_new/2;
+            }
         }
+        larger = larger_new;
+        X = X* larger;
     }
+
+    MatrixXf Xd  =   derivative(X,fs);
+
+MatrixXf Xr=Xd;
+    for (int k=0;k<2;k++){
+
+        MatrixXf X0=Xr;
+        MatrixXf Q;
+        MatrixXf X1    =   yanchibaihua3(X0.transpose(),R,PO,Q);
+        X1=X1.transpose().eval();
 #ifdef OFFLINE_LOG_ON
-    cout<<"getspike is right"<<endl;
+        cout<<"yanchibaihua3 is right"<<endl;
 #endif
-    float win=float(0.01)*float(fs);
-    MatrixXf refer=MatrixXf ::Zero(0,0);
-    if(lenF!=0){
-        refer=MatrixXf ::Zero(lenF,Ser.rows());
-        for(int i=0;i<lenF;i++){
-            if(F[i].data.size()!=0){
-                for(int j=0;j<F[i].data.size();j++){
-                    refer(i,seq(max(F[i].data(j,0)-win,1)-1,min(F[i].data(j,0)+win,Ser.rows())-1)).array()=1;
+        if(k>0)
+            Qf=Q;
+        else
+            Qm=Q;
+        MatrixXf Se   =   FecgICAm(X1,fs);////Qm,wm为母亲的白化矩阵和解混向量，需保存下来，在线直接用
+        #ifdef OFFLINE_LOG_ON
+        cout<<"FecgICAm is right"<<endl;
+        #endif
+        MatrixXf yc;
+        dis_spike(Se.transpose(),0.6,yc);
+        #ifdef OFFLINE_LOG_ON
+        cout<<"dis_spike is right"<<endl;
+        #endif
+        int peakinterval=int(float(0.3)*float(fs));
+        int lenF=0;
+        int totalSize=0;
+        cell *F= nullptr;
+        cell F1;
+        for(int i=0,j=0;i<yc.rows();i++){
+            MatrixXf tmp=yc.row(i);
+            F1=getspike(tmp,fs,peakinterval);
+
+            while(F1.size!=0){
+                cell* temp = new cell[lenF + F1.size]; // 创建临时数组以扩展
+                for (int i = 0; i < lenF; ++i) {
+                    temp[i] = F[i]; // 复制之前的数据
+                }
+                for (int l = 0; l < F1.size; ++l) {
+                    temp[lenF + l].data = F1.data.middleRows(F1.index(l, 0), F1.index(l + 1, 0) - F1.index(l, 0));
+
+                }
+
+                delete[] F; // 释放之前的内存
+                F = temp; // 更新指针
+                F->size=lenF;
+                lenF += F1.size;
+                totalSize += 1;
+                F1.size -= 1;
+            }
+        }
+
+        MatrixXf Fdiff1,Fdiff2;
+        MatrixXf Ftest(lenF,1);
+        MatrixXi F_I(lenF,1);
+        for (int i = 0; i < lenF; ++i) {
+            Fdiff1 = diff(F[i].data);
+            Fdiff2 = diff(Fdiff1);
+            Ftest(i,0) = Fdiff2.array().abs().sum();
+            F_I(i,0) = i;
+        }
+        quicksort(Ftest,F_I,0,lenF-1,1);
+        int final_num = min(lenF,3);
+        lenF = final_num;
+        cell* temp = new cell[lenF ]; // 创建临时数组以扩展
+        for (int i = 0; i < lenF; ++i) {
+            temp[i] = F[F_I(i,0)]; // 复制之前的数据
+        }
+        delete[] F; // 释放之前的内存
+        F = temp; // 更新指针
+
+#ifdef OFFLINE_LOG_ON
+        cout<<"getspike is right"<<endl;
+#endif
+        float win=float(0.01)*float(fs);
+        MatrixXf refer=MatrixXf ::Zero(0,0);
+        if(lenF!=0){
+            refer=MatrixXf ::Zero(lenF,Se.rows());
+            for(int i=0;i<lenF;i++){
+                if(F[i].data.size()!=0){
+                    for(int j=0;j<F[i].data.size();j++){
+                        refer(i,seq(max(F[i].data(j,0)-win,1)-1,min(F[i].data(j,0)+win,Se.rows())-1)).array()=1;
+                    }
                 }
             }
         }
-    }
 #ifdef OFFLINE_LOG_ON
-    cout<<"for refer is right"<<endl;
+        cout<<"for refer is right"<<endl;
 #endif
-    int i=0;
-//    char *loadpath1="G:\\data\\Z.txt";
-//    file_output(loadpath1,Z);
 
-    MatrixXf wt(refer.rows(),Z.rows());
-    while(i<refer.rows()){
-        MatrixXf ref=refer.row(i);
-//        char *loadpath2="G:\\data\\ref.txt";
-//        file_output(loadpath2,ref.transpose());
-        MatrixXf wtt;
-        cfica(Z,ref,fs,wtt);
-        wt.row(i)=wtt;
-//        cout<<"wtt ::"<<endl;
-//        cout<<wtt<<endl;
-        i++;
+        ///TODO::select refer
+        int i=0;
+        MatrixXf yt(refer.rows(),X1.rows());
+        MatrixXf wt(refer.rows(),X1.cols());
+        while(i<refer.rows()){
+            MatrixXf ref=refer.row(i);
+            MatrixXf wtt,ytt;
+            cfica(X1.transpose(),ref,fs,wtt,ytt);
+            wt.row(i)=wtt;
+            yt.row(i)=ytt;
+            i++;
+        }
+        if(k<1){
+            qrsM=FecgQRSmDet(yt.transpose(),fs,indexm);
+            Xr   =   FecgQRSmCanc(X0,qrsM,fs,Sem_all,offline_err);
+            wm=wt.row(indexm);
+        }else{
+            MatrixXf qrsFcfica = FecgQRSfDet(yt.transpose(),fs,qrsM.cast<float>(),indexm);
+            MatrixXi qrsF=(qrsFcfica*fs).cast<int>();
+            Xr=FecgQRSfCanc(X0,qrsF,fs,Sem_all,offline_err);
+            wf=wt.row(indexm);
+        }
     }
-#ifdef OFFLINE_LOG_ON
-    cout<<"cfica is right"<<endl;
-#endif
-    wf=wt;
+
+    // 低通滤波
+//    MatrixXf Xd   =   FecgDetrFilt(X,fs);
+//#ifdef OFFLINE_LOG_ON
+////    cout<<"FecgDetrFilt is right"<<endl;
+//#endif
+//
+//    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
+//#ifdef OFFLINE_LOG_ON
+////    cout<<"FecgNotchFilt is right"<<endl;
+//#endif
+////    Xd.resize(0,0);
+//    MatrixXf Se   =   FecgICAm(X,fs,Qm,wm);////Qm,wm为母亲的白化矩阵和解混向量，需保存下来，在线直接用
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgICAm is right"<<endl;
+//#endif
+//    X.resize(0,0);
+////    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgInterp is right"<<endl;
+//#endif
+//    Se.resize(0,0);
+//    MatrixXi qrsM =   FecgQRSmDet(Se,fs,indexm);
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgQRSmDet is right"<<endl;
+//#endif
+//    MatrixXf Xr   =   FecgQRSmCanc(Se,qrsM,fs,Sem_all,offline_err);
+//    if (offline_err){
+//        cout<<"FecgQRSfCanc in offline is wrong"<<endl;
+//        cout<<"use next-step data to try offline!"<<endl;
+//        return;
+//    }
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgQRSmCanc is right"<<endl;
+//#endif
+////    cout<<"qrsM:"<<qrsM<<endl;
+//    Sem_all.resize(0,0);
+//    Se.resize(0,0);
+//    qrsM.resize(0,0);
+//    MatrixXf Xr2  =   derivative(Xr,fs);
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"derivative is right"<<endl;
+//#endif
+//    Xr.resize(0,0);
+//    MatrixXf Z    =   yanchibaihua3(Xr2.transpose(),R,PO,Qf);////Qf为胎儿的白化矩阵
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"yanchibaihua3 is right"<<endl;
+//#endif
+//    MatrixXf Zt   =   Z.transpose();
+//    MatrixXf Ser1 = FecgICAf(Zt,fs);////wf为胎儿的解混向量
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgICAf(Zt,fs,wf) is right"<<endl;
+//#endif
+//    Zt.resize(0,0);
+//    ///无用矩阵
+//    MatrixXf Ser=FecgICAf(Xr2,fs);
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"FecgICAf(Xr2,fs,w) is right"<<endl;
+//#endif
+//    Xr2.resize(0,0);
+//    MatrixXf yc;
+//    dis_spike(Ser1.transpose(),0.6,yc);
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"dis_spike is right"<<endl;
+//#endif
+//    MatrixXf yc1(Ser.cols()+yc.rows(),Ser.rows());
+//    yc1.topRows(Ser.cols())=Ser.transpose();
+//    yc1.bottomRows(yc.rows())=yc;
+//    int peakinterval=int(float(0.3)*float(fs));
+//    int lenF=0;
+//    int totalSize=0;
+//    cell *F= nullptr;
+//    cell F1;
+//    for(int i=0,j=0;i<yc1.rows();i++){
+//        MatrixXf tmp=yc1.row(i);
+//        F1=getspike(tmp,fs,peakinterval);
+//        while(F1.size!=0){
+//            cell* temp = new cell[lenF + F1.size]; // 创建临时数组以扩展
+//            for (int i = 0; i < lenF; ++i) {
+//                temp[i] = F[i]; // 复制之前的数据
+//            }
+//            for (int l = 0; l < F1.size; ++l) {
+//                temp[lenF + l].data = F1.data.middleRows(F1.index(l, 0), F1.index(l + 1, 0) - F1.index(l, 0));
+//            }
+//
+//            delete[] F; // 释放之前的内存
+//            F = temp; // 更新指针
+//            lenF += F1.size;
+//            totalSize += 1;
+//            F1.size -= 1;
+//        }
+//    }
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"getspike is right"<<endl;
+//#endif
+//    float win=float(0.01)*float(fs);
+//    MatrixXf refer=MatrixXf ::Zero(0,0);
+//    if(lenF!=0){
+//        refer=MatrixXf ::Zero(lenF,Ser.rows());
+//        for(int i=0;i<lenF;i++){
+//            if(F[i].data.size()!=0){
+//                for(int j=0;j<F[i].data.size();j++){
+//                    refer(i,seq(max(F[i].data(j,0)-win,1)-1,min(F[i].data(j,0)+win,Ser.rows())-1)).array()=1;
+//                }
+//            }
+//        }
+//    }
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"for refer is right"<<endl;
+//#endif
+//    int i=0;
+//    MatrixXf wt(refer.rows(),Z.rows());
+//    while(i<refer.rows()){
+//        MatrixXf ref=refer.row(i);
+//        MatrixXf wtt;
+//        cfica(Z,ref,fs,wtt);
+//        wt.row(i)=wtt;
+//        i++;
+//    }
+//#ifdef OFFLINE_LOG_ON
+//    cout<<"cfica is right"<<endl;
+//#endif
+//    wf=wt;
 
 
 

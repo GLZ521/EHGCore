@@ -122,43 +122,12 @@ MatrixXf filtfilt(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x){
         ytemp.topRows(nfact)=2*yout(0,0)-yout(seq(nfact,1,fix<-1>),0).array();
         ytemp.bottomRows(nfact)=2*yout(npts-1,0)-yout(seq(npts-2,npts-nfact-1,fix<-1>),0).array();
         ytemp.middleRows(nfact,npts)=yout;
-//        cout<<"ans1::"<<endl;
-//        cout<<ytemp<<endl;
-
-//        cout<<"ans2::"<<endl;
-//        cout<<b1<<endl;
-//        cout<<"ans3::"<<endl;
-//        cout<<a1<<endl;
-//        cout<<"ans4::"<<endl;
-//        cout<<zi<<endl;
-
         MatrixXf ytemp1=filter1(b1.col(i),a1.col(i),ytemp.col(0),zi.col(i)*ytemp(0,0));
-//        cout<<"ans5::"<<endl;
-//        cout<<ytemp1<<endl;
-
         MatrixXf ytemp2=ytemp1(seq(nfact*2+npts-1,0,fix<-1>),0);
-//        cout<<"ans6::"<<endl;
-//        cout<<ytemp2<<endl;
         MatrixXf ytemp3=filter1(b1.col(i),a1.col(i),ytemp2.col(0),zi.col(i)*ytemp2(0,0));
-//        cout<<"ans7::"<<endl;
-//        cout<<ytemp3<<endl;
-
         yout=ytemp3(seq(nfact+npts-1,nfact,fix<-1>),0);
     }
     return yout;
 }
 
-
-//else{
-//            for(int i=0;i<l;i++){
-//                MatrixXf xt=-1*yout(seq(nfact,1,fix<-1>),0).array()+2*yout(0,0);
-//                MatrixXf zo=filter(b1.col(i),a1.col(i),xt.col(0),zi.col(i)*xt(0,0));/////
-//                MatrixXf yc2=filter(b1.col(i),a1.col(i),xt.col(0),zo);
-//                xt=-1*yout(seq(last-1,last-nfact,fix<-1>),0).array()+2*yout(last,0);
-//                MatrixXf yc3=filter(b1.col(i),a1.col(i),xt.col(0),zo);
-//                zo=filter(b1.col(i),a1.col(i),yc3(seq(last,0,fix<-1>),0),zi.col(i)*yc3(last,0));
-//                MatrixXf yc5=filter(b1.col(i),a1.col(i),yc2(seq(last,0,fix<-1>),0),zo);
-//                yout=yc5(seq(last,0,fix<-1>),0);
-//            }
-//    }
 

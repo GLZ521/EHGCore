@@ -28,6 +28,6 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
 cmpRes QRSdet_ann_cmp(const MatrixXf &qrsD,const MatrixXf &qrsA,float diffMax);
 MatrixXi hist(const MatrixXf &x,Ref<MatrixXf> b,int type);
 MatrixXf lpc(const MatrixXf &x,int N);
-MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM);
+MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int & indexm);
 
 #endif //ALGORITHM_FECGQRSFDET_H

@@ -1,6 +1,5 @@
 #include "channelrawdata.h"
 
-
 __attribute__((unused)) ChannelRawData::ChannelRawData(int capacity,int filterSize ): capacity(capacity), filterSize(filterSize) {
     setCapacity(capacity,filterSize) ;
 }
@@ -10,12 +9,14 @@ ChannelRawData::~ChannelRawData() {
 }
 
 
+//w就是整个数组中的实时的要写入的位置
 void ChannelRawData::write(double f) {
     if (w < 0){
         throw "outOfRange" ;
     }
     data[w] = f ;
     w++ ;
+    loc++;
     if ((w >= capacity)){
         w = 0 ;
     }
@@ -227,8 +228,11 @@ float ChannelRawData::remove_peak_noise(double d) {
         last_remove_position_in_index_array_in_max_sc = 0 ;
     }
     float xadm = max_sc_sorted_array[max_sc_position] ;
+    //
+    //XXX：新来的>4*maxsc，更新kv
     int the = 4 ;
-    float in = xad - xadm*4*xadm ;
+    float in = xad - 4*xadm ;
+    //
 //    if (in < 0){
 //        std::cout << in << std::endl ;
 //    }

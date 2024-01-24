@@ -182,6 +182,7 @@ float maxsc(const MatrixXf& v,int perc){
 
 }
 
+
 void  meanMiMaSc(const MatrixXf &v,float nel,int percmi,int percma,float &xmeaMi,float &xmeaMa){
     int v_length = v.rows();
     if(nel>v_length) nel=v_length;
@@ -205,7 +206,7 @@ void  meanMiMaSc(const MatrixXf &v,float nel,int percmi,int percma,float &xmeaMi
     else{
         fi = maxi_length - int(floor(maxi_length*percma/100));
     }
-
+    //需要求出整个mini和maxi后，才能得到xmeaMi,能否不求出整个
     MatrixXi arr2(maxi_length,1);
     arr2.setZero(maxi_length,1);
     quicksort(mini,arr2,0,maxi_length-1,1);

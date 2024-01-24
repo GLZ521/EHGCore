@@ -22,7 +22,7 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
     }
 }
 
-MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,Ref<MatrixXf> Q){
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
     if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*INTER){
         cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;

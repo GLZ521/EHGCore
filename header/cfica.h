@@ -18,7 +18,7 @@ using namespace Eigen;
 using namespace std;
 
 void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option);
-void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout);
+void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout);
 
 
 #endif //ALGORITHM_CFICA_H

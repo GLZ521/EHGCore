@@ -419,7 +419,8 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
     int size=0;
     for (int i = 0,j=1; i < max_c; ++i) {
         content = find_L_C_i(L,C,i+1);
-        if(content.size()>x_jd_length/(fs*1.5)){
+        if(content.size()>=x_jd_length/fs && content.size()<=x_jd_length*4/fs){
+
             F1mid[index].data = content.cast<float>();
             ////F1_size的大小就是原index
 //            F1_size = merge_i(F1_size,index);

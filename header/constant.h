@@ -19,7 +19,7 @@
 //延迟白化中的截取长度的剩余比例
 #define PO (0.0)
 //频率在插值函数中的倍率
-#define INTER (2)
+#define INTER (1)
 //延迟因子
 #define R_DELAY (1)
 //在线识别中取母亲的后mother_thre个数据计算心率

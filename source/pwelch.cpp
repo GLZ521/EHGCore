@@ -48,20 +48,12 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
 
         MatrixXf xt=MatrixXf ::Zero(c,1);
         xt.topRows(a)=x.middleRows(xstart(i-1,0)-1,xend(i-1,0)-xstart(i-1,0)+1).array()*win.array();
-//        cout<<"xin::"<<endl;
-//        cout<<xt.rows()<<xt.cols()<<endl;
+
         xin=matrix2fftw(xt);
-//        for(int i=0;i<a;i++){
-//            cout<<"xin::"<<endl;
-//            cout<<xin[i][0]<<" "<<xin[i][1]<<endl;
-//        }
+
         fftw_plan plan = fftw_plan_dft_1d(c, xin, yout, FFTW_FORWARD, FFTW_ESTIMATE);
         fftw_execute(plan);
-//        cout<<"i::"<<i<<endl;
-//        for(int i=c-10;i<c;i++){
-//            cout<<"yout::"<<endl;
-//            cout<<yout[i][0]<<" "<<yout[i][1]<<endl;
-//        }
+
 
 
 //        MatrixXcf yo=fftw2matrix(yout,c);

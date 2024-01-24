@@ -187,10 +187,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
     int ndt = X.rows();
     int ns  = X.cols();
 
-    float vtime[ndt];
-    for (int i = 0; i < ndt; i++) {
-        vtime[i] = float(i+1.0)/float(fs) ;
-    }
+
 
     MatrixXf Xb(ndt,ns);
 //滤波器代码
@@ -214,6 +211,8 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
     for (int i = 0; i < ns; i++) {
         MatrixXf x = Xd.col(i);
         float xmeaMi,xmeaMa;
+
+        //XXX::有问题，需要看整体，找整体均值，如果实时形式，会没有效果
         meanMiMaSc(x,ww,8,8,xmeaMi,xmeaMa);
 
         int n = x.rows();
@@ -234,6 +233,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
 //        printf("\nxthma:%f",xthma);
 //        printf("\niibadDetr_length:%d",iibadDetr_length);
 //        printf("\n1.3*fs:%f\n", 1.3*fs);
+//需要求出整个iibadDetr，
         if (iibadDetr_length > 1.3*fs){
 //            printf("Switching to median filtering,rec=%s, is=%d, bads=%d\n",cName, i, iibadDetr_length);
 //            printf("第%d个基线未减完！！",i);

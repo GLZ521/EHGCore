@@ -89,6 +89,9 @@ int WaveFilter::filterRealtime200HZ_dot_5_30(double *rawData,int rawDataLength,i
             dataSize);
 }
 
+//无延迟版本
+
+
 int WaveFilter::filterRealtime(double *a ,int aSize, double *b,int bSize, const double *rawData,int rawDataLength,int rawWriteOffset,double *filterCache, int filterCacheLength,int filterWriteOffset, int dataSize){
 
     int num = bSize ;
@@ -113,6 +116,42 @@ int WaveFilter::filterRealtime(double *a ,int aSize, double *b,int bSize, const 
         if (++filterWriteOffset >= filterCacheLength ){
             filterWriteOffset=0 ;
         }
+    }
+    return filterWriteOffset ;
+}
+
+
+int WaveFilter::filterRealtimeZ(double *a ,int aSize, double *b,int bSize,double *z,int zSize,double *zf,int loc, const double *rawData,int rawDataLength,int rawWriteOffset,double *filterCache, int filterCacheLength,int filterWriteOffset, int dataSize){
+
+    int num = bSize ;
+    for (int i = 0 ;i < dataSize+zSize;i++){
+        double out = 0 ;
+        for (int j = 0 ;j < num;j++){
+            int pos = rawWriteOffset + i-j-dataSize ;
+            if (pos < 0){
+                pos = pos + rawDataLength ;
+            }
+            out = (out + b[j] * rawData[pos]);
+        }
+
+        for (int j = 0 ;j < (num -1);j++){
+            int pos = filterWriteOffset-j- 1 ;
+            if (pos < 0){
+                pos = pos + filterCacheLength ;
+            }
+            out= (out - a[j + 1] * filterCache[pos]);
+        }
+        if(zSize!=0)
+            if (loc-dataSize+i<zSize)
+                out+=z[loc-dataSize+i];
+        filterCache[filterWriteOffset] = out ;
+        if (++filterWriteOffset >= filterCacheLength ){
+            filterWriteOffset=0 ;
+        }
+    }
+    filterWriteOffset=filterCacheLength-zSize;
+    for(int i=0;i<zSize;i++){
+        zf[i]=filterCache[filterWriteOffset+i+1];
     }
     return filterWriteOffset ;
 }
