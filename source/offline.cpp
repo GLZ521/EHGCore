@@ -243,7 +243,7 @@ MatrixXf Xr=Xd;
         }else{
             MatrixXf qrsFcfica = FecgQRSfDet(yt.transpose(),fs,qrsM.cast<float>(),indexm);
             MatrixXi qrsF=(qrsFcfica*fs).cast<int>();
-            Xr=FecgQRSfCanc(X0,qrsF,fs,Sem_all,offline_err);
+            Xr=FecgQRSmCanc(X0,qrsF,fs,Sem_all,offline_err);
             wf=wt.row(indexm);
         }
     }

@@ -213,7 +213,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         return;
     }
     ///胎儿所有通道心电
-    FecgQRSfCanc(Xr,qrsf,fs,Sef_all,offline_on);
+    FecgQRSmCanc(Xr,qrsf,fs,Sef_all,offline_on);
     if (offline_on){
         cout<<"FecgQRSfCanc in online is wrong"<<endl;
         cout<<"use next-step data to try offline!"<<endl;
@@ -225,17 +225,13 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"FecgQRSmCanc_f is right"<<endl;
 #endif
     Xr.resize(0,0);
-    ///输出胎儿心电信号质量最好的通道
-    ///求各通道rms值，选择最大的即为最好的
-    MatrixXf Ser_tmp=(Sef_all.array().square()).colwise().sum().array().pow(0.5)/pow(Sef_all.rows(),2);
-    int indexf,indexColf;
-    Ser_tmp.maxCoeff(&indexf,&indexColf);
+
 //    indexf = Ser_tmp.maxCoeff() ;
 //    std::ptrdiff_t  i ,j;
 //    Ser_tmp.maxCoeff(&i,&j) ;
 //    MatrixXf::Index   maxIndex;
 //    Ser_tmp.maxCoeff(&maxIndex);
-    Sef=Sef_all.col(indexf);
+    Sef=Sef_all.col(indexm);
 //    cout<<"qrsM"<<qrsM<<endl;
 //    cout<<"qrsFcfica"<<qrsFcfica<<endl;
     double finish   = clock();
