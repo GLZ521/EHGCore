@@ -82,14 +82,14 @@ int main() {
     ///母亲和胎儿心率
     int mhr, fhr;
     ///解混矩阵
-    MatrixXf Qm(CHANNELS,CHANNELS),wm(CHANNELS,CHANNELS),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),wf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
+    MatrixXf wm,wf,Qm(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)),Qf(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
 
     //////test
     ////5000点数据，顺序执行离线和在线操作
     /// 取前1000点求离线参数，1000点之后的数据使用得到的离线参数进行滑窗处理
 
     /// 初始化离线操作开始
-    int offline_on = 1;
+    int offline_on = 101;
     /// 初始化在线操作开始
     int online_on = 0;
     /// 总数据长度
@@ -103,15 +103,15 @@ int main() {
     /// offline中报错
     int offline_err = 0;
     ///从整个数据中剥离出的母亲心电
-    MatrixXf Ecg_m = MatrixXf::Zero(data_length*INTER,1);
+    MatrixXf Ecg_m = MatrixXf::Zero(data_length,1);
     ///从整个数据中剥离出的胎儿心电
-    MatrixXf Ecg_f = MatrixXf::Zero(data_length*INTER,1);
+    MatrixXf Ecg_f = MatrixXf::Zero(data_length,1);
     ///从整个数据中剥离出的混合心电
     MatrixXf Ecg_mf = MatrixXf::Zero(data_length,1);
     ///母亲、胎儿和混合心电信号的步长输出
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
-    char * loadpath = "G:\\data\\filter_200Hz_35000.txt";
+    char * loadpath = "E:\\project1\\next term\\ECG_mat2c-main\\data\\filter_200Hz_35000.txt";
 //    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -132,7 +132,7 @@ int main() {
     ///是否显示每次的QRS具体数值
     int show_QRS = 0;
     ///是否显示每次的解混矩阵具体数值
-    int show_QW_mf = 1;
+    int show_QW_mf = 0;
     ///
     float larger = 0;
 //    ///纠错用
@@ -142,26 +142,29 @@ int main() {
 
 ///设置滑窗次数，窗长为1000，步长为200
     while(len<=data_length){
-        MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*k,WINDOW_SIZE);
+
         cout<<"k::"<<k<<endl;
+        cout<<"!((k*WINDOW_STEP)%50)::"<<!((k*WINDOW_STEP)%OFF_WINDOW_STEP_K)<<endl;
+        cout<<"offline_on::"<<offline_on<<endl;
         ///  离线操作部分，取前1000点
-        if(offline_on){
+        if(offline_on>100 || !((k*WINDOW_STEP)%OFF_WINDOW_STEP_K)){
+            MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*k,OFF_WINDOW_SIZE_K);
             ///离线
             ///NOTE ECG数量更多，解混矩阵泛化性更好
             offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err,larger);
             ///判断离线参数是否含有nan或是否全0
             if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
-
                 //TODO offline_err提示使用者，增加offline跑的次数
                 //FIXME 有bug
                 cout<<"offline Qm, wm, Qf, wf error!"<<endl;
                 cout<<"use next-step data to try again!"<<endl;
-                len+=WINDOW_STEP*off_wrong_step;
+                len  +=  WINDOW_STEP*off_wrong_step;
                 if(k==0){
-                    last_len+=WINDOW_STEP*off_wrong_step;
+                    last_len  +=  WINDOW_STEP*off_wrong_step;
                 }
                 k+=off_wrong_step;
                 offline_err = 0;
+                offline_on  = 101;
                 continue;
             }
             if(show_QW_mf){
@@ -178,14 +181,11 @@ int main() {
         }
         else{
             online_on=1;
-            while(offline_on==0 && online_on==1){
+            MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*k,WINDOW_SIZE);
+            while(online_on==1){
                 ///在线
-                double strat =clock();
                 online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
-                double finish   = clock();
-                double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-                printf("online is %f seconds\n", duration);
-                if (offline_on==1){
+                if (offline_on>100){
                     break;
                 }
 ///未用上函数     parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);
@@ -201,8 +201,8 @@ int main() {
                 Sem_step = Sem.bottomRows(data_step * INTER);
                 Sef_step = Sef.bottomRows(data_step * INTER);
                 Semf_step = Semf.bottomRows(data_step);
-                Ecg_m.middleRows(last_len * INTER ,data_step * INTER) = Sem_step;
-                Ecg_f.middleRows(last_len * INTER ,data_step * INTER) = Sef_step;
+                Ecg_m.middleRows(last_len ,data_step) = Sem_step;
+                Ecg_f.middleRows(last_len ,data_step) = Sef_step;
                 Ecg_mf.middleRows(last_len,data_step) = Semf_step;
 #ifdef MAIN_LOG_ON
 //                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;

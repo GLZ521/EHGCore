@@ -118,27 +118,12 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"medfilt1mit begin"<<endl;
 #endif
-    /*
-     * xc?????????????
-     * medfilt1mit???xc????????????????wm/2????????wm/2????????
-     * medfilt1mit ?????x???????
-     * xmed???wm??????1??????????????????????????xmed
-     */
     MatrixXf xmed=medfilt1mit(xc,wm,1);
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"medfilt1mit is right"<<endl;
 #endif
-
-
     //xc : n*1  xmed: n*1 median
     MatrixXf xad=(xc.array()-xmed.array()).abs();
-
-//    for (int i = 11560; i < 11568; ++i) {
-//        printf("xad(%d,1)????????????:%f",i,xad(i,0));
-//    }
-//    for (int i = 51360; i < 51365; ++i) {
-//        printf("xad(%d,1)????????????:%f",i,xad(i,0));
-//    }
     MatrixXi a1=find0(xad);
     if (a1.isZero()){
 //        return static_cast<Eigen::MatrixXf>(nullptr);
@@ -156,9 +141,6 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
      * XXX??????????????????1000????????????????????????
      */
     float xadm=maxsc(xad0,pvsc);
-
-//    printf("xadm????????????:%f",xadm);
-//the=4
     MatrixXf in = xad.array()-the*xadm;
     MatrixXi kv=find0(in);
 #ifdef FECGIMPARTCANC_LOG_ON
@@ -168,8 +150,6 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 #endif
     // XXX: 有什么作用，该怎么处理
     if(kv.size()!=0){
-//        printf("????????????\n");
-//        std::cout<<kv<<std::endl;
         int i=1;
         while(i<=kv.size()){
             float iivx = kv(i-1,0);
@@ -190,9 +170,19 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
             i++;
         }
     }
-
-
-    xc=xc.array()-xmed.array();
+    /* TODO:在低通滤波和中值滤波中选择其一当做基线，现选择中值滤波结果当做基线处理
+     * 低通滤波：信息保留更多，但是基线毛刺噪声大。在计算量上，需重算低通滤波结果，导致计算量更大。
+     * 中值滤波：可能会遗漏某个心跳QRS波，但是过滤基线毛刺噪声效果明显。在计算量上，无需重复计算，计算量小。
+    */
+//    MatrixXf Xb=MatrixXf ::Zero(nr,nc);
+//    MatrixXf b11(2,1);
+//    MatrixXf a11(2,1);
+//    b11<<0.0729596572682667,0.0729596572682667;
+//    a11<<1,-0.854080685463467;
+//    // ns为通道数量
+//    // b1, a1 均为滤波系数// X.col(i) 为每一个通道的肌电数据
+//    Xb = filtfilt(b11,a11,xc.col(0));
+    xc = xc - xmed;
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"ImpArtElimS is right"<<endl;
 #endif
@@ -212,21 +202,24 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 * @param fs  ??????????????1000??
 * @return  60000*4?????,??????????????????????(????????????)??
 */
-MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
-    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
+    if (x.cols()!= CHANNELS){
         cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+        offline_on += 1;
         return x;
     }
     if(!x.any()){
         cout<<"FecgImpArtCanc error :input data is all 0!"<<endl;
+        offline_on += 1;
         return x;
     }
     if(fs!=FS){
         cout<<"FecgImpArtCanc error :input fs is not FS!"<<endl;
         cout<<"input fs is:"<<fs<<endl;
         cout<<"FS is:"<<FS<<endl;
+        offline_on += 1;
         return x;
     }
     int ndt=x.rows();
@@ -234,7 +227,6 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs){
 ////Set the first ten samples to the median of the following three
     int npti=10;
     int nptim=3;
-    // ???????????????????
     for(int i=0;i<ns;i++){
         x.block(0,i,npti,1).array()=median(x.block(npti,i,nptim,1));
     }

@@ -75,8 +75,6 @@ VectorXi MtoV(const MatrixXi x){
 MatrixXf isnan(Ref<MatrixXf> x,float y){
     for (int i = 0; i < x.rows(); ++i) {
         for (int j = 0; j < x.cols(); ++j) {
-//            if (_isnanf(x(i,j))){
-
             if (isnan(x(i,j))){
                 x(i,j) = y;
             }
@@ -347,23 +345,31 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
     MatrixXi L;
     float thres;
     if (th1>th2){
-        MatrixXi L1,L2;
+        MatrixXi L1;
         findPeaks(yp,th1,peakinterval,L1);
-        findPeaks(yp,18,peakinterval,L2);
+//        findPeaks(yp,18,peakinterval,L2);
 //        [~,L1] = findpeaks(yp,'minpeakheight',th1,'MINPEAKDISTANCE',peakinterval);
 //        [~,L2] = findpeaks(yp,'minpeakheight',18,'MINPEAKDISTANCE',peakinterval);
-        MatrixXi L3=setdiff(L1,L2);
-        L=L3;
+//        MatrixXi L3=setdiff(L1,L2);
+//        if (!L2.any())
+//            cout<<"L2 is empty!"<<L2<<endl;
+//        else
+//            cout<<"L2 is not empty!"<<L2<<endl;
+        L=L1;
         thres=th1;
     }
     else{
-        MatrixXi L1i,L2i;
+        MatrixXi L1i;
         findPeaks(yn,th1,peakinterval,L1i);
-        findPeaks(yn,18,peakinterval,L2i);
+//        findPeaks(yn,18,peakinterval,L2i);
 //        [~,L1i] = findpeaks(yn,'minpeakheight',th2,'MINPEAKDISTANCE',peakinterval);
 //        [~,L2i] = findpeaks(yn,'minpeakheight',18,'MINPEAKDISTANCE',peakinterval);
-        MatrixXi L3i=setdiff(L1i,L2i);
-        L=L3i;
+//        MatrixXi L3i=setdiff(L1i,L2i);
+//        if (!L2i.any())
+//            cout<<"L2i is empty!"<<L2i<<endl;
+//        else
+//            cout<<"L2 is not empty!"<<L2i<<endl;
+        L=L1i;
         ////x是返回的yc(i,:)
         x=-x;
         X=-X;
@@ -380,6 +386,12 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
         F.index=0;
         return F;
     }
+    cell F1mid;
+    F1mid.data=L.cast<float>();
+    F1mid.size=L.size();
+    F1mid.index=1;
+    return F1mid;
+
 //    int left = win*3;
 //    int right = win*3;
 //    MatrixXf Spike = MatrixXf::Zero(L.size(),left+right+1);
@@ -402,49 +414,56 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
 //        Sc(i,0) = abs(max - min);
 //        Sc(i,1) = sqrt(Sc1.array().square().mean());
 //    }
-    cell F1mid;
-    F1mid.data=L.cast<float>();
-    F1mid.size=L.size();
-    F1mid.index=1;
 
 
-    return F1mid;
-////    MatrixXi C = valley_seeking(Sc,17,0.3,3);
-////    MatrixXi content;
-////    int index = 1;
-//
-////    int max_c = C.maxCoeff();
-////    F2_size = MatrixXi::Zero(max_c,1);
-////    MatrixXi ind=MatrixXi ::Zero(max_c+1,1);
-////    cell F1mid[max_c];
-////    auto A=(double**)malloc(sizeof (double*));
-////    auto F1mid=(celli)malloc(sizeof (celli(MatrixXi)));
-//    int index = 0;
-////    MatrixXi F1mid_size = MatrixXi::Zero(max_c,1);
-////    MatrixXi F1mid = MatrixXi::Zero(max_c*C.size(),1);
+//    MatrixXf Sc = MatrixXf::Zero(L.size(),2);
+//    for (int i = 0; i < L.size(); ++i) {
+//        MatrixXf Sc1 = Spike.row(i);
+//        float max = Sc1.maxCoeff();
+//        float min = Sc1.minCoeff();
+//        Sc(i,0) = abs(max - min);
+//        Sc(i,1) = sqrt(Sc1.array().square().mean());
+//    }
+
+//    MatrixXi C = valley_seeking(Sc,17,0.3,3);
+//    MatrixXi content;
+//    int index = 1;
+
+//    int max_c = C.maxCoeff();
+//    F2_size = MatrixXi::Zero(max_c,1);
+//    MatrixXi ind=MatrixXi ::Zero(max_c+1,1);
+//    cell F1mid[max_c];
+//    auto A=(double**)malloc(sizeof (double*));
+//    auto F1mid=(celli)malloc(sizeof (celli(MatrixXi)));
+//    MatrixXi F1mid_size = MatrixXi::Zero(max_c,1);
+//    MatrixXi F1mid = MatrixXi::Zero(max_c*C.size(),1);
 //    int size=0;
-////    for (int i = 0,j=1; i < max_c; ++i) {
-////        content = find_L_C_i(L,C,i+1);
-////        if(content.size()>=x_jd_length/fs && content.size()<=x_jd_length*4/fs){
+//    for (int i = 0,j=1; i < max_c; ++i) {
+//        content = find_L_C_i(L,C,i+1);
+//        if(content.size()>=x_jd_length/fs && content.size()<=x_jd_length*4/fs){
 //
-//            F1mid[index].data = L.cast<float>();
+//            F1mid[index].data = content.cast<float>();
 //            ////F1_size的大小就是原index
 ////            F1_size = merge_i(F1_size,index);
 //            index++;
 //
 //            size+=content.rows();
 //            ind(j++,0)=size;
-////        }
-////    }
+//        }
+//    }
 //    MatrixXf tmp(size,1);
 //    int k=0;
 //    for(int i=0;i<index;i++){
 //        for(int j=0;j< F1mid[i].data.rows();j++){
 //            tmp(k++,0)=F1mid[i].data(j,0);
 //        }
-//    }
-//
 
+
+//    }
+//    cell F1;
+//    F1.data=tmp;
+//    F1.size=index;
+//    F1.index=ind.topRows(index+1);
 
 
 }

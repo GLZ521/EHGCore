@@ -560,10 +560,10 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
  * @update 2023/11/17
  * */
 MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm){
-    if (x0.rows()!=WINDOW_SIZE*INTER){
+    if (x0.cols() != REFER_NUM){
         cout<<"FecgQRSfDet error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x0.rows()<<","<<x0.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<3<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
         return MatrixXf::Zero(0,0);
     }
     if(!x0.any()){

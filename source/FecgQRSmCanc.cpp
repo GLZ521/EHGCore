@@ -96,28 +96,28 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
-    if (x.rows()!=WINDOW_SIZE*INTER || x.cols()!= CHANNELS){
+    if (x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
-        offline_on = 1;
+//        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+        offline_on += 1;
         return x;
     }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     if(!qrsM.any()){
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     int ndt=x.rows();
@@ -273,25 +273,25 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     if (x.cols()!= CHANNELS){
         cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
-        offline_on = 1;
+//        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+        offline_on += 1;
         return x ;
     }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     if(!qrsM.any()){
         cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     if(fs!=FS*INTER){
         cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
-        offline_on = 1;
+        offline_on += 1;
         return x;
     }
     int ndt=x.rows();

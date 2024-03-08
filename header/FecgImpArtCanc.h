@@ -11,5 +11,5 @@
 #include "sort.h"
 #include "FecgDetrFilt.h"
 using namespace Eigen;
-MatrixXf FecgImpArtCanc(MatrixXf x,int fs) ;
+MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on);
 #endif //ALGORITHM_FECGIMPARTCANC_H

@@ -9,13 +9,18 @@
 #define CHANNELS (16)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
-// 窗口大小，可调整
+// 在线窗口大小，可调整
 #define WINDOW_SIZE (1000)
-// 步长大小，可调整
+// 在线步长大小，可调整
 #define WINDOW_STEP (50)
+// 离线窗口大小，可调整
+#define OFF_WINDOW_SIZE_K (3000)
+// 离线步长大小，可调整
+#define OFF_WINDOW_STEP_K (12000)
 // 采样率大小，可调整
 #define FS (200)
-#define OFFLINE_SIZE (5000)
+// 筛选后refer的个数，可调整
+#define REFER_NUM (4)
 //延迟白化中的截取长度的剩余比例
 #define PO (0.0)
 //频率在插值函数中的倍率
@@ -27,7 +32,7 @@
 //在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (4)
 //如果offline中矩阵算错，数据往后移的步长数
-#define off_wrong_step (2)
+#define off_wrong_step (1)
 ////日志开关
 //开关FecgQRSfDet_LOG_ON日志
 //#define FecgQRSfDet_LoG_ON
@@ -42,7 +47,7 @@
 //开关simulation函数日志
 //#define SIMULATION_LOG_ON
 //开关offline函数日志
-#define OFFLINE_LOG_ON
+//#define OFFLINE_LOG_ON
 //开关FecgImpArtCanc函数日志
 //#define FECGIMPARTCANC_LOG_ON
 

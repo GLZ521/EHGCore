@@ -22,11 +22,12 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
     }
 }
 
-MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
-    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*INTER){
+MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offline_err){
+    if (x.rows()!=CHANNELS || x.cols()!= OFF_WINDOW_SIZE_K){
         cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*INTER<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<OFF_WINDOW_SIZE_K<<")"<<endl;
+        offline_err = 1;
         return x;
     }
     if(!x.any()){
@@ -45,7 +46,6 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
         cout<<"po is:"<<PO<<endl;
         return x;
     }
-    float cond;
     int Nsignal =x.rows();
     int Nsample=x.cols();
     MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
@@ -63,14 +63,11 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
     MatrixXf sv=svd.singularValues();
     JacobiSVD<MatrixXf> svd1(x_cov.inverse(), ComputeFullU | ComputeFullV);
     MatrixXf sv1=svd1.singularValues();
-    cond=sv.maxCoeff()*sv1.maxCoeff();
     Eigen::SelfAdjointEigenSolver<Eigen::MatrixXf> eigensolver(x_cov);
     MatrixXf lamda=eigensolver.eigenvalues();
     MatrixXf E=eigensolver.eigenvectors();
-    MatrixXf D=lamda.asDiagonal();
     x_cov.resize(0,0);
-    int num=lamda.size();
-    int trun=floor(float (num)*float(1-po1));
+    int trun=floor(float (lamda.size())*float(1-po1));
     MatrixXf w=lamda;
     MatrixXi j(lamda.rows(),lamda.cols());
     for(int i=0;i<lamda.rows();i++){
@@ -81,12 +78,6 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
     for(int i=0;i<trun;i++){
         E1.col(i)=E.col(j(i,0));
     }
-//    E1.col(2)=E1.col(2).array()*(-1);
-//    E1.col(3)=E1.col(3).array()*(-1);
-//    E1.col(4)=E1.col(4).array()*(-1);
-//    E1.col(7)=E1.col(7).array()*(-1);
-//    E1.col(9)=E1.col(9).array()*(-1);
-//    E1.col(11)=E1.col(11).array()*(-1);
     MatrixXf D1;
     D1=w.topRows(trun).asDiagonal();
     D1=D1.array().sqrt();
@@ -95,34 +86,38 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q){
     return y;
 }
 
-MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q){
-    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE*INTER){
+MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on){
+    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE){
         cout<<"yanchibaihua error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE*INTER<<")"<<endl;
+        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE<<")"<<endl;
+        offline_on += 1;
         return x;
     }
     if(!x.any()){
         cout<<"yanchibaihua error :input data is all 0!"<<endl;
+        offline_on += 1;
         return x;
     }
     if(R!=R_DELAY){
         cout<<"yanchibaihua error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
         cout<<"R_DELAY is"<<R_DELAY<<endl;
+        offline_on += 1;
         return x;
     }
     if (Q.rows()!=CHANNELS*(2*R_DELAY+1) || Q.cols()!= CHANNELS*(2*R_DELAY+1)){
         cout<<"yanchibaihua error :input data size is wrong!"<<endl;
         cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
         cout<<"(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+        offline_on += 1;
         return x;
     }
     if(!Q.any()){
         cout<<"yanchibaihua error :input Qf is all 0!"<<endl;
+        offline_on += 1;
         return x;
     }
-    float cond;
     int Nsignal =x.rows();
     int Nsample=x.cols();
     MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
