@@ -105,33 +105,7 @@ float meansc(const MatrixXf &x,int perci,int percf ){
 
 
 
-//float *meanMiMaSc(float *x,int nel,int percmi,int percma,int len){
-//    int ii,fi;
-//    if(nel>len) {nel=len;return 0;}
-//    int len1=floor(float(len)/ float(nel));
-//    float *maxi=(float *)malloc(sizeof(float)*len1);
-//    float *mini=(float *)malloc(sizeof(float)*len1);
-//    for(int i=1,j=0;i<=len-nel+1;i+=nel){
-//        maxi[j]= max1(x+i-1,len);
-//        mini[j++]=min1(x+i-1,len);
-//    }
-//    if(percmi<0)
-//        ii=1-percmi;
-//    else
-//        ii=1+floor(float(len1)*float(percmi)/ float(100));
-//    if(percma<0)
-//        fi=len1+percma;
-//    else
-//        fi=len1-floor(float(len1)* float(percma)/ float(100));
-//
-//    //quicksort(maxi,0,len1-1);
-//    //quicksort(mini,0,len-1);
-//    float y[2];
-//    y[0]=mean(mini+ii-1,fi-ii+1);
-//    y[1]=mean(maxi+ii-1,fi-ii+1);;
-//    return y;
-//
-//}
+
 
 void mimaxsc(Ref< MatrixXf >x,int perci,int percf,float &mi,float &ma){
     MatrixXf x0=x;

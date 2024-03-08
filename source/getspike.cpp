@@ -377,71 +377,74 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
         cell F;
         F.data=MatrixXf ::Zero(0,0);
         F.size=0;
-        F.index=MatrixXi ::Zero(0,0);
+        F.index=0;
         return F;
     }
-    int left = win*3;
-    int right = win*3;
-    MatrixXf Spike = MatrixXf::Zero(L.size(),left+right+1);
-    for (int i = 0; i < L.size(); ++i) {
-        int pos = L(i,0);
-        if(L(i,0)-left+1<=0){
-            Spike(i,seq(left-pos,left+right)) = X(0,seq(0,pos+right));
-        }else if (L(i,0)+right+1>x_jd_length){
-            Spike(i,seq(0,x_jd_length-pos+left-1)) = X(0,seq(pos-left,x_jd_length-1));
-        }else{
-            Spike.row(i) = x(0,seq(pos-left,pos+right));
-        }
-    }
+//    int left = win*3;
+//    int right = win*3;
+//    MatrixXf Spike = MatrixXf::Zero(L.size(),left+right+1);
+//    for (int i = 0; i < L.size(); ++i) {
+//        int pos = L(i,0);
+//        if(L(i,0)-left+1<=0){
+//            Spike(i,seq(left-pos,left+right)) = X(0,seq(0,pos+right));
+//        }else if (L(i,0)+right+1>x_jd_length){
+//            Spike(i,seq(0,x_jd_length-pos+left-1)) = X(0,seq(pos-left,x_jd_length-1));
+//        }else{
+//            Spike.row(i) = x(0,seq(pos-left,pos+right));
+//        }
+//    }
 
-    MatrixXf Sc = MatrixXf::Zero(L.size(),2);
-    for (int i = 0; i < L.size(); ++i) {
-        MatrixXf Sc1 = Spike.row(i);
-        float max = Sc1.maxCoeff();
-        float min = Sc1.minCoeff();
-        Sc(i,0) = abs(max - min);
-        Sc(i,1) = sqrt(Sc1.array().square().mean());
-    }
-    ;
-    MatrixXi C = valley_seeking(Sc,17,0.3,3);
-    MatrixXi content;
-//    int index = 1;
+//    MatrixXf Sc = MatrixXf::Zero(L.size(),2);
+//    for (int i = 0; i < L.size(); ++i) {
+//        MatrixXf Sc1 = Spike.row(i);
+//        float max = Sc1.maxCoeff();
+//        float min = Sc1.minCoeff();
+//        Sc(i,0) = abs(max - min);
+//        Sc(i,1) = sqrt(Sc1.array().square().mean());
+//    }
+    cell F1mid;
+    F1mid.data=L.cast<float>();
+    F1mid.size=L.size();
+    F1mid.index=1;
 
-    int max_c = C.maxCoeff();
-//    F2_size = MatrixXi::Zero(max_c,1);
-    MatrixXi ind=MatrixXi ::Zero(max_c+1,1);
-    cell F1mid[max_c];
-//    auto A=(double**)malloc(sizeof (double*));
-//    auto F1mid=(celli)malloc(sizeof (celli(MatrixXi)));
-    int index = 0;
-//    MatrixXi F1mid_size = MatrixXi::Zero(max_c,1);
-//    MatrixXi F1mid = MatrixXi::Zero(max_c*C.size(),1);
-    int size=0;
-    for (int i = 0,j=1; i < max_c; ++i) {
-        content = find_L_C_i(L,C,i+1);
-        if(content.size()>=x_jd_length/fs && content.size()<=x_jd_length*4/fs){
 
-            F1mid[index].data = content.cast<float>();
-            ////F1_size的大小就是原index
-//            F1_size = merge_i(F1_size,index);
-            index++;
+    return F1mid;
+////    MatrixXi C = valley_seeking(Sc,17,0.3,3);
+////    MatrixXi content;
+////    int index = 1;
+//
+////    int max_c = C.maxCoeff();
+////    F2_size = MatrixXi::Zero(max_c,1);
+////    MatrixXi ind=MatrixXi ::Zero(max_c+1,1);
+////    cell F1mid[max_c];
+////    auto A=(double**)malloc(sizeof (double*));
+////    auto F1mid=(celli)malloc(sizeof (celli(MatrixXi)));
+//    int index = 0;
+////    MatrixXi F1mid_size = MatrixXi::Zero(max_c,1);
+////    MatrixXi F1mid = MatrixXi::Zero(max_c*C.size(),1);
+//    int size=0;
+////    for (int i = 0,j=1; i < max_c; ++i) {
+////        content = find_L_C_i(L,C,i+1);
+////        if(content.size()>=x_jd_length/fs && content.size()<=x_jd_length*4/fs){
+//
+//            F1mid[index].data = L.cast<float>();
+//            ////F1_size的大小就是原index
+////            F1_size = merge_i(F1_size,index);
+//            index++;
+//
+//            size+=content.rows();
+//            ind(j++,0)=size;
+////        }
+////    }
+//    MatrixXf tmp(size,1);
+//    int k=0;
+//    for(int i=0;i<index;i++){
+//        for(int j=0;j< F1mid[i].data.rows();j++){
+//            tmp(k++,0)=F1mid[i].data(j,0);
+//        }
+//    }
+//
 
-            size+=content.rows();
-            ind(j++,0)=size;
-        }
-    }
-    MatrixXf tmp(size,1);
-    int k=0;
-    for(int i=0;i<index;i++){
-        for(int j=0;j< F1mid[i].data.rows();j++){
-            tmp(k++,0)=F1mid[i].data(j,0);
-        }
-    }
-    cell F1;
-    F1.data=tmp;
-    F1.size=index;
-    F1.index=ind.topRows(index+1);
 
-    return F1;
 
 }

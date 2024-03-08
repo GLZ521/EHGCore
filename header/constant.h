@@ -12,7 +12,7 @@
 // 窗口大小，可调整
 #define WINDOW_SIZE (1000)
 // 步长大小，可调整
-#define WINDOW_STEP (10)
+#define WINDOW_STEP (50)
 // 采样率大小，可调整
 #define FS (200)
 #define OFFLINE_SIZE (5000)

@@ -9,7 +9,7 @@ using namespace Eigen;
 struct cell{
     MatrixXf data;
     int size{};
-    MatrixXi index;
+    int index{};
 };
 
 struct cellF{

@@ -7,7 +7,7 @@
  * @author lidongfang
  * @update 2023/11/17
  * */
-////type=0,默认情况，type=1,自定义区间
+////type=0,默认情况，type=1,自定义区间，区间为b，例如10 15 20 25 30，返回每个区间内的x元素的数目
 MatrixXi hist(const MatrixXf &x,Ref<MatrixXf> b,int type){
     if(type==0) {
         float step = (x.maxCoeff() - x.minCoeff()) / float(10);

@@ -57,24 +57,6 @@ int getpivot(Ref<MatrixXf> arr1,Ref<MatrixXi> arr2,int left, int right,int type)
 
 }
 
-//arr1是重排后的数组，arr2是记录的位置
-//int getpivot(double *arr1,int *arr2,int left, int right) {   //每个循环的条件都是left<right
-//    double pivot1 = arr1[left];
-//    int pivot2 = arr2[left];
-//    //把最左侧的值赋给支点
-//    while (left < right) {
-//        while (arr1[right] >= pivot1 && left < right)   right--;
-//        arr1[left] = arr1[right];
-//        arr2[left] = arr2[right];
-//        while (arr1[left] < pivot1&&left < right)   left++;
-//        arr1[right] = arr1[left];
-//        arr2[right] = arr2[left];
-//    }
-//    arr1[right] = pivot1;// 这里left==right 所以都可以 下同
-//    arr2[right] = pivot2;
-//    return left;
-//}
-
 void quicksort(Ref<MatrixXf> arr1,Ref<MatrixXi> arr2,int left, int right,int type)
 {
 //    double start = clock();

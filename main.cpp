@@ -93,7 +93,7 @@ int main() {
     /// 初始化在线操作开始
     int online_on = 0;
     /// 总数据长度
-    int data_length = 4000;
+    int data_length = 10000;
     /// 总数据
     MatrixXf ECG(data_length,CHANNELS);
     /// 当前数据所在位置
@@ -180,7 +180,11 @@ int main() {
             online_on=1;
             while(offline_on==0 && online_on==1){
                 ///在线
+                double strat =clock();
                 online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
+                double finish   = clock();
+                double duration = (double)(finish - start) / CLOCKS_PER_SEC;
+                printf("online is %f seconds\n", duration);
                 if (offline_on==1){
                     break;
                 }
