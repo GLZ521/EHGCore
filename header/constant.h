@@ -9,6 +9,8 @@
 #define CHANNELS (16)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
+// 在线窗长数据输出位置，取值范围[0-949]
+#define ECG_OUT (499)
 // 在线窗口大小，可调整
 #define WINDOW_SIZE (1000)
 // 在线步长大小，可调整
@@ -31,8 +33,8 @@
 #define MOTHER_THRE (3)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (4)
-//如果offline中矩阵算错，数据往后移的步长数
-#define off_wrong_step (1)
+////如果offline中矩阵算错，数据往后移的步长数
+//#define off_wrong_step (1)
 ////日志开关
 //开关FecgQRSfDet_LOG_ON日志
 //#define FecgQRSfDet_LoG_ON
@@ -43,7 +45,7 @@
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
-//#define ONLINE_LOG_ON
+#define ONLINE_LOG_ON
 //开关simulation函数日志
 //#define SIMULATION_LOG_ON
 //开关offline函数日志

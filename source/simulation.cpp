@@ -47,7 +47,8 @@ bool process_window(EmgData &emg_data,
     ///初始化数据放大倍数larger
     float larger = 0;
     int offline_on ;
-    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger);
+    double ontime = 0;
+    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime);
     return offline_on != 1 ;
 }
 
@@ -114,7 +115,8 @@ void simulation_filter_file(){
 
         if (i == offline_last_index - 1){
             cout << "offline cal" << endl ;
-            offline(fs, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err,larger);
+            double offtime = 0;
+            offline(fs, R_DELAY, offline_ecg, Qm, wm, Qf, wf,offline_err,larger,offtime);
             if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
                 // offline have some issue.
                 offline_err = 0;

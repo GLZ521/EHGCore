@@ -124,7 +124,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int ns=x.cols();
 
     int nqrs=qrsM.rows();
-    std::cout<<"Number of detected QRSs="<<nqrs<<std::endl;
+    std::cout<<"Number of mother detected QRSs="<<nqrs<<std::endl;
     MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
 //    cout<<rrc<<endl;
     MatrixXf rrs=rrc/float(fs);/////暂定大小
@@ -298,7 +298,7 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int ns=x.cols();
 
     int nqrs=qrsM.rows();
-    std::cout<<"Number of detected QRSs="<<nqrs<<std::endl;
+    std::cout<<"Number of fetal detected QRSs="<<nqrs<<std::endl;
     MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
 //    cout<<rrc<<endl;
     MatrixXf rrs=rrc/float(fs);/////暂定大小

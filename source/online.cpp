@@ -26,7 +26,8 @@
 */
 
 
-void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger){
+void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
+            MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger,double &ontime){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
@@ -245,5 +246,6 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    cout<<"qrsFcfica"<<qrsFcfica<<endl;
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-    printf("all time is %f seconds\n", duration);
+    ontime += duration;
+    printf("online time is %f seconds\n", duration);
 }

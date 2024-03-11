@@ -71,7 +71,7 @@ void file_input(char* loadpath,MatrixXf &array,int data_length) {
  * @update 2023/11/22
 */
 
-void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,float &larger){
+void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,float &larger,double &offtime){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     ///初始化数据放大倍数larger
@@ -361,11 +361,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 //    cout<<"cfica is right"<<endl;
 //#endif
 //    wf=wt;
-
-
-
-
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-    printf("all time is %f seconds\n", duration);
+    offtime += duration;
+    printf("offline time is %f seconds\n", duration);
 }
