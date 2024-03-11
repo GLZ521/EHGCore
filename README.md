@@ -54,3 +54,18 @@ update::
 2.离线中，getspike部分：
 % 归一化
 x_jd=x_jd/prctile(abs(x_jd),99);步骤是否可以省略
+
+2024.3.11：
+1.数据步进问题：按照实际情况，将按照窗的起始点推进步长更改为，按照窗的终止点推进步长；
+2.完善了相应的数据拼接问题。
+
+可尝试：
+1.在主函数main中，///混合心电信号的窗长输出
+    MatrixXf Semf = MatrixXf::Zero(WINDOW_SIZE,1);
+    ///母亲心电信号的窗长输出
+    MatrixXf Sem  = MatrixXf::Zero(WINDOW_SIZE,1);
+    ///胎儿心电信号的窗长输出
+    MatrixXf Sef  = MatrixXf::Zero(WINDOW_SIZE,1);
+涉及在线心电输出时候，可以不输出全部，只输出需要的那部分。
+
+
