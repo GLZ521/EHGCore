@@ -107,7 +107,7 @@ int main() {
     ///母亲、胎儿和混合心电信号的步长输出
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
-    char * loadpath = "E:\\project1\\next term\\ECG_mat2c-main\\data\\filter_200Hz_35000.txt";
+    char * loadpath = "G:\\data\\filter_200Hz_35000.txt";
 //    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -152,6 +152,7 @@ int main() {
     /// 统计一共跑的时间
     double ontime = 0;
     double offtime = 0;
+    int num_m=0,num_f=0;
 ///设置滑窗次数，窗长为1000，步长为200
     while(len<=data_length){
         ///输出提示部分
@@ -168,7 +169,7 @@ int main() {
             MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-off_k),OFF_WINDOW_SIZE_K);
             ///离线
             ///NOTE ECG数量更多，解混矩阵泛化性更好
-            offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err,larger,offtime);
+            offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
             ///判断离线参数是否含有nan或是否全0
             if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
                 //TODO offline_err提示使用者，增加offline跑的次数
@@ -214,7 +215,7 @@ int main() {
             MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-on_k),WINDOW_SIZE);
             while(online_on==1){
                 ///在线
-                online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime);
+                online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
                 if (offline_on>100){
                     break;
                 }
