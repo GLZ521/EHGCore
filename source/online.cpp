@@ -27,7 +27,7 @@
 
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
-            MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger,double &ontime){
+            MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger,double &ontime,int num_m,int num_f){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
@@ -158,7 +158,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #endif
     ///输出质量最好的母亲心电
     // TODO：选通道的效果有问题，这里需要讨论
-    Sem = Sem_all.col(indexm);
+    Sem = Sem_all.col(num_m);
 //    Sem = Sem_all;
     Se.resize(0,0);
     ///差分滤波
@@ -241,7 +241,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    Ser_tmp.maxCoeff(&i,&j) ;
 //    MatrixXf::Index   maxIndex;
 //    Ser_tmp.maxCoeff(&maxIndex);
-    Sef=Sef_all.col(0);
+    Sef=Sef_all.col(num_f);
 //    cout<<"qrsM"<<qrsM<<endl;
 //    cout<<"qrsFcfica"<<qrsFcfica<<endl;
     double finish   = clock();

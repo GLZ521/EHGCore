@@ -142,17 +142,53 @@ MatrixXf circShift( const MatrixXf & x,int k){
 
 
 
+void circshift(float *a, int p,int len )
+{
+    float a__1[len/2];
+    int k;
+    int ns;
+    bool shiftright;
+    if (p < 0.0) {
+        ns = -p;
+        shiftright = false;
+    } else {
+        ns = p;
+        shiftright = true;
+    }
+    if (ns > len/2) {
+        ns = len - ns;
+        shiftright = !shiftright;
+    }
+    memset(&a__1[0], 0, (unsigned int )(len/2) * sizeof(float));
+    if (shiftright) {
+        memcpy(&a__1[0],&a[len-ns],(unsigned int)ns * sizeof(float));
+        for (k = len; k >= ns+1; k--) {
+            a[k - 1] = a[(k - ns) - 1];
+        }
+        memcpy(&a[0], &a__1[0], (unsigned int)ns * sizeof(float));
+    } else {
+        memcpy(&a__1[0], &a[0], (unsigned int)ns * sizeof(float));
+        for (k = 0; k < len-ns; k++) {
+            a[k] = a[k + ns];
+        }
+        memcpy(&a[len-ns],&a__1[0],(unsigned int)ns * sizeof(float));
+    }
+}
+
+
+
+
 void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout){
-//    cout<<"error?"<<endl;
+
     cout<<"start cfica::"<<endl;
     double start=clock();
     MatrixXf ref=refer/sqrt(refer.array().square().mean());
     int ICnum=x.rows();
     int IClen=x.cols();
     MatrixXi ref0=find_loc(ref.transpose());
-//    cout<<"error1?"<<endl;
+
     MatrixXf w0=x(all,ref0.col(0)).rowwise().mean();
-//    cout<<"error?2"<<endl;
+
     w0=w0/w0.norm();
     MatrixXf w=w0;
     MatrixXf oldw=w;
@@ -164,16 +200,21 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
     MatrixXf r=MatrixXf ::Zero(1,2*y.size()-1);//1*1999
 
     xcorr(y.transpose(),y.transpose(),r,0);
-//    cout<<"error?corr"<<endl;
+
     r=r.transpose().eval();
-//    cout<<"error?eval"<<endl;
+
     r(0,int(floor(r.size()/2.0)))=0;
     MatrixXf r0=r.rightCols(r.size()-int(floor(r.size()/2.0)));
     float thr2=r0.array().square().mean();
     float scalar=thr2;
 
     MatrixXf gdg2=MatrixXf ::Zero(ICnum,1);
-//    cout<<"error?3"<<endl;
+
+
+    int len =y.cols();
+    float tkt_a[len],tk_a[len],T_a[len];
+    MatrixXf T;
+    //将y转成数组
     while(flag==1){
         gamma1=gamma1*float(1.02);
         gamma2=gamma2*float(1.02);
@@ -188,18 +229,37 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
         if(mu2==0){
             gdg2.array()=0;
         }else{
+            double loop0=clock();
+            float  *y_a=y.data(); ///transfer y from matrix to array
             for(int k=1;k<=IClen-1;k++){
-//                cout<<"error 313"<<endl;
-                MatrixXf tkt = circShift(y.transpose(),-k);
-                tkt.bottomRows(k).array()=0;
-                MatrixXf tk = circShift(y.transpose(),k);
-                tk.topRows(k).array()=0;
-                MatrixXf T=tk.array()+tkt.array();
+                if(k==1){
+                    cout<<"进入大循环"<<endl;
+                }
+                memcpy(&tkt_a[0], &y_a[0], (unsigned int)len * sizeof(float ));
+                circshift(tkt_a,-k,len);
+                memcpy(&tk_a[0], &y_a[0], (unsigned int)len * sizeof(float));
+                circshift(tk_a,k,len);
+                memset(&tkt_a[len-k], 0, (unsigned int)k * sizeof(float));
+                memset(&tk_a[0], 0, (unsigned int)k * sizeof(float));
+
+                for(int i=0;i<len;i++){
+                    T_a[i]=tk_a[i]+tkt_a[i];
+                }
+                T=Map<MatrixXf>(T_a,len,1);
                 sumgd2=sumgd2+x*T*r11(0,k);
+//                MatrixXf tkt = circShift(y.transpose(),-k,tmp);
+//                tkt.bottomRows(k).array()=0;
+//                MatrixXf tk = circShift(y.transpose(),k,tmp);
+//                tk.topRows(k).array()=0;
+//                MatrixXf T=tk.array()+tkt.array();
+//                sumgd2=sumgd2+x*T*r11(0,k);
             }
+            double loop1=clock();
+            double loopdu = (double)(loop1 - loop0) / CLOCKS_PER_SEC;
+            printf("loop time is %f seconds\n", loopdu);
             gdg2=float(-2)*sumgd2/float(IClen);
         }
-//        cout<<"error 324"<<endl;
+
         MatrixXf y1=y.array().tanh().transpose();
 
         w=(x*y1)/IClen+mu1*(x*ref.transpose())/IClen-mu2*gdg2/scalar;

@@ -71,7 +71,7 @@ void file_input(char* loadpath,MatrixXf &array,int data_length) {
  * @update 2023/11/22
 */
 
-void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,float &larger,double &offtime){
+void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,float &larger,double &offtime,int &num_m,int &num_f){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     ///初始化数据放大倍数larger
@@ -229,6 +229,13 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 //            cout<<"wt data size is:("<<wt.rows()<<","<<wt.cols()<<")"<<endl;
             wm   =   wt;
             Qm   =   Q;
+            MatrixXf a=diff(Sem_all);
+            for(int i=0;i<Sem_all.cols();i++) {
+                coef_s(i, 0) = Std1(Sem_all.col(i)) / Sem_all.col(i).mean();
+                ind1(i,0)=i;
+            }
+            quicksort(coef_s,ind1,0,Sem_all.cols()-1,1);
+            num_m=ind1(0,0);
         }else{
             MatrixXf qrsFcfica = FecgQRSfDet(yt.transpose(),fs,qrsM.cast<float>(),indexm);
             MatrixXi qrsF      = (qrsFcfica*fs).cast<int>();
@@ -236,6 +243,14 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 //            cout<<"wt data size is:("<<wt.rows()<<","<<wt.cols()<<")"<<endl;
             wf   =   wt;
             Qf   =   Q;
+            MatrixXf a=diff(Sem_all);
+            for(int i=0;i<Sem_all.cols();i++) {
+                coef_s(i, 0) = Std1(Sem_all.col(i)) / Sem_all.col(i).mean();
+                ind1(i,0)=i;
+            }
+
+            quicksort(coef_s,ind1,0,Sem_all.cols()-1,1);
+            num_f=ind1(0,0);
         }
     }
 
