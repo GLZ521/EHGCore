@@ -80,16 +80,16 @@
 //    }
 //    return xmf;
 //}
-
 MatrixXi find0(MatrixXf a){
-    MatrixXi b(0,0);
-    for(int i=0,j=0;i<a.size();i++){
+    MatrixXi b(a.size(),1);
+    int j=0;
+    for(int i=0;i<a.size();i++){
         if(a(i,0)>0){
-            b.conservativeResize(j+1,1);
+//            b.conservativeResize(j+1,1);
             b(j++,0)=i;
         }
     }
-    return b;
+    return b.topRows(j);
 }
 
 /**

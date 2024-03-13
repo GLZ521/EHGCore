@@ -111,6 +111,9 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     // 160～180ms
     // 50～60ms 并且分散处理 分散5s。 0.04ms
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_err);
+    double finish0=clock();
+    double dura=(finish0 - start) / CLOCKS_PER_SEC;
+    printf("impart time is %f seconds\n", dura);
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif

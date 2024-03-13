@@ -70,50 +70,71 @@
  * @param m  m=2*(0.06*fs) + 1
  * @return
  */
-MatrixXf Medfilt1(MatrixXf x,int m){
-    MatrixXf win=MatrixXf ::Zero(m,1);
+MatrixXf Medfilt1( MatrixXf x,int m){
+    MatrixXf win;
+    float  *x_a=x.data();
+    float win_a[m];
     int r=x.rows();
     MatrixXf y(r,1);
     int hw=floor(float(m)/float(2));
+    int k=-1;
     MatrixXi index = MatrixXi::Zero(m, 1);
     if(m%2==0) {
         for (int i = 1; i <= r; i++) {
             if (i<= hw  ) {
                 //双数的时候，会增加奇数个零，一般在前面会比后面对加一个零
-                win.setZero(m,1);
-                win.topRows(i + hw-1) = x.topRows(i + hw-1);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                memcpy(&win_a[0],&x_a[0],(unsigned int)(i+hw-1) * sizeof(float));
+                quicksort_num(win_a,  0, m - 1, 1);
+                y(i-1, 0) = win_a[hw];
             } else if (i + hw-1 < r) {
-                win.setZero(m,1);
-                win = x.middleRows(i - hw - 1, 2 * hw);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                if(k==-1){
+                    k=0;
+                    memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                    memcpy(&win_a[0],&x_a[i-hw-1],(unsigned int)(2*hw+1) * sizeof(float));
+                }else{
+                    win_a[k++]=x_a[i+hw-1];
+                    if(k>m-1)
+                        k=0;
+                }
+                float win1[m];
+                memcpy(&win1[0],&win_a[0],(unsigned int )(m) * sizeof(float));
+                quicksort_num(win1,  0, m - 1, 1);
+                y(i-1, 0) = win1[hw];
             } else {
-                win.setZero(m,1);
-                win.topRows(r-i+hw+1) = x.bottomRows(r-i+hw+1);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                memcpy(&win_a[0],&x_a[i-hw-1],(unsigned int)(r-i+hw+1) * sizeof(float));
+                quicksort_num(win_a,  0, m - 1, 1);
+                y(i-1, 0) = win_a[hw];
             }
         }
     }else{
         for (int i = 1; i <= r; i++) {
             if (i  <= hw) {
                 //单数的时候，会增加偶数个零，前面和后面加同样多的零
-                win.setZero(m,1);
-                win.topRows(i + hw) = x.topRows(i + hw);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                memcpy(&win_a[0],&x_a[0],(unsigned int)(i+hw) * sizeof(float));
+                quicksort_num(win_a,  0, m - 1, 1);
+                y(i-1, 0) = win_a[hw];
             } else if (i + hw  < r) {
-                win.setZero(m,1);
-                win= x.middleRows(i - hw - 1, 2 * hw+1);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                if(k==-1){
+                    k=0;
+                    memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                    memcpy(&win_a[0],&x_a[i-hw-1],(unsigned int)(2*hw+1) * sizeof(float));
+                }else{
+                    win_a[k++]=x_a[i+hw-1];
+                    if(k>m-1)
+                        k=0;
+                }
+                float win1[m];
+                memcpy(&win1[0],&win_a[0],(unsigned int )(m) * sizeof(float));
+                quicksort_num(win1,  0, m - 1, 1);
+                y(i-1, 0) = win1[hw];
             } else {
-                win.setZero(m,1);
-                win.topRows(r-i+hw+1) = x.bottomRows(r-i+hw+1);
-                quicksort(win, index, 0, m - 1, 1);
-                y(i-1, 0) = median(win);
+                memset(&win_a[0], 0, (unsigned int )(m) * sizeof(float));
+                memcpy(&win_a[0],&x_a[i-hw-1],(unsigned int)(r-i+hw+1) * sizeof(float));
+                quicksort_num(win_a,  0, m - 1, 1);
+                y(i-1, 0) = win_a[hw];
             }
         }
     }
