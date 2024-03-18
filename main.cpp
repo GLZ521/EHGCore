@@ -70,7 +70,7 @@ int main() {
 //        }
 //        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
 //    }
-//#define SIMULATION
+#define SIMULATION
 #ifdef SIMULATION
     simulation() ;
 #else
@@ -107,7 +107,7 @@ int main() {
     ///母亲、胎儿和混合心电信号的步长输出
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
-    char * loadpath = "G:\\data\\filter_200Hz_35000.txt";
+    char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
 //    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -123,7 +123,6 @@ int main() {
     int k = off_k;
     ///k为当前窗长索引，初始化为一个离线窗长的最后索引所代表的off_k
     int on_k = WINDOW_SIZE/WINDOW_STEP;
-
     ///混合心电信号的窗长输出
     MatrixXf Semf = MatrixXf::Zero(WINDOW_SIZE,1);
     ///母亲心电信号的窗长输出
@@ -258,11 +257,11 @@ int main() {
                 qrsM.resize(0,0);
                 qrsf.resize(0,0);
                 online_on=0;
+                ///按照步长移动
+                k+=1;
+                last_len += WINDOW_STEP;
+                len      += WINDOW_STEP;
             }
-            ///按照步长移动
-            k+=1;
-            last_len += WINDOW_STEP;
-            len      += WINDOW_STEP;
         }
 //        ///纠错用
 //        k = 49;

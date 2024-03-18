@@ -23,13 +23,13 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
 }
 
 MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offline_err){
-    if (x.rows()!=CHANNELS || x.cols()!= OFF_WINDOW_SIZE_K){
-        cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<OFF_WINDOW_SIZE_K<<")"<<endl;
-        offline_err = 1;
-        return x;
-    }
+//    if (x.rows()!=CHANNELS || x.cols()!= OFF_WINDOW_SIZE_K){
+//        cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+//        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<OFF_WINDOW_SIZE_K<<")"<<endl;
+//        offline_err = 1;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"yanchibaihua3 error :input data is all 0!"<<endl;
         return x;
@@ -87,13 +87,13 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
 }
 
 MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on){
-    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE){
-        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE<<")"<<endl;
-        offline_on += 1;
-        return x;
-    }
+//    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE){
+//        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+//        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE<<")"<<endl;
+//        offline_on += 1;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"yanchibaihua error :input data is all 0!"<<endl;
         offline_on += 1;

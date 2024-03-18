@@ -45,13 +45,17 @@
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
 //开关online函数日志
-#define ONLINE_LOG_ON
+//#define ONLINE_LOG_ON
 //开关simulation函数日志
 //#define SIMULATION_LOG_ON
 //开关offline函数日志
 //#define OFFLINE_LOG_ON
 //开关FecgImpArtCanc函数日志
 //#define FECGIMPARTCANC_LOG_ON
+
+////时间显示开关
+//online时间显示开关
+#define ONLINE_TIME
 
 #define IMU_DATA_SIZE (6)
 #define TOUCH_STATUS_SIZE (CHANNELS/8 + 1)

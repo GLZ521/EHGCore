@@ -79,12 +79,12 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
     cout<<"offline begin"<<endl;
 #endif
-    if (ECG.rows()!=OFF_WINDOW_SIZE_K || ECG.cols()!= CHANNELS){
-        cout<<"offline error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        offline_err = 1;
-    }
+//    if (ECG.rows()!=OFF_WINDOW_SIZE_K || ECG.cols()!= CHANNELS){
+//        cout<<"offline error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        offline_err = 1;
+//    }
     if(!ECG.any()){
         cout<<"offline error :input data is all 0!"<<endl;
         offline_err = 1;
