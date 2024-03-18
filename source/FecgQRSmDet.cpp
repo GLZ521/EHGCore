@@ -134,11 +134,11 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 //        learning=0;
 //    else
 //        learning=1;
-    if (se.cols() != REFER_NUM){
-        cout<<"FecgQRSmDet error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<se.rows()<<","<<se.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
-    }
+//    if (se.cols() != REFER_NUM){
+//        cout<<"FecgQRSmDet error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<se.rows()<<","<<se.cols()<<")"<<endl;
+////        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+//    }
     if(!se.any()){
         cout<<"FecgQRSmDet error :input data is all 0!"<<endl;
     }

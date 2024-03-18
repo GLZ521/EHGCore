@@ -386,13 +386,13 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
 MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err){
 
 //    MatrixXf X(x_row,x_col);
-    if (X.rows()!=OFF_WINDOW_SIZE_K || X.cols()!= CHANNELS*(2*R_DELAY+1)){
-        cout<<"FecgICAm error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<OFF_WINDOW_SIZE_K<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
-        offline_err = 1;
-        return X;
-    }
+//    if (X.rows()!=OFF_WINDOW_SIZE_K || X.cols()!= CHANNELS*(2*R_DELAY+1)){
+//        cout<<"FecgICAm error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<OFF_WINDOW_SIZE_K<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+//        offline_err = 1;
+//        return X;
+//    }
     if(!X.any()){
         cout<<"FecgICAm error :input data is all 0!"<<endl;
         offline_err = 1;

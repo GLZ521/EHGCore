@@ -96,13 +96,13 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
-    if (x.cols()!= CHANNELS){
-        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
-        offline_on += 1;
-        return x;
-    }
+//    if (x.cols()!= CHANNELS){
+//        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+////        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+//        offline_on += 1;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
         offline_on += 1;
@@ -270,13 +270,13 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 }
 
 MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
-    if (x.cols()!= CHANNELS){
-        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
-        offline_on += 1;
-        return x ;
-    }
+//    if (x.cols()!= CHANNELS){
+//        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+////        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+//        offline_on += 1;
+//        return x ;
+//    }
     if(!x.any()){
         cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
         offline_on += 1;

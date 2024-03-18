@@ -203,13 +203,13 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
 * @return  60000*4?????,??????????????????????(????????????)??
 */
 MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
-    if (x.cols()!= CHANNELS){
-        cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        offline_on += 1;
-        return x;
-    }
+//    if (x.cols()!= CHANNELS){
+//        cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+////        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        offline_on += 1;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"FecgImpArtCanc error :input data is all 0!"<<endl;
         offline_on += 1;

@@ -31,12 +31,12 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
-    if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
-        cout<<"online error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        offline_on += 1;
-    }
+//    if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
+//        cout<<"online error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        offline_on += 1;
+//    }
     if(!ECG.any()){
         cout<<"online error :input data is all 0!"<<endl;
         offline_on += 1;
@@ -68,6 +68,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     double start = clock();
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+#ifdef ONLINE_TIME
+    double finish0   = clock();
+    double duration0 = (double)(finish0 - start)*1000 / CLOCKS_PER_SEC;
+    printf("online FecgImpArtCanc time is %f ms\n", duration0);
+#endif
     ///低通滤波
     if(larger){
         X = X* larger;
@@ -86,15 +91,13 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         larger = larger_new;
         X = X* larger;
     }
-    ///差分滤波
-//    MatrixXf Xd1  =   derivative(X,fs);
-//    MatrixXf Xd   =   FecgDetrFilt(X,fs);
-//    X.resize(0,0);
-    ///陷波，输出的原始数据即为陷波后的数据
-//    MatrixXf Xf   =   FecgNotchFilt(Xd,fs,larger);
-//    Xd.resize(0,0);
     ///通过白化矩阵和解混向量得到源信号
     MatrixXf Zm   =   yanchibaihua(X.transpose(),R,Qm,offline_on);
+#ifdef ONLINE_TIME
+    double start0   = clock();
+    duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
+    printf("online yanchibaihua time is %f ms\n", duration0);
+#endif
     MatrixXf Se   =   wm*Zm;
     Se=Se.transpose().eval();
     ///扩展信号，主要是扩充数据，可以不需？？看测试结果，在matlab进行本地测试时是可以不用，
@@ -103,6 +106,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    Se.resize(0,0);
     ///检测母亲心电，输出通道最好的序列
     qrsM =   FecgQRSmDet(Se,fs,indexm);
+#ifdef ONLINE_TIME
+    finish0   = clock();
+    duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
+    printf("online FecgQRSmDet time is %f ms\n", duration0);
+#endif
 #ifdef ONLINE_LOG_ON
     cout<<"qrsM:"<<qrsM<<endl;
     cout<<"qrsM.size():"<<qrsM.size()<<endl;
@@ -147,6 +155,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     offline_on_before = offline_on;
     ///剥离母亲心电信号，同时输出剥离后的和母亲心电
     MatrixXf Xr   =   FecgQRSmCanc(X,qrsM,fs,Sem_all,offline_on);
+#ifdef ONLINE_TIME
+    start0   = clock();
+    duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
+    printf("online FecgQRSmCanc time is %f ms\n", duration0);
+#endif
     if (offline_on - offline_on_before){
         cout<<"FecgQRSmCanc in online is wrong"<<endl;
         cout<<"use next-step data to try online!"<<endl;
@@ -163,8 +176,18 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     Se.resize(0,0);
     ///差分滤波
     MatrixXf Xr2  =   derivative(Xr,fs);
+#ifdef ONLINE_TIME
+    finish0   = clock();
+    duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
+    printf("online derivative time is %f ms\n", duration0);
+#endif
     ///延迟白化,延迟需不需要，看测试
     MatrixXf Z    =   yanchibaihua(Xr2.transpose(),R,Qf,offline_on);
+#ifdef ONLINE_TIME
+    start0   = clock();
+    duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
+    printf("online yanchibaihua time is %f ms\n", duration0);
+#endif
 #ifdef ONLINE_LOG_ON
     cout<<"yanchibaihua is right"<<endl;
 //    char * loadpath = "F:/1.txt";
@@ -181,6 +204,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #endif
     ///检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>(),indexm);
+#ifdef ONLINE_TIME
+    finish0   = clock();
+    duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
+    printf("online FecgQRSfDet time is %f ms\n", duration0);
+#endif
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
@@ -223,6 +251,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     offline_on_before = offline_on;
     ///胎儿所有通道心电
     FecgQRSfCanc(Xr,qrsf,fs,Sef_all,offline_on);
+#ifdef ONLINE_TIME
+    start0   = clock();
+    duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
+    printf("online FecgQRSfCanc time is %f ms\n", duration0);
+#endif
     if (offline_on - offline_on_before){
         cout<<"FecgQRSfCanc in online is wrong"<<endl;
         cout<<"use next-step data to try online!"<<endl;
