@@ -38,7 +38,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //        offline_on += 1;
 //    }
     if(!ECG.any() || (ECG.array().isNaN().any())){
-        cout<<"offline error :input data is all 0 or nan!"<<endl;
+        cout<<"online error :input data is all 0 or nan!"<<endl;
         offline_on += 1;
         return ;
     }
@@ -203,7 +203,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     printf("online derivative time is %f ms\n", duration0);
 #endif
     ///延迟白化,延迟需不需要，看测试
-    MatrixXf Z    =   yanchibaihua(Xr2.transpose(),R,Qf,offline_on);
+    MatrixXf Z    =   yanchibaihua(Xr.transpose(),R,Qf,offline_on);
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
@@ -214,7 +214,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    char * loadpath = "F:/1.txt";
 //    file_output(loadpath,Z);
 #endif
-    Xr2.resize(0,0);
+//    Xr2.resize(0,0);
     ///通过解混向量得到源信号
     MatrixXf Ser  =   (wf*Z).transpose();
     Z.resize(0,0);
@@ -271,7 +271,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///若FecgQRSfCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///胎儿所有通道心电
-    FecgQRSfCanc(Xr,qrsf,fs,Sef_all,offline_on);
+    FecgQRSfCanc(Xr.col(num_f),qrsf,fs,Sef_all,offline_on);
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
@@ -295,7 +295,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    Ser_tmp.maxCoeff(&i,&j) ;
 //    MatrixXf::Index   maxIndex;
 //    Ser_tmp.maxCoeff(&maxIndex);
-    Sef=Sef_all.col(num_f);
+    Sef=Sef_all;
 //    cout<<"qrsM"<<qrsM<<endl;
 //    cout<<"qrsFcfica"<<qrsFcfica<<endl;
     double finish   = clock();

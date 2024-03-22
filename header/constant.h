@@ -12,7 +12,7 @@
 // 在线窗长数据输出位置，取值范围[0-949]
 #define ECG_OUT (499)
 // 在线窗口大小，可调整
-#define WINDOW_SIZE (1000)
+#define WINDOW_SIZE (800)
 // 在线步长大小，可调整
 #define WINDOW_STEP (50)
 // 离线窗口大小，可调整

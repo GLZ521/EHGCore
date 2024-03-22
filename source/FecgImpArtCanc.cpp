@@ -125,6 +125,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
     //xc : n*1  xmed: n*1 median
     MatrixXf xad=(xc.array()-xmed.array()).abs();
     MatrixXi a1=find0(xad);
+    xc = xc - xmed;
     if (a1.isZero()){
         Elims_w = 1;
         cout<<"ImpArtElimS error : a1 is all 0 in FecgImpArtCanc !"<<endl;
@@ -183,7 +184,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
 //    // ns为通道数量
 //    // b1, a1 均为滤波系数// X.col(i) 为每一个通道的肌电数据
 //    Xb = filtfilt(b11,a11,xc.col(0));
-    xc = xc - xmed;
+
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"ImpArtElimS is right"<<endl;
 #endif
