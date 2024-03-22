@@ -13,7 +13,15 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
     }
     int count = 0;
     int S_size = 0;
+//#ifdef OFFLINE_LOG_ON
+//    int q = 0;
+//    cout<<"q : "<<q<<endl;
+//#endif
     while (count < y_rows){
+//#ifdef OFFLINE_LOG_ON
+//        q++;
+//        cout<<"q : "<<q<<endl;
+//#endif
         for (int n = i; n < y_rows; ++n) {
             if (N[n]==1){
                 S_y[S_size] = n;
@@ -43,6 +51,10 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
                 }
             }
         }
+//#ifdef OFFLINE_LOG_ON
+//        cout<<"i : "<<i<<endl;
+//        cout<<"count : "<<count<<endl;
+//#endif
     }
     MatrixXf Sy(S_size,y_cols);
     for (int a = 0; a < S_size; ++a) {

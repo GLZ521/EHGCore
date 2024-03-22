@@ -70,7 +70,7 @@ int main() {
 //        }
 //        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
 //    }
-#define SIMULATION
+//#define SIMULATION
 #ifdef SIMULATION
     simulation() ;
 #else
@@ -90,10 +90,10 @@ int main() {
 
     /// 初始化离线操作开始
     int offline_on = 101;
-    /// 初始化在线操作开始
-    int online_on = 0;
+//    /// 初始化在线操作开始
+//    int online_on = 0;
     /// 总数据长度
-    int data_length = 10000;
+    int data_length = 13000;
     /// 总数据
     MatrixXf ECG(data_length,CHANNELS);
     /// offline中报错
@@ -108,7 +108,7 @@ int main() {
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
     char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
-//    loadpath = "E:/project1/ECG_mat2c-dev-integration_android/data/algo_test_200hz_5000.txt";
+//    loadpath = "F:\\2024_3_21.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
     /// 当前数据所在位置
@@ -144,10 +144,9 @@ int main() {
     ///offline跑错的次数,抵消offline跑错后数据的步进
     ///因为online和offline应该是双线程的，offline不应该影响online的输出
     int offline_wrong_num = 0;
-//    ///纠错用
-//    k = 19;
-//    len = 1380;
-//    last_len = 1360;
+    ///记录在线错误个数，方便数据拼接
+    int online_wrong_num = 0;
+    int offline_on_before = offline_on;
     /// 统计一共跑的时间
     double ontime = 0;
     double offtime = 0;
@@ -178,7 +177,7 @@ int main() {
                     cout<<"use next-step data to try again!"<<endl;
                     cout<<"and lose first-step(0-50) data!"<<endl;
                     begin_len  +=  WINDOW_STEP;
-                    cout<<"begin_len is: "<<begin_len<<endl;
+                    cout<<"offline begin_len is: "<<begin_len<<endl;
                 }
                 else
                 {
@@ -190,6 +189,7 @@ int main() {
                 offline_wrong_num +=1;
                 offline_err = 0;
                 offline_on  = 101;
+                offline_on_before = offline_on;
                 continue;
             }
             if(show_QW_mf){
@@ -204,69 +204,66 @@ int main() {
             }
             offline_on = 0;
         }
-        else{
-            online_on=1;
-            if(offline_wrong_num){
-                len  -=  WINDOW_STEP*offline_wrong_num;
-                k -= offline_wrong_num;
-                offline_wrong_num = 0;
-            }
-            MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-on_k),WINDOW_SIZE);
-            while(online_on==1){
-                ///在线
-                online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
-                if (offline_on>100){
-                    break;
-                }
+        if(offline_wrong_num){
+            len  -=  WINDOW_STEP*offline_wrong_num;
+            k -= offline_wrong_num;
+            offline_wrong_num = 0;
+        }
+        MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-on_k),WINDOW_SIZE);
+        offline_on_before = offline_on;
+        ///在线
+        online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
+        if (offline_on>100){
+            continue;
+        }
 ///未用上函数     parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);
 #ifdef MAIN_LOG_ON
-                cout<<"before Sef_step is right!"<<endl;
+        cout<<"before Sef_step is right!"<<endl;
 #endif
-                ///对心电波形，取步长内的数据
-                ///注意此处，如果online里用了插值函数，即对数据进行扩展，则频率为采样频率的两倍，时间轴需注意
-                ////这里如果offline一直报错，将导致max(len-last_len,WINDOW_SIZE)中可能只能取到WINDOW_SIZE长度
-                ////例如中间连续offline报错，数据将一直后移
-                ///此次数据段长度
-                if(len==data_length){
-                    data_step = ECG_OUT+1;
-                }
-                else{
-                    data_step = WINDOW_STEP;
-                }
-                ///截取数据
-                Sem_step = Sem.middleRows(ECG_OUT ,data_step);
-                Sef_step = Sef.middleRows(ECG_OUT ,data_step);
-                Semf_step = Semf.middleRows(ECG_OUT ,data_step);
-                ///输出数据
-                Ecg_m.middleRows(last_len ,data_step) = Sem_step;
-                Ecg_f.middleRows(last_len ,data_step) = Sef_step;
-                Ecg_mf.middleRows(last_len,data_step) = Semf_step;
+        if(offline_on_before == offline_on){
+            ///对心电波形，取步长内的数据
+            ///注意此处，如果online里用了插值函数，即对数据进行扩展，则频率为采样频率的两倍，时间轴需注意
+            ////这里如果offline一直报错，将导致max(len-last_len,WINDOW_SIZE)中可能只能取到WINDOW_SIZE长度
+            ////例如中间连续offline报错，数据将一直后移
+            ///此次数据段长度
+            if(len==data_length){
+                data_step = ECG_OUT+1;
+            }
+            else{
+                data_step = WINDOW_STEP * (online_wrong_num+1);
+            }
+            ///截取数据
+            Sem_step  = Sem.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+            Sef_step  = Sef.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+            Semf_step = Semf.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+            ///输出数据
+            Ecg_m.middleRows(last_len ,data_step) = Sem_step;
+            Ecg_f.middleRows(last_len ,data_step) = Sef_step;
+            Ecg_mf.middleRows(last_len,data_step) = Semf_step;
 #ifdef MAIN_LOG_ON
-//                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;
+            //                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;
 //                cout<<"Sem_step.size():"<<Sem_step.rows()<<" * "<<Sem_step.cols()<<endl;
 //                cout<<"Semf_step.size():"<<Semf_step.rows()<<" * "<<Semf_step.cols()<<endl;
-                cout<<"after Sef_step is right!"<<endl;
+        cout<<"after Sef_step is right!"<<endl;
 #endif
-                cout<<"第 "<<len-WINDOW_SIZE<<" 到 "<<len<<" 长度中：："<<endl;
-                cout<<"母亲心率：："<<mhr<<endl;
-                cout<<"胎儿心率：："<<fhr<<endl;
-                if(show_QRS){
-                    cout<<"母亲QRS位置：："<<qrsM.array()+len-WINDOW_SIZE<<endl;
-                    cout<<"胎儿QRS位置：："<<qrsf.array()+len-WINDOW_SIZE<<endl;
-                }
-                qrsM.resize(0,0);
-                qrsf.resize(0,0);
-                online_on=0;
-                ///按照步长移动
-                k+=1;
-                last_len += WINDOW_STEP;
-                len      += WINDOW_STEP;
+            cout<<"第 "<<len-WINDOW_SIZE<<" 到 "<<len<<" 长度中：："<<endl;
+            cout<<"母亲心率：："<<mhr<<endl;
+            cout<<"胎儿心率：："<<fhr<<endl;
+            if(show_QRS){
+                cout<<"母亲QRS位置：："<<qrsM.array()+len-WINDOW_SIZE<<endl;
+                cout<<"胎儿QRS位置：："<<qrsf.array()+len-WINDOW_SIZE<<endl;
             }
+            qrsM.resize(0,0);
+            qrsf.resize(0,0);
+            last_len += WINDOW_STEP * (online_wrong_num+1);
+            online_wrong_num = 0;
         }
-//        ///纠错用
-//        k = 49;
-//        len = 1980;
-//        last_len = 1960;
+        else{
+            online_wrong_num += 1;
+        }
+        ///按照步长移动
+        len      += WINDOW_STEP;
+        k  +=  1;
     }
     loadpath = "F:/m.txt";
     file_output(loadpath,Ecg_m);

@@ -379,7 +379,9 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
     L=L.array()+ 2*win;
 
     if (float(L.size())<float(x_jd_length)/(float(fs)*float(1.5))){
-        printf("心率低于40了！！！");
+        cout<<"float(L.size() : "<<float(L.size())<<"  <  "<<"float(x_jd_length)/(float(fs)*float(1.5)) :  "
+            <<float(x_jd_length)<<" / ("<<float(fs)<<" * "<<float(1.5)<<" ) "<<endl;
+        printf("Heart rate below 40!!!");
         cell F;
         F.data=MatrixXf ::Zero(0,0);
         F.size=0;

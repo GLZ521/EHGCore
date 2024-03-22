@@ -100,7 +100,7 @@ MatrixXi find0(MatrixXf a){
  * @param pvsc ???? 2
  * @return
  */
-MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
+MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
 #ifdef FECGIMPARTCANC_LOG_ON
     cout<<"ImpArtElimS begin"<<endl;
 #endif
@@ -126,8 +126,9 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc){
     MatrixXf xad=(xc.array()-xmed.array()).abs();
     MatrixXi a1=find0(xad);
     if (a1.isZero()){
-//        return static_cast<Eigen::MatrixXf>(nullptr);
-        exit( '0');
+        Elims_w = 1;
+        cout<<"ImpArtElimS error : a1 is all 0 in FecgImpArtCanc !"<<endl;
+        return xc;
     }
     // FIXME: ???????????????
     MatrixXf xad0 = xad(a1.col(0),0);
@@ -234,12 +235,17 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
     int wm=int(floor(0.06*fs));
     int pvsc=2;
     MatrixXf Xc=MatrixXf ::Zero(ndt,ns);
+    int Elims_w = 0;
     for(int i=0;i<ns;i++){
 #ifdef FECGIMPARTCANC_LOG_ON
         cout<<"it is "<<i<<" times ImpArtElimS begin:\n"<<endl;
 #endif
         // Jason.Chen ??????????????????????????
-        Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc);
+        Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc,Elims_w);
+    }
+    if (Elims_w){
+        offline_on += 1;
+        return Xc;
     }
     return Xc;
 }

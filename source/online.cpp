@@ -37,25 +37,29 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
 //        offline_on += 1;
 //    }
-    if(!ECG.any()){
-        cout<<"online error :input data is all 0!"<<endl;
+    if(!ECG.any() || (ECG.array().isNaN().any())){
+        cout<<"offline error :input data is all 0 or nan!"<<endl;
         offline_on += 1;
+        return ;
     }
     if(fs!=FS){
         cout<<"online error :input fs is not FS!"<<endl;
         cout<<"input fs is"<<fs<<endl;
         cout<<"FS is"<<FS<<endl;
         offline_on += 1;
+        return ;
     }
     if(R!=R_DELAY){
         cout<<"online error :input R is not R_DELAY!"<<endl;
         cout<<"input R is"<<R<<endl;
         cout<<"R_DELAY is"<<R_DELAY<<endl;
         offline_on += 1;
+        return ;
     }
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
         cout<<"online Qm, wm, Qf, wf error"<<endl;
         offline_on += 1;
+        return ;
     }
     ///母亲和胎儿RR曲线
     MatrixXi  RRm, RRf;
@@ -66,8 +70,16 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///胎儿全通道心电数据
     MatrixXf Sef_all;
     double start = clock();
+    ///若FecgImpArtCanc出错，则offline_on_before比offline_on小一
+    offline_on_before = offline_on;
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+    if (offline_on - offline_on_before){
+        cout<<"FecgImpArtCanc error !!"<<endl;
+        cout<<"use next-step data to try online!"<<endl;
+        offline_on += 1;
+        return;
+    }
 #ifdef ONLINE_TIME
     double finish0   = clock();
     double duration0 = (double)(finish0 - start)*1000 / CLOCKS_PER_SEC;
@@ -91,8 +103,15 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         larger = larger_new;
         X = X* larger;
     }
-    ///通过白化矩阵和解混向量得到源信号
+    ///若yanchibaihua出错，则offline_on_before比offline_on小一
+    offline_on_before = offline_on;
     MatrixXf Zm   =   yanchibaihua(X.transpose(),R,Qm,offline_on);
+    if (offline_on - offline_on_before){
+        cout<<"yanchibaihua error !!"<<endl;
+        cout<<"use next-step data to try online!"<<endl;
+        offline_on += 1;
+        return;
+    }
 #ifdef ONLINE_TIME
     double start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
@@ -175,7 +194,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    Sem = Sem_all;
     Se.resize(0,0);
     ///差分滤波
-    MatrixXf Xr2  =   derivative(Xr,fs);
+    //// TODO ：去掉了差分
+//    MatrixXf Xr2  =   derivative(Xr,fs);
+    MatrixXf Xr2  =   Xr;
 #ifdef ONLINE_TIME
     finish0   = clock();
     duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
