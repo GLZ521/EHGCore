@@ -232,7 +232,7 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
     for(int i=0;i<ns;i++){
         x.block(0,i,npti,1).array()=median(x.block(npti,i,nptim,1));
     }
-    float the=4;
+    float the=2;
     int wm=int(floor(0.06*fs));
     int pvsc=2;
     MatrixXf Xc=MatrixXf ::Zero(ndt,ns);
