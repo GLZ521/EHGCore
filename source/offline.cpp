@@ -175,10 +175,12 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         MatrixXf coef_s(yc.rows(),1);
         MatrixXf coef_w(yc.rows(),1);
         int ind[yc.rows()];
+        int kf=0;
         for(int i=0,j=0;i<yc.rows();i++){
             MatrixXf tmp=yc.row(i);
             F1=getspike(tmp,fs,peakinterval);
             if(F1.size==0){
+                kf++;
                 coef_w(i,0)=10;
                 coef_s(i,0)=10;
                 ind[i]=F1.index;
@@ -191,6 +193,11 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
                 ind[i]=F1.index;
                 F[i].data =F1.data;
             }
+        }
+        //对所有通道军找不到参考信号，考虑电极贴错，重新进行offline
+        if(kf==yc.rows()){
+            offline_err=1;
+            return;
         }
         MatrixXf sw=coef_s.array()+0.3*coef_w.array();
         MatrixXi ind1(yc.rows(),1);
@@ -234,11 +241,17 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         MatrixXf wt(refer.rows(),X1.cols());
         while(i<refer.rows()){
             MatrixXf ref=refer.row(i);
+//            cout<<"ref::"<<endl;
+//            cout<<ref<<endl;
             MatrixXf wtt,ytt;
             cfica(X1.transpose(),ref,fs,wtt,ytt);
             wt.row(i)=wtt;
             yt.row(i)=ytt;
             i++;
+        }
+        if(yt.array().isNaN().any()){
+            offline_err=1;
+            return;
         }
         if(k<1){
             qrsM =   FecgQRSmDet(yt.transpose(),fs,indexm);

@@ -37,17 +37,23 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
     MatrixXi iNeq=MatrixXi ::Zero(iNeq_tmp.rows()+1,1);
     iNeq.bottomRows(iNeq_tmp.rows())=iNeq_tmp.array()+1;
 //    cout<<"iNeq::"<<endl;
-//    cout<<iNeq<<endl;
-    iTemp=iTemp(iNeq.col(0),0);
+//    cout<<iNeq.col(0)<<endl;
 //    cout<<"iTemp::"<<endl;
-//    cout<<iTemp;
-    MatrixXf ytt=yTemp(iTemp.col(0),0);
+//    cout<<iTemp<<endl;
+    MatrixXi iTemp1=iTemp(iNeq.col(0),0);
+//    cout<<"iTemp1::"<<endl;
+//    cout<<iTemp1<<endl;
+//    cout<<"yTemp ::"<<endl;
+//    cout<<yTemp<<endl;
+
+////出现SIGSEGV错误
+    MatrixXf ytt=yTemp(iTemp1.col(0),0);
     MatrixXf yt=diff(ytt);
     MatrixXf s=yt.cwiseSign().cast<float>();
     MatrixXi iMax=1+find_loc(-1*diff(s)).array();
 //    cout<<"iMax  "<<iMax<<endl;
 //    MatrixXi iAny=1+find_loc((s.topRows(s.rows()-1).array()!=s.bottomRows(s.rows()-1).array()).cast<int>()).array();
-    iPk=iTemp(iMax.col(0),0).array()-1;
+    iPk=iTemp1(iMax.col(0),0).array()-1;
 //    cout<<"iPk::"<<endl;
 //    cout<<iPk<<endl;
 }

@@ -93,7 +93,7 @@ int main() {
 //    /// 初始化在线操作开始
 //    int online_on = 0;
     /// 总数据长度
-    int data_length = 13000;
+    int data_length = 20000;
     /// 总数据
     MatrixXf ECG(data_length,CHANNELS);
     /// offline中报错
@@ -107,7 +107,7 @@ int main() {
     ///母亲、胎儿和混合心电信号的步长输出
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
-    char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
+    char * loadpath = "G:\\data\\test7_3_39.txt";
 //    loadpath = "F:\\2024_3_21.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -210,6 +210,7 @@ int main() {
             offline_wrong_num = 0;
         }
         MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-on_k),WINDOW_SIZE);
+        cout<<"data::"<<WINDOW_STEP*(k-on_k)<<endl;
         offline_on_before = offline_on;
         ///在线
         online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
@@ -233,13 +234,14 @@ int main() {
                 data_step = WINDOW_STEP * (online_wrong_num+1);
             }
             ///截取数据
-            Sem_step  = Sem.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
-            Sef_step  = Sef.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
-            Semf_step = Semf.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
-            ///输出数据
-            Ecg_m.middleRows(last_len ,data_step) = Sem_step;
-            Ecg_f.middleRows(last_len ,data_step) = Sef_step;
-            Ecg_mf.middleRows(last_len,data_step) = Semf_step;
+            cout<<"err 236"<<endl;
+//            Sem_step  = Sem.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+//            Sef_step  = Sef.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+//            Semf_step = Semf.middleRows(ECG_OUT - WINDOW_STEP*online_wrong_num,data_step);
+//            ///输出数据
+//            Ecg_m.middleRows(last_len ,data_step) = Sem_step;
+//            Ecg_f.middleRows(last_len ,data_step) = Sef_step;
+//            Ecg_mf.middleRows(last_len,data_step) = Semf_step;
 #ifdef MAIN_LOG_ON
             //                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;
 //                cout<<"Sem_step.size():"<<Sem_step.rows()<<" * "<<Sem_step.cols()<<endl;
