@@ -106,13 +106,13 @@ MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on)
         offline_on += 1;
         return x;
     }
-    if (Q.rows()!=CHANNELS*(2*R_DELAY+1) || Q.cols()!= CHANNELS*(2*R_DELAY+1)){
-        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
-        cout<<"(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
-        offline_on += 1;
-        return x;
-    }
+//    if (Q.rows()!=CHANNELS*(2*R_DELAY+1) || Q.cols()!= CHANNELS*(2*R_DELAY+1)){
+//        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
+//        cout<<"(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+//        offline_on += 1;
+//        return x;
+//    }
     if(!Q.any()){
         cout<<"yanchibaihua error :input Qf is all 0!"<<endl;
         offline_on += 1;

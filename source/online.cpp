@@ -61,6 +61,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         offline_on += 1;
         return ;
     }
+#ifdef ONLINE_LOG_ON
+    cout<<"-----------------online begin-----------------"<<endl;
+#endif
     ///母亲和胎儿RR曲线
     MatrixXi  RRm, RRf;
     ///质量最好通道索引
@@ -74,6 +77,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     offline_on_before = offline_on;
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+#ifdef ONLINE_LOG_ON
+    cout<<"FecgImpArtCanc is right"<<endl;
+#endif
     if (offline_on - offline_on_before){
         cout<<"FecgImpArtCanc error !!"<<endl;
         cout<<"use next-step data to try online!"<<endl;
@@ -112,6 +118,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         offline_on += 1;
         return;
     }
+#ifdef ONLINE_LOG_ON
+    cout<<"yanchibaihua is right"<<endl;
+#endif
 #ifdef ONLINE_TIME
     double start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
@@ -123,6 +132,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     /// 若不需要此函数,将函数注释，将以下的xo替换成Se
 //    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
 //    Se.resize(0,0);
+#ifdef ONLINE_LOG_ON
+    cout<<"mother ica count is right"<<endl;
+#endif
     ///检测母亲心电，输出通道最好的序列
     qrsM =   FecgQRSmDet(Se,fs,indexm);
 #ifdef ONLINE_TIME
@@ -221,7 +233,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_LOG_ON
 //    loadpath = "F:/2.txt";
 //    file_output(loadpath,Ser);
-    cout<<"count is right"<<endl;
+    cout<<"fetal ica count is right"<<endl;
 #endif
     ///检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>(),indexm);
@@ -286,7 +298,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_LOG_ON
 //    loadpath = "F:/3.txt";
 //    file_output(loadpath,Sef_all);
-    cout<<"FecgQRSmCanc_f is right"<<endl;
+    cout<<"FecgQRSfCanc is right"<<endl;
 #endif
     Xr.resize(0,0);
 

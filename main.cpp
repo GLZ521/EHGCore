@@ -11,6 +11,22 @@
 #include "devicerawdata.h"
 #include <simulation.h>
 
+
+void get_need_file(string path, vector<string>& file, string ext)
+{
+    intptr_t file_handle = 0;
+    struct _finddata_t file_info;
+    string temp;
+    if ((file_handle = _findfirst(temp.assign(path).append("/*" + ext).c_str(), &file_info)) != -1)
+    {
+        do
+        {
+            file.push_back(temp.assign(path).append("/").append(file_info.name));
+        } while (_findnext(file_handle, &file_info) == 0);
+        _findclose(file_handle);
+    }
+}
+
 /**
  * 主要参数
  * @param Semf_step 步长内的滤波后的原始通道信号，含母心和胎心
@@ -70,9 +86,62 @@ int main() {
 //        }
 //        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
 //    }
-//#define SIMULATION
+#define SIMULATION
 #ifdef SIMULATION
-    simulation() ;
+//    simulation() ;
+    int fs = FS;
+    ///母亲和胎儿心率
+    int mhr, fhr;
+    string file_path = R"(F:\dhg\data\device)";
+    vector<string> my_file;
+    string need_extension = "offline.txt";
+    get_need_file(file_path, my_file, need_extension);
+    for (int i = 0; i < my_file.size(); i++)
+    {
+        cout << "File " << i+1 << " is:" << my_file[i] << endl;
+        MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
+        MatrixXi qrsM,qrsf;
+        int offline_on=0,offline_err=0;
+        float larger=0;
+        double ontime = 0,offtime=0;
+//    double offtime = 0;
+        int num_m=0,num_f=0;
+       const char * loadpath =my_file[i].c_str();
+        file_input1(loadpath,ECG,3000,16);
+//    loadpath = "G:\\data\\Qm11.txt";
+//    file_input(loadpath,Qm,48,48);
+//    loadpath = "G:\\data\\Qf11.txt";
+/**
+ * ->                         32:4G 64+++               <-
+ *
+ */
+//    file_input(loadpath,Qf,48,48);
+//    loadpath = "G:\\data\\wm11.txt";
+//    file_input(loadpath,wm,4,48);
+//    loadpath = "G:\\data\\wf11.txt";
+//    file_input(loadpath,wf,4,48);
+        offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
+    }
+
+//    MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
+//    MatrixXi qrsM,qrsf;
+//    int offline_on=0,offline_err=0;
+//   float larger=0;
+//    double ontime = 0,offtime=0;
+////    double offtime = 0;
+//    int num_m=0,num_f=0;
+//    char * loadpath = "D:\\2024_04_02_18_49_25_offline.txt";
+//    file_input1(loadpath,ECG,3003,16);
+////    loadpath = "G:\\data\\Qm11.txt";
+////    file_input(loadpath,Qm,48,48);
+////    loadpath = "G:\\data\\Qf11.txt";
+////    file_input(loadpath,Qf,48,48);
+////    loadpath = "G:\\data\\wm11.txt";
+////    file_input(loadpath,wm,4,48);
+////    loadpath = "G:\\data\\wf11.txt";
+////    file_input(loadpath,wf,4,48);
+//    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
+//    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
 #else
     double start   = clock();
     system("chcp 65001");
@@ -108,7 +177,7 @@ int main() {
     MatrixXf Sem_step, Sef_step, Semf_step;
     ///数据读取路径
     char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
-//    loadpath = "F:\\2024_3_21.txt";
+    loadpath = "F:\\2024_3_25_syf.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
     /// 当前数据所在位置

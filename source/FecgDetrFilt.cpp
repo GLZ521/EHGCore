@@ -186,12 +186,12 @@ MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
 * @return Xd  60000*4的矩阵,输出低通滤波后的信号矩阵(每列一个通道信号)。
 */
 MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
-    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS){
-        cout<<"FecgDetrFilt error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        return X;
-    }
+//    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS){
+//        cout<<"FecgDetrFilt error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        return X;
+//    }
     if(!X.any()){
         cout<<"FecgDetrFilt error :input data is all 0!"<<endl;
         return X;
