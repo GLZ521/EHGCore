@@ -26,7 +26,7 @@ MatrixXf filtNotchFB(const MatrixXf &x,float fn,float bwn){
     MatrixXf b=a;
     notchCoeff(fn,ro,a,b);
 //    MatrixXf xf;
-    MatrixXf xf=filtfilt(b,a,x);
+    MatrixXf xf=filtfilt(b,a,x); // XXX： 陷波函数中又被调用了，在陷波函数调用前的低通函数中被多次调用过了
     return xf;
 }
 
@@ -56,12 +56,12 @@ MatrixXf findi(const MatrixXf &bot,const MatrixXf &top,const MatrixXf &x){
 * @return  60000*4的矩阵,输出陷波滤波后的信号矩阵(每列一个通道信号)。
 */
 MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
-    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
-        cout<<"FecgNotchFilt error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        return x;
-    }
+//    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+//        cout<<"FecgNotchFilt error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"FecgNotchFilt error :input data is all 0!"<<endl;
         return x;

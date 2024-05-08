@@ -7,7 +7,7 @@
  * @param pth ?????????
  * @param RRts ????????RR??????
  * @param pmQT
- * @return ?????????????QRs��??
+ * @return ?????????????QRs��??
  * @author lidongfang
  * @update 2023/11/1
  * */
@@ -124,7 +124,7 @@ MatrixXi QRSdetectorM( Ref<MatrixXf> vadx,Ref< MatrixXf> vdx,int fs, float pth, 
  *
  * @param se ????ica????????????
  * @param fs ????????2000???????1000??
- * @return ??????????????????QRS????��??
+ * @return ??????????????????QRS????��??
  * @author LiDongFang
  * @update 2023/11/7
 */
@@ -147,7 +147,9 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
         cout<<"input fs*inter is:"<<fs<<endl;
         cout<<"FS*inter is:"<<FS*INTER<<endl;
     }
-
+#ifdef OFFLINE_LOG_ON
+    DEBUG("FecgQRSmDet begin");
+#endif
 ////-----------    ?????
     int ndt=se.rows();
     int ns=se.cols();
@@ -155,12 +157,20 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     for(int i=0;i<ns;i++){
         x.col(i)=(se.col(i).array()-se.col(i).mean())/Std1(se.col(i));
     }
-
+#ifdef OFFLINE_LOG_ON
+    DEBUG("for right");
+#endif
     MatrixXf ecg=x;
     MatrixXf ecgf=ecg;
 
-
 ////-----------    raw derivative filter coefficients (7ms before and after, 9ms in the middle)
+    /*
+     * XXX:
+     *  nu �̶�ֵ
+     *  nz �̶�ֵ
+     *  b һά����
+     *  delay �̶�ֵ
+     */
     int nu=ceil(float(0.007)*float(fs));
     int nz=int(floor(float(0.009)*float(fs)/float(2)))*2+1;
     MatrixXf b=MatrixXf ::Zero(2*nu+nz,1);
@@ -169,12 +179,16 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     int delay=int(floor(float(b.size())/float(2)));
 
 ////-----------    compute the derivative signal
-
+    /*
+     * XXX��
+     *  ecgfx Ҳ�Ǿ�����չ�ľ���ͷ����β�����ǲ�ֵ�ģ��м��Ǿ���������ֵ
+     */
     MatrixXf ecgfx(ndt+2*delay,ns);
     ecgfx.middleRows(delay,ndt)=ecgf;
     ecgfx.topRows(delay)=se.row(0).replicate(delay,1);
     ecgfx.bottomRows(delay)=se.row(ndt-1).replicate(delay,1);
 
+    //XXX decgr_tmp�Ǿ����˲����ֵ���ܷ��Ż�
     MatrixXf decgr_tmp=MatrixXf::Zero(se.rows()+2*delay,se.cols());
     MatrixXf z(0,1);
     MatrixXf a(1,1);
@@ -186,10 +200,6 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     MatrixXf decgr=decgr_tmp.bottomRows(ndt);
     MatrixXf adecg=decgr.array().abs();
 
-
-
-
-
 ////-----------    chose the best mother ecg channel
     int w8=8*fs;
     int w2=2*fs;
@@ -198,10 +208,11 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     MatrixXf mD2=MatrixXf::Zero(ns,1);
     MatrixXf mD02=MatrixXf::Zero(ns,1);
 
-////mQRS??2 s?????????????????��???0.2 s????????????????��??????????????????��??????????????
-////????????????mecg??��??????��8??????????????????2???????
+////mQRS??2 s?????????????????��???0.2 s????????????????��??????????????????��??????????????
+////????????????mecg??��??????��8??????????????????2???????
 ////???????+RR???
     for(int i=0;i<ns;i++){
+        //TODO�� ����զ�Ż� �� meanMaxSc ɶ���ã�����
         mD8(i,0)=meanMaxSc(adecg.col(i),w8,0,5);
 
         mD2(i,0)=meanMaxSc(adecg.col(i),w2,0,5);
@@ -209,11 +220,10 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
         mD02(i,0)=meanMaxSc(adecg.col(i),w02,0,1);
 
     }
+#ifdef OFFLINE_LOG_ON
+    DEBUG("for right");
+#endif
     MatrixXf qualFact=mD2.array()/(mD02.array()+mD8.array());
-
-
-
-
 
     MatrixXi ics(ns,1);
     for(int i=0;i<ics.size();i++){
@@ -226,8 +236,6 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     //??????????????
     indexm=ics(0,0);
 
-
-
     MatrixXf ecg1=ecg.col(ics(0,0));
     MatrixXf decg1=decgr.col(ics(0,0));
     MatrixXf adecg1_tmp=adecg.col(ics(0,0));
@@ -236,11 +244,8 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     decgr.resize(0,0);
     adecg.resize(0,0);
 
-
-
 ////  The absolute value of the raw derivative signal was filtered by
 ////  a forward-backward  Butterworth bandpass filter (6.3-16.Hz).
-
 
     //butter????
     //butter(1,wn,b,a);
@@ -259,18 +264,17 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     MatrixXf adecg1x=MatrixXf::Zero(adecg1.rows()+2*npx,1);
     adecg1x.middleRows(npx,adecg1.rows())=adecg1;
 
-
-
-
-
 ////    % --- QRS detection -----
 ////    %  QRSref    (reference point, max signed derivative )
     float pth=0.45;
     MatrixXi qrsRef=QRSdetectorM(adecg1x,decg1x,fs,pth,0.85,1);
+#ifdef OFFLINE_LOG_ON
+    DEBUG("QRSdetectorM right");
+#endif
     qrsRef=qrsRef.array()-npx;
-
-
-
+#ifdef OFFLINE_LOG_ON
+    DEBUG("FecgQRSmDet end");
+#endif
     return qrsRef;
 }
 

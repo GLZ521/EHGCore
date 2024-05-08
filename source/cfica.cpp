@@ -30,6 +30,10 @@ int findTransformLength(const int m){
 //option 1==coeff ; 0 nothing
 void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
     //x == y
+
+#ifdef XCORR_LOG_ON
+    DEBUG("xcorr begin");
+#endif
     MatrixXf x1=x0;
     MatrixXf y1=y0;
     int len=x0.rows();
@@ -115,10 +119,10 @@ void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
             out=out.array()/fa;
         }
     }
+#ifdef XCORR_LOG_ON
+    DEBUG("xcorr end");
+#endif
 }
-
-
-
 
 //circshift
 //x is a col vector , k is an integer
@@ -138,8 +142,6 @@ MatrixXf circShift( const MatrixXf & x,int k){
     MatrixXf b=x(idx.col(0),0);
     return b;
 }
-
-
 
 
 void circshift(float *a, int p,int len )
@@ -175,12 +177,9 @@ void circshift(float *a, int p,int len )
     }
 }
 
-
-
-
 void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout){
 
-    cout<<"start cfica::"<<endl;
+//    cout<<"start cfica::"<<endl;
     double start=clock();
     MatrixXf ref=refer/sqrt(refer.array().square().mean());
     int ICnum=x.rows();
@@ -198,9 +197,13 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
 
     MatrixXf y=w.transpose()*x;//1*1000
     MatrixXf r=MatrixXf ::Zero(1,2*y.size()-1);//1*1999
-
+#ifdef CFICA_LOG_ON
+    DEBUG("xcorr begin");
+#endif
     xcorr(y.transpose(),y.transpose(),r,0);
-
+#ifdef CFICA_LOG_ON
+    DEBUG("xcorr end");
+#endif
     r=r.transpose().eval();
 
     r(0,int(floor(r.size()/2.0)))=0;
@@ -210,22 +213,34 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
 
     MatrixXf gdg2=MatrixXf ::Zero(ICnum,1);
 
-
     int len =y.cols();
     float tkt_a[len],tk_a[len],T_a[len];
     MatrixXf T;
     //将y转成数组
     while(flag==1){
+#ifdef CFICA_LOG_ON
+        DEBUG("while begin");
+        DEBUG("  ICnum  "<<ICnum);
+        DEBUG("  2*y.size()-1  "<<2*y.size()-1);
+#endif
         gamma1=gamma1*float(1.02);
         gamma2=gamma2*float(1.02);
 
         MatrixXf sumgd2=MatrixXf ::Zero(ICnum,1);
         MatrixXf r1=MatrixXf ::Zero(1,2*y.size()-1);
+#ifdef CFICA_LOG_ON
+        DEBUG("xcorr begin");
+#endif
         xcorr(y.transpose(),y.transpose(),r1,0);
+#ifdef CFICA_LOG_ON
+        DEBUG("xcorr end");
+#endif
         r1=r1.transpose().eval();
         r1(0,int(floor(r.size()/2.0)))=0.0;
         MatrixXf r11=r1.rightCols(r.size()-floor(r1.size()/2.0));
-
+#ifdef CFICA_LOG_ON
+        DEBUG("r11 end");
+#endif
         if(mu2==0){
             gdg2.array()=0;
         }else{
@@ -233,7 +248,7 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             float  *y_a=y.data(); ///transfer y from matrix to array
             for(int k=1;k<=IClen-1;k++){
                 if(k==1){
-                    cout<<"进入大循环"<<endl;
+//                    cout<<"进入大循环"<<endl;
                 }
                 memcpy(&tkt_a[0], &y_a[0], (unsigned int)len * sizeof(float ));
                 circshift(tkt_a,-k,len);
@@ -259,7 +274,9 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             printf("loop time is %f seconds\n", loopdu);
             gdg2=float(-2)*sumgd2/float(IClen);
         }
-
+#ifdef CFICA_LOG_ON
+        DEBUG("if end");
+#endif
         MatrixXf y1=y.array().tanh().transpose();
 
         w=(x*y1)/IClen+mu1*(x*ref.transpose())/IClen-mu2*gdg2/scalar;
@@ -273,10 +290,12 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             thr2=thr2*float(1.03);
         mu1=max(0,mu1+gamma1*g1);
         mu2=max(0,mu2+gamma2*(g2-float(0.03)));
-
+#ifdef CFICA_LOG_ON
+        DEBUG("mu1 end");
+#endif
         float wchange=abs(abs((w.transpose()*oldw)(0,0))-1);
         if(wchange<OverValue){
-            cout<<"Converged after " << loop<<" iteration"<<endl;
+//            cout<<"Converged after " << loop<<" iteration"<<endl;
             flag=0;
         }
         if(loop>=maxIter){
@@ -287,11 +306,25 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             maxIter=maxIter*10;
             decrease=0;
         }
+#ifdef CFICA_LOG_ON
+        DEBUG("oldw end");
+#endif
         oldw=w;
         loop++;
     }
+#ifdef CFICA_LOG_ON
+    DEBUG("  w.rows():  "<<w.rows()<<"  w.cols():  "<<w.cols());
+    DEBUG("  wout.rows():  "<<wout.rows()<<"  wout.cols():  "<<wout.cols());
+    DEBUG("  x.rows():  "<<x.rows()<<"  x.cols():  "<<x.cols());
+#endif
     wout=w.transpose();
+#ifdef CFICA_LOG_ON
+    DEBUG("  wout.rows():  "<<wout.rows()<<"  wout.cols():  "<<wout.cols());
+#endif
     yout=wout*x;
+#ifdef CFICA_LOG_ON
+    DEBUG("  yout.rows():  "<<yout.rows()<<"  yout.cols():  "<<yout.cols());
+#endif
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     printf("cfica time is %f seconds\n", duration);

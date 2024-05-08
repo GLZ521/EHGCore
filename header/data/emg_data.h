@@ -26,8 +26,8 @@ public:
     void reset() ;
     void clear() ;
     int getSingleChannelSize() ;
-
     const int getChannels() const;
+    bool isChannelsAlignment() ;
 };
 
 

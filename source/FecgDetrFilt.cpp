@@ -220,7 +220,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
     for (int i = 0; i < ns; ++i) {
         // b1, a1 均为滤波系数
         // X.col(i) 为每一个通道的肌电数据
-        Xb.col(i) = filtfilt(b1,a1,X.col(i));
+        Xb.col(i) = filtfilt(b1,a1,X.col(i)); // XXX：低通滤波函数中调用，
     }
 //    cout << "Xb:" << Xb << endl;
 //    cout << "Xb的前10行:" << Xb.topRows(10) << endl;
@@ -282,7 +282,7 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
             b2<<0.337540151883547,0.337540151883547;
             a2<<1,-0.324919696232906;
 //            printf("否有错");
-            x = filtfilt(b2,a2,x);
+            x = filtfilt(b2,a2,x); // XXX: 在处理每个通道时又被调用了
 //            printf("是有错");
             Xd.col(i)=x;
         }

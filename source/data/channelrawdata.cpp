@@ -118,11 +118,12 @@ void ChannelRawData::filter(double *dest , int newDataSize) {
 }
 
 /**
+ *  FIXME: 待验证
  *  某一个通道的缓存值，25缓存原始数据，做滤波。1000缓存滤波后的，做maxsc. 每次来一个点
  * @param d
  * @return
  */
-float ChannelRawData::remove_peak_noise(double d) {
+RemoveSpikeStatus ChannelRawData::remove_peak_noise(double &d, int &spike_point_number, float &spike_value) {
     // XXX: 以下是实现 medfilt1mit 功能部分，相对于medfilt1mit 少了在头部和尾部插值并处理部分
     // 获取到已排序数组中，需要移除的索引
     int should_remove_index = positions_of_data_in_sorted_array[last_remove_index_in_position_of_data_in_sorted_array] ;
@@ -175,7 +176,7 @@ float ChannelRawData::remove_peak_noise(double d) {
     double xad = abs(d - median) ;
     if (xad <= 0){
         // FIXME: ?? return 啥
-        return -1 ;
+        return UNKNOWN ;
     }
     // FIXME: ?? xad0 是啥？
     double xad0 = xad ;
@@ -228,23 +229,51 @@ float ChannelRawData::remove_peak_noise(double d) {
         last_remove_position_in_index_array_in_max_sc = 0 ;
     }
     float xadm = max_sc_sorted_array[max_sc_position] ;
-    //
-    //XXX：新来的>4*maxsc，更新kv
     int the = 4 ;
-    float in = xad - 4*xadm ;
-    //
+//    float in = xad - xadm*the ;
 //    if (in < 0){
 //        std::cout << in << std::endl ;
 //    }
-    std::cout << in << std::endl ;
-    //FIXME 待实现ImpArtElimS kv的处理部分....
-    /*
-     *  TODO：
-     *      1. 循环数组
-     *      2. 标记
-     *      3. HashMap做缓存，O(1)
+
+    /**
+     * XXX:
+     *  1. 使用一个数组存放前一个点最小值。
+     *  2. 使用一个缓存，存放超过max_sc的值。并且记录当前缓存存了几个点？
+     *  3. 判断当前点是否大于max_sc, 如果大于那么就忘缓存中放一个点并且缓存的记录+1。如果当前点小于等于max_sc并且缓存的记录不为0
+     *      那么计算均值，并且创建记录值的数组。并把记录重置为0
+     * FIXME: 待思考：
+     *  1. 这是单通道的，缓存的点是非法的。那么这个函数返回啥？
+     *  2. 是所有通道都准备好后再参与后续的计算，还是只要有一个通道准备好后就参与后续的计算？
      */
-    return in ;
+    spike_point_number = -1 ;
+    if (xad > xadm * the){
+        // 存缓存
+        if (value_greater_than_max_sc_number <= 0){
+            last_value_less_max_sc = last_value ;
+        }
+        value_greater_than_max_sc_number++ ;
+        return RemoveSpikeStatus::SPIKING ;
+    }else{
+        if (value_greater_than_max_sc_number > 0){
+//            float cache[value_greater_than_max_sc_number] = {v};
+            spike_point_number = value_greater_than_max_sc_number ;
+            spike_value = (d + last_value_less_max_sc) /2 ;
+            value_greater_than_max_sc_number = 0 ;
+
+            return RemoveSpikeStatus::SPIKE_FIRST_DISAPPEARANCE ;
+        }
+    }
+    last_value = d ;
+    /*
+     * XXX: 需要返回以下数据：
+     *      1. 未超过最大值时的值。
+     *      2. 超过最大值时，遇到最后一个小值返回缓存信息
+     * XXX：首先这个函数有几种状态：
+     *      状态1： 数据正常，没有尖峰出现，正常返回数据
+     *      状态2： 数据异常，有尖峰出现，缓存数据
+     *      状态3： 数据异常，尖峰第一次消失，读取数据
+     */
+    return RemoveSpikeStatus::NORMAL ;
 }
 
 void ChannelRawData::low_pass_filter(double *dest, int newDataSize) {

@@ -28,6 +28,7 @@
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
             MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger,double &ontime,int num_m,int num_f){
+
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
@@ -61,6 +62,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         offline_on += 1;
         return ;
     }
+    if(num_m<0 || num_m>=16 || num_f<0 || num_f>=16){
+        cout<<"online num_m,num_f error"<<endl;
+        offline_on += 1;
+        return ;
+    }
 #ifdef ONLINE_LOG_ON
     cout<<"-----------------online begin-----------------"<<endl;
 #endif
@@ -76,7 +82,8 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///若FecgImpArtCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///去尖峰噪声
-    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+//    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+    MatrixXf X    =   ECG;
 #ifdef ONLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
@@ -109,10 +116,11 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         larger = larger_new;
         X = X* larger;
     }
+    cout<<"larger right"<<endl;
     ///若yanchibaihua出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     MatrixXf Zm   =   yanchibaihua(X.transpose(),R,Qm,offline_on);
-    if (offline_on - offline_on_before){
+    if ((offline_on - offline_on_before) || Zm.array().isNaN().any()){
         cout<<"yanchibaihua error !!"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
@@ -133,6 +141,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    MatrixXf xo   =   FecgInterp(Se,fs,INTER);
 //    Se.resize(0,0);
 #ifdef ONLINE_LOG_ON
+    DEBUG("< Se.rows():   "<<Se.rows()<<"  Se.cols():   "<<Se.cols());
     cout<<"mother ica count is right"<<endl;
 #endif
     ///检测母亲心电，输出通道最好的序列
@@ -146,6 +155,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"qrsM:"<<qrsM<<endl;
     cout<<"qrsM.size():"<<qrsM.size()<<endl;
 #endif
+    MatrixXf midqrsM;
     ///由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此步长取5s，暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
     ///母亲心率低于36和高于36*5=180报错
     if(qrsM.size()<=MOTHER_THRE){
@@ -165,7 +175,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         return;
     }
     else{
-        RRm=diff(qrsM.bottomRows(MOTHER_THRE).cast<float>()).cast<int>();
+        DEBUG("   mother heart rate is right!!!   ");
+        midqrsM = qrsM.bottomRows(MOTHER_THRE).cast<float>();
+        RRm=diff(midqrsM).cast<int>();
     }
     ///心率计算 单位 次/分
     mhr=int(floor(60.0*fs/RRm.mean()));
@@ -203,6 +215,9 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///输出质量最好的母亲心电
     // TODO：选通道的效果有问题，这里需要讨论
     Sem = Sem_all.col(num_m);
+#ifdef ONLINE_LOG_ON
+    DEBUG("num_m is right");
+#endif
 //    Sem = Sem_all;
     Se.resize(0,0);
     ///差分滤波
@@ -245,31 +260,29 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
-    qrsf=(qrsFcfica*float(fs)).cast<int>();
-#ifdef ONLINE_LOG_ON
-    cout<<"qrsf:"<<qrsf<<endl;
-    cout<<"qrsf.size():"<<qrsf.size()<<endl;
-#endif
     ///胎儿心率低于48和高于48*5=240报错
-    if(qrsf.size()<FETAL_THRE){
-        cout<<"qrsf:"<<qrsf<<endl;
-        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+    if(qrsFcfica.size()<FETAL_THRE){
+        cout<<"qrsFcfica:"<<qrsFcfica<<endl;
+        cout<<"qrsFcfica.size():"<<qrsFcfica.size()<<endl;
         cout<<"fetal heart rate <"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)<<"times/min"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
     }
-    else if(qrsf.size()>FETAL_THRE*5){
-        cout<<"qrsf:"<<qrsf<<endl;
-        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+    else if(qrsFcfica.size()>FETAL_THRE*5){
+        cout<<"qrsFcfica:"<<qrsFcfica<<endl;
+        cout<<"qrsFcfica.size():"<<qrsFcfica.size()<<endl;
         cout<<"fetal heart rate >"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)*float(5)<<"times/min"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
     }
-    else{
-        RRf=diff(qrsf.bottomRows(FETAL_THRE).cast<float>()).cast<int>();
-    }
+    qrsf=(qrsFcfica*float(fs)).cast<int>();
+    RRf=diff(qrsf.bottomRows(FETAL_THRE).cast<float>()).cast<int>();
+#ifdef ONLINE_LOG_ON
+    cout<<"qrsf:"<<qrsf<<" qrsf.size(): "<<qrsf.size()<<endl;
+//    cout<<"qrsf.size():"<<qrsf.size()<<endl;
+#endif
     ///心率计算 单位 次/分
     fhr=int(floor(60.0*fs/RRf.mean()));
     if(fhr<=48||fhr>=240){
@@ -313,5 +326,6 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     ontime += duration;
+    DEBUG("online success!") ;
     printf("online time is %f seconds\n", duration);
 }

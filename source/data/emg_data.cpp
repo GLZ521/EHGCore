@@ -84,6 +84,20 @@ const int EmgData::getChannels() const {
     return channels;
 }
 
+bool EmgData::isChannelsAlignment() {
+    int s = getSingleChannelSize() ;
+    for (int i = 0; i < channels; ++i) {
+        SingleChannelData *channel = getChannel(i) ;
+        if (nullptr == channel){
+            throw "invalid channel" ;
+        }
+        if (s != channel->size()){
+            return false ;
+        }
+    }
+    return true ;
+}
+
 
 
 

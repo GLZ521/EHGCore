@@ -1,9 +1,9 @@
 #include "yanchibaihua3.h"
 #include "constant.h"
-/////Éú³ÉÍÐÆÕÀû×È¾ØÕó
-////ÊäÈëÁ½¸öÒ»Î¬Êý×é£¬Êä³öÒ»¸öÎ¬Êý×é
-///c×÷ÎªµÚÒ»ÁÐ£¬r×÷ÎªµÚÒ»ÐÐ£¬c£¬rµÄµÚÒ»¸öÔªËØÐèÏàµÈ,lenÎªÊä³öµÚ¶þÎ¬µÄ³¤¶È
-///matlab´úÂëÖÐc£¬rµÚÒ»¸öÔªËØÊ¼ÖÕÏàµÈ£¬²»¿¼ÂÇ²»ÏàµÈÇé¿ö£¬Èô²»ÏàµÈ±¨´ír
+/////ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¾ï¿½ï¿½ï¿½
+////ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»Î¬ï¿½ï¿½ï¿½é£¬ï¿½ï¿½ï¿½Ò»ï¿½ï¿½Î¬ï¿½ï¿½ï¿½ï¿½
+///cï¿½ï¿½Îªï¿½ï¿½Ò»ï¿½Ð£ï¿½rï¿½ï¿½Îªï¿½ï¿½Ò»ï¿½Ð£ï¿½cï¿½ï¿½rï¿½Äµï¿½Ò»ï¿½ï¿½Ôªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,lenÎªï¿½ï¿½ï¿½ï¿½Ú¶ï¿½Î¬ï¿½Ä³ï¿½ï¿½ï¿½
+///matlabï¿½ï¿½ï¿½ï¿½ï¿½ï¿½cï¿½ï¿½rï¿½ï¿½Ò»ï¿½ï¿½Ôªï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È±ï¿½ï¿½ï¿½r
 void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) {
     if (r(0,0) != c(0,0)) {
         printf("error!,r[0]!=c[0]");
@@ -30,7 +30,7 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
 //        offline_err = 1;
 //        return x;
 //    }
-    if(!x.any()){
+    if(!x.any() || x.array().isNaN().any()){
         cout<<"yanchibaihua3 error :input data is all 0!"<<endl;
         return x;
     }
@@ -48,6 +48,7 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
     }
     int Nsignal =x.rows();
     int Nsample=x.cols();
+
     MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
     for(int i=0;i<Nsignal;i++){
         MatrixXf r=MatrixXf::Zero(1,2*R+1);
@@ -94,7 +95,7 @@ MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on)
 //        offline_on += 1;
 //        return x;
 //    }
-    if(!x.any()){
+    if(!x.any() || x.array().isNaN().any()){
         cout<<"yanchibaihua error :input data is all 0!"<<endl;
         offline_on += 1;
         return x;
@@ -120,15 +121,28 @@ MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on)
     }
     int Nsignal =x.rows();
     int Nsample=x.cols();
-    MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample);
+//    DEBUG(
+//            " Nsignal:" << Nsignal
+//            <<
+//            " Nsample:" << Nsample
+//            ) ;
+    // R:1
+//    DEBUG("ycbh");
+    MatrixXf xt=MatrixXf ::Zero((2*R+1)*Nsignal,Nsample); // (row, col) = (48,1000)
+//    DEBUG("ycbh");
     for(int i=0;i<Nsignal;i++){
-        MatrixXf r=MatrixXf::Zero(1,2*R+1);
-        MatrixXf c=MatrixXf::Zero(1,Nsample);
+        MatrixXf r=MatrixXf::Zero(1,2*R+1); // (1,3)
+        MatrixXf c=MatrixXf::Zero(1,Nsample); // (1,1000)
         r.leftCols(R+1)=x(i,seq(R,0,Eigen::fix<-1>));
         c.leftCols(x.cols()-R)=x(i,lastN(x.cols()-R));
         toeplitz(r,c,xt.middleRows(i*(2*R+1),2*R+1));
     }
+//    DEBUG("ycbh");
     xt=xt-xt.rowwise().mean()*MatrixXf::Ones(1,Nsample);
+//    DEBUG("ycbh");
+//    DEBUG("<Q.rows():   "<<Q.rows()<<"   Q.cols():   "<<Q.cols());
+//    DEBUG("<xt.rows():   "<<xt.rows()<<"   xt.cols():   "<<xt.cols());
     MatrixXf y=Q*xt;
+//    DEBUG("ycbh");
     return y;
 }

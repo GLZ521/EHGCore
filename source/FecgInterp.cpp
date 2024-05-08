@@ -24,12 +24,12 @@ fftw_complex *matrix2fftw1(MatrixXf a){
 * @return  120000*4的矩阵,输出插值后的内插信号矩阵(每列一个通道信号)。
 */
 MatrixXf FecgInterp(MatrixXf x,int &fs, int inter1 ){
-    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
-        cout<<"FecgInterp error :input data size is wrong!"<<endl;
-        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
-        return x;
-    }
+//    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
+//        cout<<"FecgInterp error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
+//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        return x;
+//    }
     if(!x.any()){
         cout<<"FecgInterp error :input data is all 0!"<<endl;
         return x;
