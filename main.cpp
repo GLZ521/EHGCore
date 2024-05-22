@@ -158,6 +158,8 @@ int main() {
     MatrixXi qrsM = MatrixXi::Zero(1,1);
     ///胎儿QRS波所在位置
     MatrixXi qrsf = MatrixXi::Zero(1,1);
+    ///母亲和胎儿的RR曲线
+    MatrixXi RRm,RRf;
     ///每次输出数据长度
     int data_step;
     ///是否显示每次的QRS具体数值
@@ -239,6 +241,8 @@ int main() {
         ///在线
         online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
         if (offline_on>100){
+        online(fs, R_DELAY, ECG1, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f,RRm,RRf);
+        if (offline_on>1000){
             continue;
         }
 ///未用上函数     parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);

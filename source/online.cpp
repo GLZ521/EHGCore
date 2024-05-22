@@ -13,9 +13,60 @@
 
 /**
  * 主要参数
+ * @param qrs QRS波位置
+ * @param RR_gap QRS波的位置间隔
+ * @param fs 采样频率
+ * @param size 数组大小
+ * @return RR数值，即心率数值变化
+ */
+MatrixXi RR_count(const MatrixXi &qrs,MatrixXi &Heart_gap,int fs,int size,int &HR){
+#ifdef RR_COUNT_LOG_ON
+    DEBUG("  RR_count begin!!  ");
+#endif
+    MatrixXi RR(size,1);
+    Heart_gap = diff(qrs.cast<float>()).cast<int>();
+    Heart_gap = abs(Heart_gap.array());
+#ifdef RR_COUNT_LOG_ON
+    DEBUG("  Heart_gap is :  "<<Heart_gap);
+    DEBUG("  qrs is :  "<<qrs);
+    DEBUG("  size is :  "<<size);
+#endif
+    MatrixXi RR_gap = (60.0*fs/Heart_gap.array().cast<float>()).cast<int>();
+#ifdef RR_COUNT_LOG_ON
+    DEBUG("  RR_gap is :  "<<RR_gap);
+#endif
+    ///心率计算 单位 次/分
+    if(1==HR){
+        HR = RR_gap.bottomRows(MOTHER_THRE-1).mean();
+    }
+    else{
+        HR = RR_gap.bottomRows(FETAL_THRE-1).mean();
+    }
+#ifdef RR_COUNT_LOG_ON
+    DEBUG("  HR is :  "<<HR);
+#endif
+    int left = 0;
+    int right = qrs(0,0);
+    RR(seq(left,right),0).array() = RR_gap(0,0);
+    for (int i = 0; i < qrs.rows()-1; ++i) {
+        left = min(qrs(i,0),qrs(i+1,0));
+        right = max(qrs(i,0),qrs(i+1,0));
+        RR(seq(left,right),0).array() = RR_gap(i,0);
+    }
+    RR(seq(qrs(last,0),last),0).array() = RR_gap(last,0);
+#ifdef RR_COUNT_LOG_ON
+    DEBUG("  RR is :  "<<RR);
+    DEBUG("  RR_count end!!  ");
+#endif
+    return RR;
+}
+
+
+/**
+ * 主要参数
  * @param fs 采样频率
  * @param R 延迟因子
- * @param ECG 原始数据
+ * @param ECG 原始数据 1000*16
  * @param Qm,wm,Qf,wf 离线参数
  * @return Semf 质量最好的滤波后的单通道原始信号，含母心和胎心
  * @return Sef 质量最好的单通道胎儿心电
@@ -27,8 +78,8 @@
 
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
-            MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,float larger,double &ontime,int num_m,int num_f){
-
+            MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,
+            float larger,double &ontime,int num_m,int num_f,MatrixXi &RRm,MatrixXi &RRf){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
@@ -70,8 +121,8 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_LOG_ON
     cout<<"-----------------online begin-----------------"<<endl;
 #endif
-    ///母亲和胎儿RR曲线
-    MatrixXi  RRm, RRf;
+    ///母亲和胎儿心拍间隔
+    MatrixXi Heart_gap_m,Heart_gap_f;
     ///质量最好通道索引
     int indexm;
     ///母亲全通道心电数据
@@ -82,8 +133,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///若FecgImpArtCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///去尖峰噪声
-//    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
-    MatrixXf X    =   ECG;
+    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
 #ifdef ONLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
@@ -155,13 +205,14 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"qrsM:"<<qrsM<<endl;
     cout<<"qrsM.size():"<<qrsM.size()<<endl;
 #endif
-    MatrixXf midqrsM;
     ///由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此步长取5s，暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
     ///母亲心率低于36和高于36*5=180报错
+    int mECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE));
+    int mECGmax = mECGmin*5;
     if(qrsM.size()<=MOTHER_THRE){
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"qrsM.size():"<<qrsM.size()<<endl;
-        cout<<"mother heart rate <="<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE)<<"times/min"<<endl;
+        cout<<"mother heart rate <="<<mECGmin<<"times/min"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
@@ -169,19 +220,16 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     else if(qrsM.size()>MOTHER_THRE*5){
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"qrsM.size():"<<qrsM.size()<<endl;
-        cout<<"mother heart rate >"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE)*float(5)<<"times/min"<<endl;
+        cout<<"mother heart rate >"<<mECGmax<<"times/min"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
     }
     else{
-        DEBUG("   mother heart rate is right!!!   ");
-        midqrsM = qrsM.bottomRows(MOTHER_THRE).cast<float>();
-        RRm=diff(midqrsM).cast<int>();
+        mhr = 1;
+        RRm = RR_count(qrsM,Heart_gap_m,FS,ECG.rows(),mhr);
     }
-    ///心率计算 单位 次/分
-    mhr=int(floor(60.0*fs/RRm.mean()));
-    if(mhr<=36||mhr>=180){
+    if(mhr<=mECGmin||mhr>=mECGmax){
         cout<<"mother heart rate is "<<mhr<<" times/min"<<endl;
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"mother heart rate is not in 36-180 times/min";
@@ -261,31 +309,30 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     cout<<"FecgQRSfDet is right"<<endl;
 #endif
     ///胎儿心率低于48和高于48*5=240报错
-    if(qrsFcfica.size()<FETAL_THRE){
-        cout<<"qrsFcfica:"<<qrsFcfica<<endl;
-        cout<<"qrsFcfica.size():"<<qrsFcfica.size()<<endl;
-        cout<<"fetal heart rate <"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
-        offline_on += 1;
-        return;
-    }
-    else if(qrsFcfica.size()>FETAL_THRE*5){
-        cout<<"qrsFcfica:"<<qrsFcfica<<endl;
-        cout<<"qrsFcfica.size():"<<qrsFcfica.size()<<endl;
-        cout<<"fetal heart rate >"<<float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE)*float(5)<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
-        offline_on += 1;
-        return;
-    }
+    int fECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE));
+    int fECGmax = fECGmin*5;
     qrsf=(qrsFcfica*float(fs)).cast<int>();
-    RRf=diff(qrsf.bottomRows(FETAL_THRE).cast<float>()).cast<int>();
-#ifdef ONLINE_LOG_ON
-    cout<<"qrsf:"<<qrsf<<" qrsf.size(): "<<qrsf.size()<<endl;
-//    cout<<"qrsf.size():"<<qrsf.size()<<endl;
-#endif
-    ///心率计算 单位 次/分
-    fhr=int(floor(60.0*fs/RRf.mean()));
-    if(fhr<=48||fhr>=240){
+    if(qrsf.size()<FETAL_THRE){
+        cout<<"qrsf:"<<qrsf<<endl;
+        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+        cout<<"fetal heart rate <"<<fECGmin<<"times/min"<<endl;
+        cout<<"use next-step data to try online!"<<endl;
+        offline_on += 1;
+        return;
+    }
+    else if(qrsf.size()>FETAL_THRE*5){
+        cout<<"qrsf:"<<qrsf<<endl;
+        cout<<"qrsf.size():"<<qrsf.size()<<endl;
+        cout<<"fetal heart rate >"<<fECGmax<<"times/min"<<endl;
+        cout<<"use next-step data to try online!"<<endl;
+        offline_on += 1;
+        return;
+    }
+    else{
+        fhr = 2;
+        RRf = RR_count(qrsf,Heart_gap_f,FS,ECG.rows(),fhr);
+    }
+    if(fhr<=fECGmin||fhr>=fECGmax){
         cout<<"fetal heart rate is "<<fhr<<" times/min"<<endl;
         cout<<"qrsf:"<<qrsf<<endl;
         cout<<"fetal heart rate is not in 48-240 times/min"<<endl;
