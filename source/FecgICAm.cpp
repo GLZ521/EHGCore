@@ -27,15 +27,10 @@ void Std_col(Ref<MatrixXf> A, VectorXf &OutputMatrix)
     OutputMatrix = A_std2;
 }
 
-//bool init = false ;
 MatrixXf w(48,1) ;
 MatrixXf W(48,48);
 MatrixXf wOld(48,1);
-
-void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times){
-//    if (!init){
-//        init  = true ;
-//    }
+void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     static int numVars = X.rows();
     static int numSamples  = X.cols();
@@ -63,23 +58,11 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times
         }
         w1(i,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;// 1*n
     }
-
-//    MatrixXf w(numVars,1);
-
-//    MatrixXf Tanh;
-//    MatrixXf Tanh2;
-//    MatrixXf absCos_Matrix;
-//    MatrixXf wOld(numVars,1);
-
-//    for (int j = 0; j < numVars; j++) {
-//        w1(j,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;// 1*n
-//    }
     float n;
 //    cout<<"ICA1"<<endl;
     float *tanh_dynamic_array = new float [X.cols()] ; // jason
     float *tanh2_dynamic_array = new float [X.cols()] ;
     for (int ic = 0; ic < numOfIC; ++ic) {
-
         w = w1;
 #ifdef FecgICAmf_LOG_ON
         cout<<"random w is："<<w<<endl;
@@ -90,7 +73,6 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times
         }
 //        wOld.setZero(numVars,1);
         iter = 0;
-
         for ( ; iter < maxNumIter+1; ++iter) {
 //            absCos_Matrix = w.transpose()*wOld;
 //            absCos = absCos_Matrix(0);
@@ -102,52 +84,16 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times
 //            }
 //            my_absCos = abs(my_absCos);
 //            DEBUG("absCos:" << absCos << " my_absCos:" << my_absCos) ;
-            float absCos = 0 ;
+            absCos = 0 ;
             for (int m = 0; m < w.rows(); ++m) {
                 absCos += w(m,0)*wOld(m,0) ;
             }
             absCos = abs(absCos);
-
+//            DEBUG("absCos:" << absCos) ;
             // by jason end
             if (1-absCos < epsilon)
                 break;
             wOld = w;
-            ///不是这
-
-//            DEBUG(" old w:" << w) ;
-            // by jason begin
-//            float my_n = 0 ;
-//            string s_tanh("\r\nmy:") ;
-//            for (int m = 0; m < X.cols(); ++m) {
-//                float Tanh_temp =0 ;
-//                for (int k = 0; k < X.rows(); ++k) {
-//                    Tanh_temp += X(k,m) * w(k,0) ;
-//                }
-//                tanh_dynamic_array[m] = tanh(Tanh_temp) ;
-//
-//                tanh2_dynamic_array[m] = 1 - pow(tanh_dynamic_array[m],2) ;
-////                my_n += 1 - pow(tanh_dynamic_array[m],2) ;
-//                my_n += tanh2_dynamic_array[m] ;
-//                if(m < 10) {
-//                    s_tanh.append(to_string(tanh_dynamic_array[m])).append(":").append(to_string(tanh2_dynamic_array[m])).append(",");
-//                }
-//            }
-//            // normal 内存消失的很慢。
-//            MatrixXf my_w(numVars,1);
-//            string s_my_w("\r\n new:") ;
-//            for (int m = 0; m < X.rows(); ++m) {
-//                float temp = 0 ;
-//                for (int k = 0; k < X.cols(); ++k) {
-//                    temp += X(m,k)*tanh_dynamic_array[k]  ;/// numSamples - n / numSamples * w(m,1) ;
-//                }
-//                my_w(m,0) = temp / (float)numSamples - my_n / (float)numSamples * w(m,0) ;
-//                if (m < 10){
-//                    s_my_w.append(to_string(my_w(m,0))).append(",") ;
-//                }
-//            }
-
-//            float my_n = 0 ;
-//            string s_tanh("\r\nmy:") ;
             for (int m = 0; m < X.cols(); ++m) {
                 float Tanh_temp =0 ;
                 for (int k = 0; k < X.rows(); ++k) {
@@ -224,7 +170,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times
     ica = W.transpose()*X;
 }
 
-void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times){
+void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     int numVars = X.rows();
     int numSamples  = X.cols();
@@ -300,7 +246,7 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr,int &offline_times
 * @param fs  采样率，采样率为1000。
 * @return Ser  60000*4的矩阵,输出ICA独立成分分析后的分离源信号矩阵(每列一个通道信号)。
 */
-MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err,int &offline_times){
+MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err){
 
 //    MatrixXf X(x_row,x_col);
 //    if (X.rows()!=OFF_WINDOW_SIZE_K || X.cols()!= CHANNELS*(2*R_DELAY+1)){
@@ -366,13 +312,8 @@ MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err,int &offline_times){
         X.col(i) =  X.col(i) /col_std(i);
     }
     int cer =0;
-    coshFpDeIca(X.transpose(), Se1, cer,offline_times);
+    coshFpDeIca(X.transpose(), Se1, cer);
     if (cer)
-        kurtFpDeIca(X.transpose(), Se1, cer,offline_times);
-//    if (offline_times > 0){
-//        offline_err++ ;
-//        DEBUG("-------------->>>>>>ER ICAm<<<<<<--------------");
-//        return MatrixXf ::Zero(1,1);
-//    }
+        kurtFpDeIca(X.transpose(), Se1, cer);
     return Se1.transpose();
 }

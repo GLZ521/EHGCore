@@ -52,9 +52,9 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 }
 
 
-/////////iwq 锟斤拷锟斤拷
+/////////iwq 类型
 
-//////diag为x锟斤拷锟斤拷锟斤拷值锟斤拷锟斤拷S锟侥对斤拷锟斤拷锟较碉拷值
+//////diag为x的特征值，即S的对角线上的值
 //void svd(const MatrixXf x,Ref<MatrixXf> U,Ref<MatrixXf> S,Ref<MatrixXf> V,Ref<MatrixXf> diag){
 //    if(x.rows()>x.cols()){
 //        JacobiSVD<MatrixXf> svd(x, ComputeThinU | ComputeFullV);
@@ -86,10 +86,10 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 /*
  *
- * @param x 锟斤拷锟斤拷锟斤拷锟斤拷FecgInterp锟节诧拷锟侥分斤拷玫锟斤拷锟皆硷拷藕锟絊e
- * @param qrsM 锟斤拷锟斤拷锟斤拷锟斤拷FecgQRSmDet锟矫碉拷锟斤拷母锟斤拷QRS锟斤拷位锟斤拷
- * @param fs 锟节诧拷锟斤拷频锟斤拷2000锟斤拷锟节诧拷前为1000锟斤拷
- * @return 锟斤拷锟截达拷原始锟脚猴拷Se锟叫帮拷锟斤拷母锟斤拷锟侥碉拷锟斤拷藕锟絏r
+ * @param x 经过函数FecgInterp内插后的分解得到的原始信号Se
+ * @param qrsM 经过函数FecgQRSmDet得到的母亲QRS波位置
+ * @param fs 内插后的频率2000（内插前为1000）
+ * @return 返回从原始信号Se中剥离母亲心电的信号Xr
  * @author lidongfang
  * @create 2023/11/7
  * */
@@ -125,9 +125,9 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 
     int nqrs=qrsM.rows();
 //    std::cout<<"Number of mother detected QRSs="<<nqrs<<std::endl;
-    MatrixXf rrc=diff(qrsM.cast<float>());/////锟捷讹拷锟斤拷小
+    MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
 //    cout<<rrc<<endl;
-    MatrixXf rrs=rrc/float(fs);/////锟捷讹拷锟斤拷小
+    MatrixXf rrs=rrc/float(fs);/////暂定大小
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
@@ -195,7 +195,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         for(int j=0;j<nqe;j++){
             iwq=iw(j,0);
             fwq=fw(j,0);
-            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwq锟角凤拷要锟斤拷一
+            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwq是否要减一
         }
         MatrixXf U(1,1);
         MatrixXf S(1,1);
@@ -311,9 +311,9 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 
     int nqrs=int(qrsM.rows());
 //    std::cout<<"Number of fetal detected QRSs="<<nqrs<<std::endl;
-    MatrixXf rrc=diff(qrsM.cast<float>());/////锟捷讹拷锟斤拷小
+    MatrixXf rrc=diff(qrsM.cast<float>());/////暂定大小
 //    cout<<rrc<<endl;
-    MatrixXf rrs=rrc/float(fs);/////锟捷讹拷锟斤拷小
+    MatrixXf rrs=rrc/float(fs);/////暂定大小
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
@@ -376,6 +376,8 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     MatrixXi iw=iqw.array()+npxp-npp;
     MatrixXi fw=iqw.array()+npxp+npd;
     int iwq,fwq;
+//    DEBUG(" iw is ::  "<<iw);
+//    DEBUG(" fw is ::  "<<fw);
     MatrixXf A=MatrixXf ::Zero(npt,nqe);
     MatrixXf wwg=weightFun2(npp,npd,fs);
 #ifdef FecgQRSmCanc_LOG_ON
@@ -404,13 +406,13 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 #endif
             row_begin = max(0,iwq);
             row_end = max(0,fwq-iwq+1);
-            if (row_begin>row_end){
-                cout<<"FecgQRSmCanc error : row_begin>row_end !::  "<<row_begin<<"  >  "<<row_end<<endl;
-                cout<<"FecgQRSmCanc error : index is wrong!"<<endl;
+            if (row_end<0){
+                cout<<"FecgQRSfCanc error : row_end < 0 !::  "<<row_begin<<"  <  0  "<<endl;
+                cout<<"FecgQRSfCanc error : index is wrong!"<<endl;
                 offline_on += 1;
                 return x;
             }
-            A.col(j)=Xx1.block(row_begin,i,row_end,1).array()*wwg.array();/////iwq锟角凤拷要锟斤拷一
+            A.col(j)=Xx1.block(row_begin,i,row_end,1).array()*wwg.array();/////iwq是否要减一
         }
         MatrixXf U(1,1);
         MatrixXf S(1,1);
@@ -471,9 +473,9 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 #endif
             row_begin = max(0,iwq);
             row_end = max(0,fwq-iwq+1);
-            if (row_begin>row_end){
-                cout<<"FecgQRSmCanc error : row_begin>row_end !::  "<<row_begin<<"  >  "<<row_end<<endl;
-                cout<<"FecgQRSmCanc error : index is wrong!"<<endl;
+            if (row_end<0){
+                cout<<"FecgQRSfCanc error : row_end < 0 !::  "<<row_begin<<"  <  0  "<<endl;
+                cout<<"FecgQRSfCanc error : index is wrong!"<<endl;
                 offline_on += 1;
                 return x;
             }

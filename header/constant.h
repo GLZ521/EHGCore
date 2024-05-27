@@ -18,7 +18,7 @@
 // 离线窗口大小，可调整
 #define OFF_WINDOW_SIZE_K (3000)
 // 离线步长大小，可调整
-#define OFF_WINDOW_STEP_K (12000)
+#define OFF_WINDOW_STEP_K (120000)
 // 采样率大小，可调整
 #define FS (200)
 // 筛选后refer的个数，可调整
@@ -37,7 +37,7 @@
 //#define off_wrong_step (1)
 ////日志开关
 //开关FECGQRSMDet_LOG_ON日志
-#define FECGQRSMDet_LOG_ON
+//#define FECGQRSMDet_LOG_ON
 //开关FecgQRSfDet_LOG_ON日志
 //#define FecgQRSfDet_LoG_ON
 //开关FecgICAm FecgICAf函数日志
@@ -46,12 +46,12 @@
 //#define MAIN_LOG_ON
 //开关FecgQRSmCanc函数日志
 //#define FecgQRSmCanc_LOG_ON
-//开关online函数日志s
-#define ONLINE_LOG_ON
+//开关online函数日志
+//#define ONLINE_LOG_ON
 //开关simulation函数日志
 //#define SIMULATION_LOG_ON
 //开关offline函数日志
-#define OFFLINE_LOG_ON
+//#define OFFLINE_LOG_ON
 //开关FecgImpArtCanc函数日志
 //#define FECGIMPARTCANC_LOG_ON
 //dispike函数日志开关
@@ -60,7 +60,8 @@
 //#define XCORR_LOG_ON
 //cdica函数日志开关
 //#define CFICA_LOG_ON
-
+//RR_count函数日志开关
+//#define RR_COUNT_LOG_ON
 
 ////时间显示开关
 //online时间显示开关
@@ -77,11 +78,16 @@
 
 //#define ENABLE_PARSE_FILTER
 
-#ifdef Q_OS_WIN
+#ifdef WIN32
 #define __FILE_NAME__ (strrchr(__FILE__, '\\') ? strrchr(__FILE__, '\\') + 1 : __FILE__)
 #endif
 
+#ifdef WIN32
+#include "pthread.h"
+#define DEBUG(X) std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << std::endl
+#define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< std::endl
+#else
 #define DEBUG(X) std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << std::endl
-#define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< std::endl
-
+#define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< std::endl
+#endif
 #endif //ALGORITHM_CONSTANT_H

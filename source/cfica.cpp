@@ -124,6 +124,9 @@ void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
 #endif
 }
 
+
+
+
 //circshift
 //x is a col vector , k is an integer
 //%   MOD(x,y) returns x - floor(x./y).*y
@@ -142,6 +145,8 @@ MatrixXf circShift( const MatrixXf & x,int k){
     MatrixXf b=x(idx.col(0),0);
     return b;
 }
+
+
 
 
 void circshift(float *a, int p,int len )
@@ -176,6 +181,9 @@ void circshift(float *a, int p,int len )
         memcpy(&a[len-ns],&a__1[0],(unsigned int)ns * sizeof(float));
     }
 }
+
+
+
 
 void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout){
 
@@ -212,6 +220,7 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
     float scalar=thr2;
 
     MatrixXf gdg2=MatrixXf ::Zero(ICnum,1);
+
 
     int len =y.cols();
     float tkt_a[len],tk_a[len],T_a[len];
@@ -327,5 +336,5 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
 #endif
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-    printf("cfica time is %f seconds\n", duration);
+//    printf("cfica time is %f seconds\n", duration);
 }

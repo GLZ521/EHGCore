@@ -3,8 +3,7 @@
 //int N[48]; // rows:
 int S_y[48];// 48
 //y channel * sample
-//int dis_spike_times = 0 ;
-void dis_spike(const MatrixXf &y,float p,MatrixXf & S,int offline_times){
+void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
     static int win = 5;
     int i = 0;
     int y_cols = y.cols();
@@ -21,7 +20,7 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S,int offline_times){
     MatrixXf  a3    =   MatrixXf ::Zero(y_cols-4*win,1);
     float s1max,s2max;
     MatrixXf  Co=MatrixXf ::Zero(y_rows,1);
-    DEBUG_STUB ;
+//    DEBUG_STUB ;
     while (count < y_rows){ // loop 48
 #ifdef DISPIKE_LOG_ON
         cout<<"for1 begin :   "<<endl;
@@ -79,10 +78,6 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S,int offline_times){
                         count +=1;
                     }
                 }
-//                if (Co(index,0)>=p){
-//                    N(j,0)=0;
-//                    count +=1;
-//                }
             }
         }
 #ifdef DISPIKE_LOG_ON

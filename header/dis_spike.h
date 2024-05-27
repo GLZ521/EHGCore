@@ -6,6 +6,6 @@
 #include "cfica.h"
 using namespace Eigen;
 
-void dis_spike(const MatrixXf &y,float p,MatrixXf & S,int offline_times);
+void dis_spike(const MatrixXf &y,float p,MatrixXf & S);
 
 #endif //ALGORITHM_DIS_SPIKE_H

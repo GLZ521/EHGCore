@@ -28,8 +28,8 @@ void DeviceRawData::filter(int channelNumber,int size,double *dest) {
     getRawDataItem(channelNumber)->filter(dest,size) ;
 }
 
-RemoveSpikeStatus DeviceRawData::remove_peak_noise(int channelNumber,double &d, int &spike_point_number, float &spike_value) {
-    return getRawDataItem(channelNumber)->remove_peak_noise(d,spike_point_number, spike_value) ;
+void DeviceRawData::remove_peak_noise(int channelNumber,double d) {
+    getRawDataItem(channelNumber)->remove_peak_noise(d) ;
 }
 
 

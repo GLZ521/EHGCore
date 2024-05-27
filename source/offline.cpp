@@ -89,7 +89,6 @@ void file_input1(const char* loadpath,MatrixXf &array,int data_length,int channe
     array = ECG;
 }
 
-int offline_times = 0 ;
 /**
  * 主要参数
  * @param fs 采样频率
@@ -98,8 +97,8 @@ int offline_times = 0 ;
  * @return Qm,wm,Qf,wf 离线参数
  * @update 2023/11/22
 */
-
-void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,float &larger,double &offtime,int &num_m,int &num_f){
+void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixXf &Qf,MatrixXf &wf,int &offline_err,
+             float &larger,double &offtime,int &num_m,int &num_f){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     ///初始化数据放大倍数larger
@@ -136,21 +135,19 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     int indexm;
     ///母亲全通道心电数据
     MatrixXf Sem_all;
-    MatrixXi qrsM;
+    MatrixXi qrsM,qrsF;
     double start=clock();
     // XXX: 已经实现大部分，但是待验证。缺少实现KV的部分？
     // 160～180ms
     // 50～60ms 并且分散处理 分散5s。 0.04ms
-//    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_err);
-    MatrixXf X = ECG;
-
+    MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_err);
     if(offline_err){
         cout<<"FecgImpArtCanc error !!"<<endl;
         return;
     }
     double finish0=clock();
     double dura=(finish0 - start) / CLOCKS_PER_SEC;
-    printf("impart time is %f seconds\n", dura);
+//    printf("impart time is %f seconds\n", dura);
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
@@ -174,10 +171,6 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     /*去掉差分滤波*/
 //    MatrixXf Xd  =   derivative(X,fs);
     MatrixXf Xr = X;
-//    if (offline_times > 0){
-//        offline_err++ ;
-//        return;
-//    }
     for (int k=0;k<2;k++){
 #ifdef OFFLINE_LOG_ON
         DEBUG("this is "<<k+1<<" for begin !!");
@@ -185,11 +178,6 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         MatrixXf X0=Xr;
         MatrixXf Q;
         MatrixXf X1    =   yanchibaihua3(X0.transpose(),R,PO,Q,offline_err);
-//        if (offline_times > 0){ // error
-//            DEBUG("exit after yanchibaihua3.") ;
-//            offline_err++ ;
-//            return;
-//        }
         if(offline_err){
             cout<<"this is "<<k+1<<" yanchibaihua3 error !!"<<endl;
             return;
@@ -198,19 +186,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
         cout<<"this is "<<k+1<<" yanchibaihua3 is right"<<endl;
 #endif
-//        if (offline_times > 0){
-//            offline_err++ ;
-//            return;
-//        }
-
-        MatrixXf Se    =   FecgICAm(X1,fs,offline_err,offline_times);
-//        if (offline_times > 0){ // error
-////            DEBUG("exit after FecgICAm.") ;
-//            cout<<"exit after FecgICAm."<<endl;
-//            offline_err++ ;
-//            return;
-//        }
-
+        MatrixXf Se    =   FecgICAm(X1,fs,offline_err);
         ////防止其他数据出错
         if(!Se.any() || (Se.array().isNaN().any()) || offline_err){
             cout<<"dis_spike error :input data is all 0 or nan! or offline_err = 1"<<endl;
@@ -225,20 +201,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
         cout<<"dis_spike begin"<<endl;
 #endif
-//        if (offline_times > 0){ // memory increase
-//            offline_err++ ;
-//            return;
-//        }
-        dis_spike(Se_tmp, 0.6, yc,offline_times);
-//        if (offline_times > 0){ // memory ++
-//            offline_err++ ;
-//            return;
-//        }
-//        if (offline_times > 0){
-//            offline_err++ ;
-//            DEBUG("-------------->>>>>>ER off<<<<<<--------------");
-//            return ;
-//        }
+        dis_spike(Se_tmp,0.6,yc);
         if (!yc.any()){
             offline_err++ ;
             return ;
@@ -288,7 +251,6 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             offline_err=1;
             return;
         }
-
         MatrixXf sw=coef_s.array()+0.3*coef_w.array();
         MatrixXi ind1(yc.rows(),1);
         for(int i=0;i<yc.rows();i++){
@@ -351,6 +313,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         ind1.resize(X0.cols(),1);
         if(k<1){
             qrsM =   FecgQRSmDet(yt.transpose(),fs,indexm);
+//            DEBUG("qrsM  :   " << qrsM) ;
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmDet is right");
 #endif
@@ -366,7 +329,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             }
             wm   =   wt;
             Qm   =   Q;
-            MatrixXf a=diff(Sem_all);
+//            MatrixXf a=diff(Sem_all);
 #ifdef OFFLINE_LOG_ON
             DEBUG("diff is right");
             DEBUG("  Sem_all.cols()::  "<<Sem_all.cols());
@@ -377,7 +340,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
                 DEBUG(" this is "<<i<<" for ");
 #endif
-                coef_s(i, 0) = Std1(Sem_all.col(i)) / Sem_all.col(i).mean();
+                coef_s(i, 0) = Std1(Sem_all.col(i)) / abs(Sem_all.col(i).mean());
                 ind1(i,0)=i;
             }
 #ifdef OFFLINE_LOG_ON
@@ -393,7 +356,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmDet is right");
 #endif
-            MatrixXi qrsF      = (qrsFcfica*fs).cast<int>();
+            qrsF      = (qrsFcfica*fs).cast<int>();
             Xr   =   FecgQRSfCanc(X0,qrsF,fs,Sem_all,offline_err);
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmCanc is right");
@@ -405,24 +368,20 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 //            cout<<"wt data size is:("<<wt.rows()<<","<<wt.cols()<<")"<<endl;
             wf   =   wt;
             Qf   =   Q;
-            MatrixXf a=diff(Sem_all);
             for(int i=0;i<Sem_all.cols();i++) {
-                coef_s(i, 0) = Std1(Sem_all.col(i)) / Sem_all.col(i).mean();
+                coef_s(i, 0) = Std1(Sem_all.col(i)) / abs(Sem_all.col(i).mean());
                 ind1(i,0)=i;
             }
-
             quicksort(coef_s,ind1,0,Sem_all.cols()-1,1);
             num_f=ind1(0,0);
 #ifdef OFFLINE_LOG_ON
             DEBUG("fetal is right");
 #endif
         }
-
     }
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     offtime += duration;
     DEBUG("offline success!") ;
     printf("offline time is %f seconds\n", duration);
-    offline_times++ ;
 }

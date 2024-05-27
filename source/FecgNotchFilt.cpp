@@ -26,7 +26,7 @@ MatrixXf filtNotchFB(const MatrixXf &x,float fn,float bwn){
     MatrixXf b=a;
     notchCoeff(fn,ro,a,b);
 //    MatrixXf xf;
-    MatrixXf xf=filtfilt(b,a,x); // XXX： 陷波函数中又被调用了，在陷波函数调用前的低通函数中被多次调用过了
+    MatrixXf xf=filtfilt(b,a,x);
     return xf;
 }
 

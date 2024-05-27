@@ -3,41 +3,7 @@
 //
 #include <file_utils.h>
 
-void get_matrix_file_row_col(string file_path,int &row, int &col){
-    /*
-     1 1 1 1
-     2 2 2 2
-     3 3 3 3
-     */
-    ifstream f(file_path) ;
-    if (!f.good()){
-        DEBUG("invalid file path:" << file_path) ;
-        return ;
-    }
-    string line ;
-    while(getline(f,line)){
-        row++ ;
-        if (row > 1){
-            continue;
-        }
-//        DEBUG(" file row :: "<<row) ;
-        char *str = strdup(line.c_str());
-        const char* d = "  ,";
-        char *p;
-        p = strtok(str, d);
-
-        while (p != NULL) {
-            p = strtok(NULL, d);
-            col++ ;
-        }
-//        DEBUG(" file row :: "<<row) ;
-    }
-//    DEBUG(" file row1 :: "<<row) ;
-//    DEBUG(" file row1 :: "<<row) ;
-}
-
 string get_current_process_path(){
-#ifndef ANDROID
     char *current_process_path = nullptr ;
     current_process_path = getcwd(nullptr,0) ;
     puts(current_process_path) ;
@@ -45,9 +11,6 @@ string get_current_process_path(){
     free(current_process_path) ;
     current_process_path = nullptr ;
     return current_process_path_str ;
-#else
-    return "/sdcard/Android/data/com.flexmatrix.emg.fetalheart/files/emg/device" ;
-#endif
 }
 
 float byte2float(unsigned char *bytes, int size){
@@ -128,15 +91,6 @@ bool is_valid_data(string root_dir,const string& name, const string valid_suffix
         return false ;
     }
     return is_custom_file(suffix, valid_suffix) ;
-}
-
-bool folder_exist(string &folder_path){
-    ifstream  f(folder_path.c_str()) ;
-    return f.good() ;
-}
-
-void make_dir(string &folder_path){
-    mkdir(folder_path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) ;
 }
 
 #ifndef _WIN32
