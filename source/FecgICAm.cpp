@@ -1,6 +1,7 @@
 
 #include "FecgICAm.h"
 #include "constant.h"
+#include <random>
 
 //定义一个求矩阵每列标准差的函数，其中A为被求列标准差的矩阵，OutputMatrix为求出的列标准差
 void Std_col(Ref<MatrixXf> A, VectorXf &OutputMatrix)
@@ -27,13 +28,14 @@ void Std_col(Ref<MatrixXf> A, VectorXf &OutputMatrix)
     OutputMatrix = A_std2;
 }
 
-MatrixXf w(48,1) ;
-MatrixXf W(48,48);
-MatrixXf wOld(48,1);
+MatrixXf w(CHANNELS*(2*R_DELAY+1),1) ;
+MatrixXf W(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1));
+MatrixXf wOld(CHANNELS*(2*R_DELAY+1),1);
 void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     static int numVars = X.rows();
     static int numSamples  = X.cols();
+    //std::cout << "X:\n" << X << std::endl;
     int maxNumIter = 200;
     int iter = 0;
     float absCos;
@@ -247,7 +249,6 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
 * @return Ser  60000*4的矩阵,输出ICA独立成分分析后的分离源信号矩阵(每列一个通道信号)。
 */
 MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err){
-
 //    MatrixXf X(x_row,x_col);
 //    if (X.rows()!=OFF_WINDOW_SIZE_K || X.cols()!= CHANNELS*(2*R_DELAY+1)){
 //        cout<<"FecgICAm error :input data size is wrong!"<<endl;

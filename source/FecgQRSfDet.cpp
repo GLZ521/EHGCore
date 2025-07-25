@@ -3,11 +3,11 @@
 #include "offline.h"
 
 /**
- *matlabÒ»Ð©ÄÚÖÃº¯Êý×ª»»
+ *matlabÒ»Ð©ï¿½ï¿½ï¿½Ãºï¿½ï¿½ï¿½×ªï¿½ï¿½
  * @author lidongfang
  * @update 2023/11/17
  * */
-////type=0,Ä¬ÈÏÇé¿ö£¬type=1,×Ô¶¨ÒåÇø¼ä£¬Çø¼äÎªb£¬ÀýÈç10 15 20 25 30£¬·µ»ØÃ¿¸öÇø¼äÄÚµÄxÔªËØµÄÊýÄ¿
+////type=0,Ä¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½type=1,ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ä£¬ï¿½ï¿½ï¿½ï¿½Îªbï¿½ï¿½ï¿½ï¿½ï¿½ï¿½10 15 20 25 30ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½xÔªï¿½Øµï¿½ï¿½ï¿½Ä¿
 MatrixXi hist(const MatrixXf &x,Ref<MatrixXf> b,int type){
     if(type==0) {
         float step = (x.maxCoeff() - x.minCoeff()) / float(10);
@@ -203,7 +203,8 @@ MatrixXf QRSdetectorF1(Ref<MatrixXf> vadx,Ref<MatrixXf>vdx,int fs,float pth,floa
     float QTlen=float(0.42)*sqRRts;
 
     int QRSd=int(round((float(0.05)+float (0.25)*sqRRts)* float(fs)));
-    int maskQT=int((round(float(0.07)+ float(pmQT)* float(QTlen))*float(fs)));
+    //int maskQT=int((round(float(0.07)+ float(pmQT)* float(QTlen))*float(fs)));
+    int maskQT=int((round((float(0.07)+ float(pmQT)* float(QTlen))*float(fs))));
     float rthT=2.4;
 //    int nsp=int(round(float(0.15)* float(sqRRts)* float(fs)));
     int nsd=int(round(float(0.078)* float(sqRRts)* float(fs)));
@@ -305,7 +306,7 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
     cout<<"error 283"<<endl;
 #endif
 
-    int nqrsMap=int(ceil(float(vdx.size())/RRci))*4;
+    int nqrsMap=int(ceil(float(vdx.size())/RRci))*2;
     MatrixXf QRSref=MatrixXf ::Zero(nqrsMap,1);
     MatrixXf RRcVz=MatrixXf ::Zero(nqrsMap,1);
     float wleftAmi=0.2;float wrightAmi=0.2;
@@ -358,14 +359,14 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
             DEBUG("QRSdetectorF2 is wrong!!!!");
             return MatrixXf::Zero(0,0);
         }
-        if(flag++>25){
+        if(flag++>100){
             break;
         }
 #ifdef FecgQRSfDet_LoG_ON
         cout<<"dset2::"<<QRSrefj<<endl;
 #endif
         int QRSrefjlmi=int(max(QRSrefj-wleft,1));
-        int QRSrefjrma=int(min(float(QRSrefj+wright),float(vdx.rows())));
+        int QRSrefjrma=int(min(float(QRSrefj+wright),float(vsdx.rows())));
 #ifdef FecgQRSfDet_LoG_ON
         if (QRSrefjrma<-21474827)
             int stop = 1;
@@ -566,10 +567,10 @@ MatrixXf QRSdetectorF2(Ref<MatrixXf>vadx,Ref<MatrixXf>vdx,int fs,float pth ,floa
 
 /**
  *
- * @param x0 ¾­¹ý°×»¯¾ØÕóQºÍ½â»ìÏòÁ¿wºóµÃµ½µÄÔ´ÐÅºÅ
- * @param qrsM Ä¸Ç×QRS²¨Î»ÖÃ
- * @param fs ÄÚ²åºóµÄÆµÂÊ2000£¨ÄÚ²åÇ°Îª1000£©
- * @return ·µ»ØÌ¥¶ùÐÄµçQRS²¨Î»ÖÃ
+ * @param x0 ï¿½ï¿½ï¿½ï¿½ï¿½×»ï¿½ï¿½ï¿½ï¿½ï¿½Qï¿½Í½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½wï¿½ï¿½Ãµï¿½ï¿½ï¿½Ô´ï¿½Åºï¿½
+ * @param qrsM Ä¸ï¿½ï¿½QRSï¿½ï¿½Î»ï¿½ï¿½
+ * @param fs ï¿½Ú²ï¿½ï¿½ï¿½Æµï¿½ï¿½2000ï¿½ï¿½ï¿½Ú²ï¿½Ç°Îª1000ï¿½ï¿½
+ * @return ï¿½ï¿½ï¿½ï¿½Ì¥ï¿½ï¿½ï¿½Äµï¿½QRSï¿½ï¿½Î»ï¿½ï¿½
  * @author lidongfang
  * @update 2023/11/17
  * */
@@ -610,7 +611,6 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 
 
 
-
     ////-----------    raw derivative filter coefficients (7ms before and after, 9ms in the middle)
     int nu=int(ceil(float(0.005)*float(fs)));
     int nz=int(floor(float(0.003)*float (fs)/float(2)))*2+1;
@@ -628,7 +628,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 
 
     MatrixXf decgr_tmp=MatrixXf::Zero(ndt+2*delay,ns);
-    //²»ÐèÓÃµ½ÑÓ³Ùz£¬½«Æä´óÐ¡ÖÃ0
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ãµï¿½ï¿½Ó³ï¿½zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½0
     MatrixXf z(0,1);
     MatrixXf a(1,1);
     a<<1;
@@ -640,8 +640,10 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 
     Matrix<float,3,1> b1;
     Matrix<float,3,1> a1;
-    b1<<0.0542813843322932,0,-0.0542813843322932;
-    a1<<1,-1.89012920666284,0.891437231335414;
+    //b1<<0.0542813843322932,0,-0.0542813843322932;
+    //a1<<1,-1.89012920666284,0.891437231335414;
+    b1<<0.022423309887149,0,-0.022423309887149;
+    a1<<1,-1.954937224497813,0.955153380225703;
 
 
 //    MatrixXf  decgBp(decgr.rows(),decgr.cols());
@@ -654,12 +656,6 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
     for(int i=0;i<adecg.cols();i++){
         adecgBp.col(i)=filtfilt(b1,a1,adecg.col(i));
     }
-
-
-
-
-
-
 
     MatrixXf RRms=(diff(qrsM))/float(fs);
     QRSFS qrsFs[ns];
@@ -705,20 +701,20 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
         }
         quicksort(RRfsc11,index,0,int(RRfs1.rows())-1,1);
         MatrixXf RRfsc1=MatrixXf ::Zero(1,1);
-        ////»áÓÐ±¨´í·çÏÕÂð
+        ////ï¿½ï¿½ï¿½Ð±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if(round(0.05*RRfsc11.size())<1)
             RRfsc1=RRfsc11.topRows(round(0.95*RRfsc11.size()));
         else
-            RRfsc1=RRfsc11.middleRows(round(0.05*RRfsc11.size())-1,round(0.95*RRfsc11.size())-round(0.05*RRfsc11.size())+1);
+            RRfsc1=RRfsc11.middleRows(round(0.05*RRfsc11.size()),round(0.95*RRfsc11.size())-round(0.05*RRfsc11.size()));
         RRfsc11.resize(0,0);
 
-        //histº¯ÊýmatlabÖÐÈç¹ûÖ÷¶¯Î´ÉèÖÃvpÔò´óÐ¡Îª10
+        //histï¿½ï¿½ï¿½ï¿½matlabï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î´ï¿½ï¿½ï¿½ï¿½vpï¿½ï¿½ï¿½Ð¡Îª10
         MatrixXi nb=MatrixXi::Zero(10,1);
         MatrixXf vp=MatrixXf::Zero(10,1);
         nb=hist(RRfsc1,vp,0);
         int ibm=0;
         int minkkkkk=0;
-//        ÕÒµ½RR¼ä¸ôµÄÖÚÊý¼´ÎªRRst
+//        ï¿½Òµï¿½RRï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎªRRst
         nb.maxCoeff(&ibm,&minkkkkk);
         float RRst=vp(ibm,0);
 #ifdef FecgQRSfDet_LoG_ON
@@ -738,7 +734,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
         MatrixXf mvadRR_tmp=filter1(b2,a2,adRRx,z);
 //        cout<<"mvadRR_filt::"<<endl;
 //        cout<<mvadRR_tmp<<endl;
-        MatrixXf mvadRR=mvadRR_tmp.bottomRows(adRR.rows());
+        MatrixXf mvadRR = mvadRR_tmp.middleRows(4, adRR.rows());
         mvadRR_tmp.resize(0,0);
 
         float thad=0.4;
@@ -751,8 +747,8 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
         cout<<"error 577"<<endl;
 #endif
         while(RRoklen==0){
-            //·ÀÖ¹ÏÝÈëËÀÑ­»·
-            if(flag++>100){
+            //ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
+            if(++flag>100){
                 break;
             }
             for(int j=1;j<=4;j++){
@@ -761,7 +757,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
                 isRRok.resize(0);
                 ieRRok.resize(0);
                 for(int i=1;i<=mvadRR.rows();i++){
-//                    Èç¹ûÒÔÏÂÌõ¼þ²»³ÉÁ¢£¬Ö±½ÓÌø¹ý£¬Ö±µ½³ÉÁ¢Ê±ieRRokÔö¼Ó
+//                    ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ieRRokï¿½ï¿½ï¿½ï¿½
                     if(RRst-0.1<RRfs1(i-1,0)&& RRfs1(i-1,0)<RRst+0.1 && mvadRR(i-1,0)<thad) {
                         if (RRokFlag == 0) {
                             RRokFlag = 1;
@@ -784,7 +780,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 
                 if(RRokFlag==1){
                     ieRRok.conservativeResize(jint);
-                    ieRRok(jint-1)=mvadRR.rows();
+                    ieRRok(jint-1)=mvadRR.rows()+1;
                     RRokFlag=0;
                 }
 
@@ -821,9 +817,9 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 ////        %   --- Fetal QRS detection in backward direction starting from the end
 ////       %       of the identified "good" RR interval
         pth=0.2;
-        MatrixXf tmp1=adecgBpic(seq(iqie,0,fix<-1>),0);
-        MatrixXf tmp2=decgic(seq(iqie,0,fix<-1>),0);
-        ////µ¹ÐòÇÐÆ¬²»ÊÇblock£¬Ö±½Ó×÷Îªº¯Êý²ÎÊý±¨´í£¬¿ÉÉèÖÃÁÙÊ±±äÁ¿
+        MatrixXf tmp1=adecgBpic(seq(iqie-1,0,fix<-1>),0);
+        MatrixXf tmp2=decgic(seq(iqie-1,0,fix<-1>),0);
+        ////ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¬ï¿½ï¿½ï¿½ï¿½blockï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½
 #ifdef FecgQRSfDet_LoG_ON
 //        DEBUG("QRSdetectorF2 begin:-------------   ");
 #endif
@@ -833,11 +829,11 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 #endif
         tmp1.resize(0,0);
         tmp2.resize(0,0);
-        if(qrsFb.size()==0){
+        /*if(qrsFb.size()==0){
             qrsFs[ic].data.resize(0,0);
             RRfs[ic].data.resize(0,0);
             continue;
-        }
+        }*/
         qrsFb=iqie-qrsFb(seq(qrsFb.rows()-1,0,fix<-1>),0).array();
 
 ////        %   --- Fetal QRS detection in forward direction starting from the beginning
@@ -852,11 +848,11 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 #ifdef FecgQRSfDet_LoG_ON
 //        DEBUG("QRSdetectorF2 end:-----------    ");
 #endif
-        if(qrsFf.size()==0){
+        /*if(qrsFf.size()==0){
             qrsFs[ic].data.resize(0,0);
             RRfs[ic].data.resize(0,0);
             continue;
-        }
+        }*/
 #ifdef FecgQRSfDet_LoG_ON
         cout<<"error 652"<<endl;
 #endif
@@ -941,7 +937,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
     cout<<"error 703"<<endl;
 #endif
     for(int ic=0;ic<ns;ic++){
-        //Ä³Í¨µÀÐÅºÅÖÊÁ¿ºÜ²î£¬5s´°³¤ÕÒµ½Ì¥ÐÄÊýÁ¿Ð¡ÓÚ3£¬¶ªÆú´ËÍ¨µÀ£¬
+        //Ä³Í¨ï¿½ï¿½ï¿½Åºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü²î£¬5sï¿½ï¿½ï¿½ï¿½ï¿½Òµï¿½Ì¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½3ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½ï¿½ï¿½
         if(RRfs[ic].data.rows()<3){
             chanIqf(ic,0)=100;
             continue;
@@ -961,7 +957,7 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
             cmpRes cmpres;
             cmpres = QRSdet_ann_cmp(qrsFs[ic].data, qrsMs, 0.1);
             cFMsim(ic, 0) = 0.05 * cmpres.nTP / (0.05 * cmpres.nTP + cmpres.nFP + cmpres.nFN);
-//chanIqf Ô½Ð¡£¬ÐÅºÅÖÊÁ¿Ô½ºÃ
+//chanIqf Ô½Ð¡ï¿½ï¿½ï¿½Åºï¿½ï¿½ï¿½ï¿½ï¿½Ô½ï¿½ï¿½
             chanIqf(ic, 0) = madRR(ic, 0) + maddRR(ic, 0) + cfact(ic, 0) + cFMsim(ic, 0);
         }
     }
@@ -971,7 +967,9 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
     }
     quicksort(chanIqf,index,0,int(chanIqf.rows())-1,1);
     int ics=index(0);
-    indexm=chanIqf(ics,0);
+    //indexm=chanIqf(ics,0);
+    int best_channel = index(0);      // æœ€ä¼˜é€šé“ç´¢å¼•
+    indexm = best_channel;           // æ˜Žç¡®å­˜å‚¨ç´¢å¼•
     MatrixXf qrsFes=qrsFs[ics].data;
     return qrsFes;
 }

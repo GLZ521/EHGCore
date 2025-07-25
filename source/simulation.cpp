@@ -49,7 +49,8 @@ bool process_window(EmgData &emg_data,
     double ontime = 0;
     ///母亲和胎儿的RR曲线
     MatrixXi RRm,RRf;
-    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f,RRm,RRf);
+    MatrixXf ar_m,ar_f;
+    online(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f,RRm,RRf,ar_m,ar_f);
     return offline_on != 1 ;
 }
 

@@ -145,7 +145,7 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
             Xf.col(i)=x.col(i);
         }
     }
-    if(larger){
+    /*if(larger){
         Xf = Xf * larger;
     }
     else{
@@ -161,6 +161,6 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
             }
         }
         larger = larger_new;
-    }
+    }*/
     return Xf;
 }

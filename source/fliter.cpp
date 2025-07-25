@@ -114,7 +114,9 @@ MatrixXf filtfilt(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x){
         z_t4=b1(seq(1,nfilt-1,fix<1>),0)-b1(0,0)*a1(seq(1,nfilt-1,fix<1>),0);
         zi=z_t3.inverse()*z_t4;
     }else{
-        zi(0,1);////////?
+        //zi(0,1);
+        zi.conservativeResize(0,1);
+        zi.setZero();////////?
     }
 
     for(int i=0;i<l;i++){

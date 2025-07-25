@@ -79,7 +79,7 @@ MatrixXi RR_count(const MatrixXi &qrs,MatrixXi &Heart_gap,int fs,int size,int &H
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
             MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,
-            float larger,double &ontime,int num_m,int num_f,MatrixXi &RRm,MatrixXi &RRf){
+            float larger,double &ontime,int num_m,int num_f,MatrixXi &RRm,MatrixXi &RRf,MatrixXf &ar_m,MatrixXf &ar_f){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
     int offline_on_before = offline_on;
@@ -113,7 +113,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         offline_on += 1;
         return ;
     }
-    if(num_m<0 || num_m>=16 || num_f<0 || num_f>=16){
+    if(num_m<0 || num_m>=CHANNELS || num_f<0 || num_f>=CHANNELS){
         cout<<"online num_m,num_f error"<<endl;
         offline_on += 1;
         return ;
@@ -134,6 +134,8 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     offline_on_before = offline_on;
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
+    MatrixXf filtered_data = FecgDetrFilt(X, fs);
+    X = FecgNotchFilt(filtered_data,fs,larger);
 #ifdef ONLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
@@ -149,7 +151,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     printf("online FecgImpArtCanc time is %f ms\n", duration0);
 #endif
     ///低通滤波
-    if(larger){
+    /*if(larger){
         X = X* larger;
     }else{
         float larger_new = 1;
@@ -165,7 +167,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         }
         larger = larger_new;
         X = X* larger;
-    }
+    }*/
     cout<<"larger right"<<endl;
     ///若yanchibaihua出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
@@ -217,7 +219,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         offline_on += 1;
         return;
     }
-    else if(qrsM.size()>MOTHER_THRE*5){
+    else if(qrsM.size()>MOTHER_THRE*4){
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"qrsM.size():"<<qrsM.size()<<endl;
         cout<<"mother heart rate >"<<mECGmax<<"times/min"<<endl;
@@ -245,7 +247,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///若FecgQRSmCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///剥离母亲心电信号，同时输出剥离后的和母亲心电
-    MatrixXf Xr   =   FecgQRSmCanc(X,qrsM,fs,Sem_all,offline_on);
+    MatrixXf Xr   =   FecgQRSmCanc(X,qrsM,fs,Sem_all,offline_on,ar_m);
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
@@ -263,6 +265,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///输出质量最好的母亲心电
     // TODO：选通道的效果有问题，这里需要讨论
     Sem = Sem_all.col(num_m);
+    //Sem = Se.col(num_m);
 #ifdef ONLINE_LOG_ON
     DEBUG("num_m is right");
 #endif
@@ -343,7 +346,68 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///若FecgQRSfCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///胎儿所有通道心电
-    FecgQRSfCanc(Xr.col(num_f),qrsf,fs,Sef_all,offline_on);
+    // 1. 检查输入矩阵有效性
+    if (Xr.size() == 0 || Xr.cols() <= num_f) {
+       cerr << "Error: Xr is empty or num_f exceeds columns" << endl;
+       offline_on += 1;
+        return;
+    }
+
+    // 2. 检查胎儿QRS位置有效性
+    if (qrsf.size() == 0 || qrsf.minCoeff() < 0 || qrsf.maxCoeff() >= Xr.rows()) {
+        cerr << "Error: Invalid qrsf indices (min=" << qrsf.minCoeff() 
+             << ", max=" << qrsf.maxCoeff() << ", Xr.rows=" << Xr.rows() << ")" << endl;
+        offline_on += 1;
+        return;
+    }
+
+    // 3. 检查采样率合法性
+    if (fs <= 0 || fs > 10000) { // 假设合理采样率上限为10kHz
+        cerr << "Error: Invalid fs=" << fs << endl;
+        offline_on += 1;
+        return;
+    }
+// 4. 计算RR间期（新增有效性检查）
+MatrixXf rr_intervals = diff(qrsf.cast<float>());
+if (rr_intervals.size() < 2) {  // 至少需要2个QRS点计算间期
+    cerr << "Insufficient QRS points for RR calculation" << endl;
+    offline_on += 1;
+    return;
+}
+
+MatrixXf rr_seconds = rr_intervals / fs;
+float RRmean = rr_seconds.mean();
+
+// 5. RR间期生理限制（新增）
+if (RRmean <= 0.25f || RRmean > 1.5f) {  // 40-240 BPM
+    cerr << "Abnormal RRmean: " << RRmean << " (expected:0.25-1.5s)" << endl;
+    offline_on += 1;
+    return;
+}
+
+// 6. 窗口参数计算（新增最小点数保护）
+int npp = max(10, static_cast<int>(floor(0.15 * fs)));  // 前窗≥10点
+int npd = max(10, static_cast<int>(floor(min(0.35, 0.8*(RRmean-0.1)) * fs))); // 后窗≥10点
+
+// 7. 最终参数验证（保留您的检查）
+if (npp <= 0 || npd <= 0) {  // 理论上不会触发，因有max(10,...)
+    cerr << "Invalid window params after protection" << endl;
+    offline_on += 1;
+    return;
+}
+    // // 4. 
+    // MatrixXf rr_intervals = diff(qrsf.cast<float>());  // 获取相邻qrsf的索引差
+    // MatrixXf rr_seconds = rr_intervals / fs;          // 转换为秒单位
+    // float RRmean = rr_seconds.mean();
+    // int npp = static_cast<int>(floor(0.15 * fs));
+    // int npd = static_cast<int>(floor(min(0.35, 0.8*(RRmean-0.1)) * fs));
+    // if (npp <= 0 || npd <= 0) {
+    //     cerr << "Error: Invalid npp=" << npp << " or npd=" << npd 
+    //          << " (RRmean=" << RRmean << ")" << endl;
+    //     offline_on += 1;
+    //     return;
+    // }
+    FecgQRSfCanc(Xr.col(num_f),qrsf,fs,Sef_all,offline_on,ar_f);
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;

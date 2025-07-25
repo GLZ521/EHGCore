@@ -2,6 +2,19 @@
 // Created by JasonChen on 2023/11/9.
 //
 #include <file_utils.h>
+#include <iostream>
+#include <string>
+#include <cstring>
+#include <cassert>
+#include <cstdarg>
+#include <vector>
+#include <list>
+#include <fstream>
+#include <cstdlib>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <dirent.h>
+#include <errno.h>
 
 string get_current_process_path(){
     char *current_process_path = nullptr ;

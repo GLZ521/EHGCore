@@ -6,55 +6,111 @@
 
 using namespace Eigen;
 using namespace std;
-MatrixXf weightFun2(int npp,int npd,int fs){
-    int nppc1=floor(float(0.06)*float (fs));
-    int npdc1=floor(float(0.06)*float (fs));
-    int nppc2=floor(float(0.08)*float (fs));
-    int npdc2=int (min(floor(float(0.2)*float (fs)),npd-npdc1));
-    int ii1=1;
-    int ie1=npp-nppc1-nppc2;
-    int ii2=ie1+1;
-    int ie2=ie1+nppc2;
-    int ii3=ie2+1;
-    int ie3=ie2+nppc1+npdc1+1;
-    int ii4=ie3+1;
+// MatrixXf weightFun2(int npp,int npd,int fs){
+//     int nppc1=floor(float(0.06)*float (fs));
+//     int npdc1=floor(float(0.06)*float (fs));
+//     int nppc2=floor(float(0.08)*float (fs));
+//     int npdc2=int (min(floor(float(0.2)*float (fs)),npd-npdc1));
+//     int ii1=1;
+//     int ie1=npp-nppc1-nppc2;
+//     int ii2=ie1+1;
+//     int ie2=ie1+nppc2;
+//     int ii3=ie2+1;
+//     int ie3=ie2+nppc1+npdc1+1;
+//     int ii4=ie3+1;
 
-    int ie4=ie3+npdc2;
-    int ii5=ie4+1;
-    int ie5=npp+npd+1;
-#ifdef FecgQRSmCanc_LOG_ON
-    cout<<"ie1:"<<ie1<<endl;
-    cout<<"ie2:"<<ie2<<endl;
-    cout<<"ie3:"<<ie3<<endl;
-    cout<<"ie4:"<<ie4<<endl;
-    cout<<"ie5:"<<ie5<<endl;
-    cout<<"ie1-ii1+1:"<<ie1-ii1+1<<endl;
-    cout<<"ie2-ii2+1:"<<ie2-ii2+1<<endl;
-    cout<<"ie3-ii3+1:"<<ie3-ii3+1<<endl;
-    cout<<"ie4-ii4+1:"<<ie4-ii4+1<<endl;
-    cout<<"ie5-ii5+1:"<<ie5-ii5+1<<endl;
-#endif
-    MatrixXf wwg(npp+npd+1,1);
-    wwg.middleRows(ii1-1,ie1-ii1+1).array()=0.2;
-    MatrixXf tmp1(nppc2,1);
-    for(int m=0;m<nppc2;m++){
-        tmp1(m,0)=m+1;
+//     int ie4=ie3+npdc2;
+//     int ii5=ie4+1;
+//     int ie5=npp+npd+1;
+// #ifdef FecgQRSmCanc_LOG_ON
+//     cout<<"ie1:"<<ie1<<endl;
+//     cout<<"ie2:"<<ie2<<endl;
+//     cout<<"ie3:"<<ie3<<endl;
+//     cout<<"ie4:"<<ie4<<endl;
+//     cout<<"ie5:"<<ie5<<endl;
+//     cout<<"ie1-ii1+1:"<<ie1-ii1+1<<endl;
+//     cout<<"ie2-ii2+1:"<<ie2-ii2+1<<endl;
+//     cout<<"ie3-ii3+1:"<<ie3-ii3+1<<endl;
+//     cout<<"ie4-ii4+1:"<<ie4-ii4+1<<endl;
+//     cout<<"ie5-ii5+1:"<<ie5-ii5+1<<endl;
+// #endif
+//     MatrixXf wwg(npp+npd+1,1);
+//     wwg.middleRows(ii1-1,ie1-ii1+1).array()=0.2;
+//     MatrixXf tmp1(nppc2,1);
+//     for(int m=0;m<nppc2;m++){
+//         tmp1(m,0)=m+1;
+//     }
+//     wwg.middleRows(ii2-1,ie2-ii2+1).array()=0.2+0.8*tmp1.array()/nppc2;
+//     wwg.middleRows(ii3-1,ie3-ii3+1).array()=1;
+//     MatrixXf tmp2(npdc2,1);
+//     for(int m=0;m<npdc2;m++){
+//         tmp2(m,0)=m+1;
+//     }
+//     wwg.middleRows(ii4-1,ie4-ii4+1).array()=1-0.8*tmp2.array()/npdc2;
+//     wwg.middleRows(ii5-1,ie5-ii5+1).array()=0.2;
+//     return wwg;
+// }
+
+MatrixXf weightFun2(int npp, int npd, int fs) {
+    // 1. å‚æ•°æœ‰æ•ˆæ€§æ£€æŸ¥
+    if (npp <= 0 || npd <= 0 || fs <= 0) {
+        cerr << "Error: Invalid parameters - npp:" << npp << " npd:" << npd << " fs:" << fs << endl;
+        return MatrixXf::Zero(1, 1);
     }
-    wwg.middleRows(ii2-1,ie2-ii2+1).array()=0.2+0.8*tmp1.array()/nppc2;
-    wwg.middleRows(ii3-1,ie3-ii3+1).array()=1;
-    MatrixXf tmp2(npdc2,1);
-    for(int m=0;m<npdc2;m++){
-        tmp2(m,0)=m+1;
-    }
-    wwg.middleRows(ii4-1,ie4-ii4+1).array()=1-0.8*tmp2.array()/npdc2;
-    wwg.middleRows(ii5-1,ie5-ii5+1).array()=0.2;
+
+    // 2. è®¡ç®—åˆ†æ®µå‚æ•°ï¼ˆå¼ºåˆ¶æœ€å°å€¼ä¸º1ï¼‰
+    int nppc1 = max(1, static_cast<int>(floor(0.06 * fs)));
+    int npdc1 = max(1, static_cast<int>(floor(0.06 * fs)));
+    int nppc2 = max(1, static_cast<int>(floor(0.08 * fs)));
+    int npdc2 = max(1, static_cast<int>(min(floor(0.2 * fs), npd - npdc1)));
+    
+    // 3. åˆå§‹åŒ–æƒé‡çŸ©é˜µ
+    const int total_points = npp + npd + 1;
+    MatrixXf wwg(total_points, 1);
+
+    // 4. å®‰å…¨åˆ†æ®µèµ‹å€¼å‡½æ•°
+    auto safe_assign = [&wwg](int start, int end, auto value) {
+        start = max(0, start);                     // ç¡®ä¿ä¸å°äº0
+        end = min(wwg.rows() - 1, end);            // ç¡®ä¿ä¸è¶…è¿‡çŸ©é˜µèŒƒå›´
+        if (start <= end && end < wwg.rows()) {    // åŒé‡æ£€æŸ¥
+            wwg.middleRows(start, end - start + 1).array() = value;
+        } else {
+            cerr << "Warning: Invalid segment [" << start << "," << end 
+                 << "] for matrix size " << wwg.rows() << endl;
+        }
+    };
+
+    // 5. åˆ†æ®µèµ‹å€¼ï¼ˆä¿®å¤å›¾ç‰‡2çš„é”™è¯¯ï¼‰
+    // åˆ†æ®µ1: å‰æ®µå›ºå®šå€¼0.2
+    int ie1 = npp - nppc1 - nppc2;
+    safe_assign(0, ie1 - 1, 0.2f);
+
+    // åˆ†æ®µ2: çº¿æ€§é€’å¢ 0.2 -> 1.0
+    int ie2 = ie1 + nppc2;
+    VectorXf ramp = VectorXf::LinSpaced(nppc2, 0.2f, 1.0f);
+    safe_assign(ie1, ie2 - 1, ramp.array());
+
+    // åˆ†æ®µ3: å¹³å°æ®µå›ºå®šå€¼1.0ï¼ˆä¿®å¤è¶Šç•Œç‚¹ï¼‰
+    int ii3 = ie2;
+    int ie3 = min(total_points - 1, ie2 + nppc1 + npdc1);
+    safe_assign(ii3, ie3, 1.0f);
+
+    // åˆ†æ®µ4: çº¿æ€§é€’å‡ 1.0 -> 0.2
+    int ie4 = min(total_points - 1, ie3 + npdc2);
+    VectorXf down_ramp = VectorXf::LinSpaced(npdc2, 1.0f, 0.2f);
+    safe_assign(ie3 + 1, ie4, down_ramp.array());
+
+    // åˆ†æ®µ5: åæ®µå›ºå®šå€¼0.2
+    safe_assign(ie4 + 1, total_points - 1, 0.2f);
+
     return wwg;
 }
 
 
-/////////iwq ÀàĞÍ
 
-//////diagÎªxµÄÌØÕ÷Öµ£¬¼´SµÄ¶Ô½ÇÏßÉÏµÄÖµ
+/////////iwq ï¿½ï¿½ï¿½ï¿½
+
+//////diagÎªxï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½Sï¿½Ä¶Ô½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Öµ
 //void svd(const MatrixXf x,Ref<MatrixXf> U,Ref<MatrixXf> S,Ref<MatrixXf> V,Ref<MatrixXf> diag){
 //    if(x.rows()>x.cols()){
 //        JacobiSVD<MatrixXf> svd(x, ComputeThinU | ComputeFullV);
@@ -86,16 +142,16 @@ MatrixXf weightFun2(int npp,int npd,int fs){
 
 /*
  *
- * @param x ¾­¹ıº¯ÊıFecgInterpÄÚ²åºóµÄ·Ö½âµÃµ½µÄÔ­Ê¼ĞÅºÅSe
- * @param qrsM ¾­¹ıº¯ÊıFecgQRSmDetµÃµ½µÄÄ¸Ç×QRS²¨Î»ÖÃ
- * @param fs ÄÚ²åºóµÄÆµÂÊ2000£¨ÄÚ²åÇ°Îª1000£©
- * @return ·µ»Ø´ÓÔ­Ê¼ĞÅºÅSeÖĞ°şÀëÄ¸Ç×ĞÄµçµÄĞÅºÅXr
+ * @param x ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½FecgInterpï¿½Ú²ï¿½ï¿½Ä·Ö½ï¿½Ãµï¿½ï¿½ï¿½Ô­Ê¼ï¿½Åºï¿½Se
+ * @param qrsM ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½FecgQRSmDetï¿½Ãµï¿½ï¿½ï¿½Ä¸ï¿½ï¿½QRSï¿½ï¿½Î»ï¿½ï¿½
+ * @param fs ï¿½Ú²ï¿½ï¿½ï¿½Æµï¿½ï¿½2000ï¿½ï¿½ï¿½Ú²ï¿½Ç°Îª1000ï¿½ï¿½
+ * @return ï¿½ï¿½ï¿½Ø´ï¿½Ô­Ê¼ï¿½Åºï¿½Seï¿½Ğ°ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½Äµï¿½ï¿½ï¿½Åºï¿½Xr
  * @author lidongfang
  * @create 2023/11/7
  * */
 
 
-MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
+MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on,MatrixXf &ar){
 //    if (x.cols()!= CHANNELS){
 //        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
 //        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
@@ -125,9 +181,9 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 
     int nqrs=qrsM.rows();
 //    std::cout<<"Number of mother detected QRSs="<<nqrs<<std::endl;
-    MatrixXf rrc=diff(qrsM.cast<float>());/////Ôİ¶¨´óĞ¡
+    MatrixXf rrc=diff(qrsM.cast<float>());/////ï¿½İ¶ï¿½ï¿½ï¿½Ğ¡
 //    cout<<rrc<<endl;
-    MatrixXf rrs=rrc/float(fs);/////Ôİ¶¨´óĞ¡
+    MatrixXf rrs=rrc/float(fs);/////ï¿½İ¶ï¿½ï¿½ï¿½Ğ¡
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
@@ -195,7 +251,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         for(int j=0;j<nqe;j++){
             iwq=iw(j,0);
             fwq=fw(j,0);
-            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwqÊÇ·ñÒª¼õÒ»
+            A.col(j)=Xx1.block(iwq,i,fwq-iwq+1,1).array()*wwg.array();/////iwqï¿½Ç·ï¿½Òªï¿½ï¿½Ò»
         }
         MatrixXf U(1,1);
         MatrixXf S(1,1);
@@ -239,7 +295,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
 
-        MatrixXf ar;
+        //MatrixXf ar;
         ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
 
         for(int j=0;j<nqe;j++){
@@ -281,7 +337,7 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     return Xe;
 }
 
-MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on){
+MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on,MatrixXf &ar){
 //    if (x.cols()!= CHANNELS){
 //        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
 //        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
@@ -311,9 +367,9 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 
     int nqrs=int(qrsM.rows());
 //    std::cout<<"Number of fetal detected QRSs="<<nqrs<<std::endl;
-    MatrixXf rrc=diff(qrsM.cast<float>());/////Ôİ¶¨´óĞ¡
+    MatrixXf rrc=diff(qrsM.cast<float>());/////ï¿½İ¶ï¿½ï¿½ï¿½Ğ¡
 //    cout<<rrc<<endl;
-    MatrixXf rrs=rrc/float(fs);/////Ôİ¶¨´óĞ¡
+    MatrixXf rrs=rrc/float(fs);/////ï¿½İ¶ï¿½ï¿½ï¿½Ğ¡
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
@@ -412,7 +468,7 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
                 offline_on += 1;
                 return x;
             }
-            A.col(j)=Xx1.block(row_begin,i,row_end,1).array()*wwg.array();/////iwqÊÇ·ñÒª¼õÒ»
+            A.col(j)=Xx1.block(row_begin,i,row_end,1).array()*wwg.array();/////iwqï¿½Ç·ï¿½Òªï¿½ï¿½Ò»
         }
         MatrixXf U(1,1);
         MatrixXf S(1,1);
@@ -455,7 +511,7 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
 
-        MatrixXf ar;
+        //MatrixXf ar;
 #ifdef FecgQRSmCanc_LOG_ON
         cout<<"ar is right?"<<endl;
 #endif

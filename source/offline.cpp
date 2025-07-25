@@ -3,8 +3,43 @@
 //
 
 #include "offline.h"
+#include "FecgNotchFilt.h"
 
 ///文件输出函数
+void processHeartRateSlowData(const MatrixXf& X1, 
+                             int fs, 
+                             int peakinterval, 
+                             MatrixXf& validSignals) 
+{
+    // 检查是否有需要处理的数据
+    if(X1.cols() < 2) {
+        std::cerr << "错误：输入矩阵必须至少包含2列数据" << std::endl;
+        return;
+    }
+    MatrixXf x = X1.col(0).transpose();
+        cell F1 = getspike(x, fs, peakinterval);
+        x = X1.col(1).transpose();
+        cell F2 = getspike(x, fs, peakinterval);
+        MatrixXf peakPositions = F1.data;
+        VectorXf intervals(peakPositions.rows() - 1);
+        for (int i = 0; i < intervals.size(); ++i) {
+            intervals[i] = peakPositions(i+1, 0) - peakPositions(i, 0);
+        }
+        float avgIntervalSec = intervals.mean() / fs;
+        float heartRate1 = 60.0f / avgIntervalSec;
+        MatrixXf peakPositions1 = F2.data;
+        VectorXf intervals1(peakPositions1.rows() - 1);
+        for (int i = 0; i < intervals1.size(); ++i) {
+            intervals1[i] = peakPositions1(i+1, 0) - peakPositions1(i, 0);
+        }
+        float avgIntervalSec1 = intervals1.mean() / fs;
+        float heartRate2 = 60.0f / avgIntervalSec1;
+    if(heartRate1 <= heartRate2){
+        validSignals = X1.col(0);
+    }else{
+        validSignals = X1.col(1);
+    }
+}
 void file_output(char* loadpath,const MatrixXf array) {
     char* filepath = (char*)malloc(strlen(loadpath) + 1);
     if (filepath == NULL) {
@@ -101,6 +136,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
              float &larger,double &offtime,int &num_m,int &num_f){
     ///初始化频率为FS，因后续fs会改变，因此这里需要重新初始化
     fs = FS;
+    MatrixXf ar;
     ///初始化数据放大倍数larger
     larger = 0;
 #ifdef OFFLINE_LOG_ON
@@ -141,6 +177,9 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     // 160～180ms
     // 50～60ms 并且分散处理 分散5s。 0.04ms
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_err);
+    MatrixXf filtered_data = FecgDetrFilt(X, fs);
+    X = FecgNotchFilt(filtered_data,fs,larger);
+    
     if(offline_err){
         cout<<"FecgImpArtCanc error !!"<<endl;
         return;
@@ -151,7 +190,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
-    if(larger){
+    /*if(larger){
         X = X* larger;
     }else{
         float larger_new = 1;
@@ -167,7 +206,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         }
         larger = larger_new;
         X = X* larger;
-    }
+    }*/
     /*去掉差分滤波*/
 //    MatrixXf Xd  =   derivative(X,fs);
     MatrixXf Xr = X;
@@ -183,10 +222,71 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             return;
         }
         X1             =   X1.transpose().eval();
+        MatrixXf Re=X1;
 #ifdef OFFLINE_LOG_ON
         cout<<"this is "<<k+1<<" yanchibaihua3 is right"<<endl;
 #endif
         MatrixXf Se    =   FecgICAm(X1,fs,offline_err);
+        MatrixXf result(Se.rows(), Se.cols() + X1.cols());
+        result.leftCols(Se.cols()) = Se;       
+        result.rightCols(X1.cols()) = X1;      
+
+        int peakinterval=int(float(0.3)*float(fs));
+        MatrixXf validSignals; // 存储有效信号的容器
+
+        if(k == 0){
+        vector<cell> validPeaks; // 存储有效峰的容器
+
+        for (int col = 0; col < result.cols(); ++col) {
+            // 提取当前信号列
+            MatrixXf currentSignal = result.col(col);
+            currentSignal = currentSignal.transpose();
+            // 调用getspike检测峰值
+            cell peakInfo = getspike(currentSignal,fs, peakinterval); // 注意转置为行向量
+    
+            // 检查峰值是否有效
+            if (peakInfo.size == 0) {
+                cout << "列 " << col << ": 未检测到有效峰值" << endl;
+                continue; // 跳过无效信号
+            }
+            // 计算平均心率（次/分钟）
+            MatrixXf peakPositions = peakInfo.data;
+            VectorXf intervals(peakPositions.rows() - 1);
+    
+            // 计算峰值间隔（采样点）
+            for (int i = 0; i < intervals.size(); ++i) {
+                intervals[i] = peakPositions(i+1, 0) - peakPositions(i, 0);
+            }
+    
+            // 计算平均心率
+            float avgIntervalSec = intervals.mean() / fs;
+            float heartRate = 60.0f / avgIntervalSec;
+    
+            // 心率验证
+            if (heartRate > MAX_HEART_RATE) {
+                cout << "列 " << col << ": 心率过高(" << heartRate << "bpm)" << endl;
+                continue; // 跳过高频信号
+            }
+            // 保存有效信号
+            if (validSignals.cols() == 0) {
+                validSignals = currentSignal;
+            } else {
+                validSignals=validSignals.transpose();
+                int oldCols = validSignals.cols();
+                validSignals.conservativeResize(validSignals.rows(), oldCols + 1);
+                // 使用指针操作直接填充数据
+                for(int i = 0; i < currentSignal.rows(); i++) {
+                    validSignals(i, oldCols) = currentSignal(i); 
+                }
+            }
+    
+            // 保存峰值信息
+            validPeaks.push_back(peakInfo);
+        }
+    }
+
+
+
         ////防止其他数据出错
         if(!Se.any() || (Se.array().isNaN().any()) || offline_err){
             cout<<"dis_spike error :input data is all 0 or nan! or offline_err = 1"<<endl;
@@ -198,10 +298,24 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #endif
         MatrixXf yc;
         MatrixXf Se_tmp=Se.transpose();
+        if (k==0){
+            if(validSignals.cols() == 0)
+            {
+                processHeartRateSlowData(X1, fs, peakinterval, validSignals);
+                printf("X1\n\n\n");
+            }
+            Se_tmp=validSignals.transpose();
+            std::cout << "validSignals" << "大小: " << validSignals.rows() << " 行 × " << validSignals.cols() << " 列" << std::endl;
+        }
+        //MatrixXf Se_tmp=X1.transpose();
 #ifdef OFFLINE_LOG_ON
         cout<<"dis_spike begin"<<endl;
 #endif
-        dis_spike(Se_tmp,0.6,yc);
+        if(Se_tmp.rows() <= 1){
+            yc = Se_tmp;
+        }else{
+            dis_spike(Se_tmp,0.6,yc);
+        }
         if (!yc.any()){
             offline_err++ ;
             return ;
@@ -209,7 +323,6 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
         cout<<"dis_spike is right"<<endl;
 #endif
-        int peakinterval=int(float(0.3)*float(fs));
         int lenF=0;
         cell *F= new cell[yc.rows()];
         cell F1;
@@ -317,7 +430,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmDet is right");
 #endif
-            Xr   =   FecgQRSmCanc(X0,qrsM,fs,Sem_all,offline_err);
+            Xr   =   FecgQRSmCanc(X0,qrsM,fs,Sem_all,offline_err,ar);
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmCanc is right");
 #endif
@@ -357,7 +470,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             DEBUG("FecgQRSmDet is right");
 #endif
             qrsF      = (qrsFcfica*fs).cast<int>();
-            Xr   =   FecgQRSfCanc(X0,qrsF,fs,Sem_all,offline_err);
+            Xr   =   FecgQRSfCanc(X0,qrsF,fs,Sem_all,offline_err,ar);
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmCanc is right");
 #endif

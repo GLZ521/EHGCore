@@ -1,26 +1,29 @@
 //
 // Created by JasonChen on 2023/11/13.
 //
+#include <thread>
 
 #ifndef ALGORITHM_CONSTANT_H
 #define ALGORITHM_CONSTANT_H
 
 // NOTE 通道数，可调整，解析文件有用到。
-#define CHANNELS (16)
+#define CHANNELS (4)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 在线窗长数据输出位置，取值范围[0-949]
-#define ECG_OUT (499)
+#define ECG_OUT (1099)
 // 在线窗口大小，可调整
-#define WINDOW_SIZE (1000)
+#define WINDOW_SIZE (3000)
 // 在线步长大小，可调整
-#define WINDOW_STEP (50)
+#define WINDOW_STEP (75)
+// 提取扩展大小
+#define WINDOW_EX (50)
 // 离线窗口大小，可调整
 #define OFF_WINDOW_SIZE_K (3000)
 // 离线步长大小，可调整
 #define OFF_WINDOW_STEP_K (120000)
 // 采样率大小，可调整
-#define FS (200)
+#define FS (1000)
 // 筛选后refer的个数，可调整
 #define REFER_NUM (4)
 //延迟白化中的截取长度的剩余比例
@@ -33,6 +36,20 @@
 #define MOTHER_THRE (3)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (4)
+//在线识别中计算qrsf的间隔阈值
+#define FETAL_MIN_INTERVAL (300)
+#define FETAL_REFERENCE_INTERVAL_MIN (350)
+#define FETAL_REFERENCE_INTERVAL_MAX (620)
+#define FETAL_IDEAL_INTERVAL (460)
+//在线识别中计算qrsM的间隔阈值
+#define MOTHER_MIN_INTERVAL (400)
+#define MOTHER_REFERENCE_INTERVAL_MIN (500)
+#define MOTHER_REFERENCE_INTERVAL_MAX (900)
+#define MOTHER_IDEAL_INTERVAL (700)
+//最大向前搜索点数
+#define MAX_LOOKBACK (2)
+//筛选母心通道的阈值
+#define MAX_HEART_RATE (120.0)
 ////如果offline中矩阵算错，数据往后移的步长数
 //#define off_wrong_step (1)
 ////日志开关
@@ -87,7 +104,7 @@
 #define DEBUG(X) std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << std::endl
 #define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< std::endl
 #else
-#define DEBUG(X) std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << std::endl
+#define DEBUG(X) std::cout <<"("<<__FILE__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << std::endl
 #define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< std::endl
 #endif
 #endif //ALGORITHM_CONSTANT_H

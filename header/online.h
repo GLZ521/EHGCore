@@ -21,7 +21,7 @@
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
             MatrixXf &Semf,MatrixXf &Sem,MatrixXf &Sef,MatrixXi &qrsM,MatrixXi &qrsf,int &offline_on,int &mhr,int &fhr,
-            float larger,double &ontime,int num_m,int num_f,MatrixXi &RRm,MatrixXi &RRf);
+            float larger,double &ontime,int num_m,int num_f,MatrixXi &RRm,MatrixXi &RRf,MatrixXf &ar_m,MatrixXf &ar_f);
 MatrixXi RR_count(const MatrixXi &qrs,MatrixXi &Heart_gap,int fs,int size,int &HR);
 
 
