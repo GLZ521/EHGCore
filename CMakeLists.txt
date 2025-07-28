@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.17.5)
-project(algorithm)
-set(CMAKE_CXX_STANDARD 14)
+project(EHGCore)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 MATH(EXPR stack_size "4000*1024*1024")
 if (APPLE)
     set(CMAKE_EXE_LINKER_FLAGS "-Wl,-stack_size,0x20000000")
@@ -11,54 +12,50 @@ elseif(WIN32)
     set (CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 endif ()
 
-message(${CMAKE_SYSTEM_NAME})
+if(NOT CMAKE_TOOLCHAIN_FILE)
+  set(CONAN_DIR ${CMAKE_SOURCE_DIR}/.conan/${CMAKE_BUILD_TYPE})
+  include(${CONAN_DIR}/conan_toolchain.cmake)
+endif()
 
-#third part library dir
-ADD_SUBDIRECTORY(${PROJECT_SOURCE_DIR}/third/fftw-3.3.10/)
-#ADD_SUBDIRECTORY(${PROJECT_SOURCE_DIR}/third/eigen/)
-include_directories(${PROJECT_SOURCE_DIR}/third/eigen/)
+if(APPLE)
+    # CONAN 会修改OSX_ROOT的值，导致有问题，command_line 默认的地址是：/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -stdlib=libc++")
+    set(CMAKE_OSX_SYSROOT $ENV{OSX_SDK_ROOT})
+endif()
 
 #header
-include_directories(${PROJECT_SOURCE_DIR}/test)
-file(GLOB TEST_SOURCE ${PROJECT_SOURCE_DIR}/test/*.cpp)
-
 include_directories(${PROJECT_SOURCE_DIR}/header)
-file(GLOB ALGORITHM_SOURCE ${PROJECT_SOURCE_DIR}/source/*.cpp)
-
+include_directories(${PROJECT_SOURCE_DIR}/source)
 include_directories(${PROJECT_SOURCE_DIR}/header/data)
-file(GLOB DATA_SOURCE ${PROJECT_SOURCE_DIR}/source/data/*.cpp)
+file(GLOB_RECURSE EHGCORE_SOURCE ${PROJECT_SOURCE_DIR}/source/*.cpp)
 
-if (CMAKE_SYSTEM_NAME MATCHES "Android")
-    include_directories(${PROJECT_SOURCE_DIR}/export)
-    file(GLOB EXPORT_SOURCE ${PROJECT_SOURCE_DIR}/export/*.cpp)
-    add_library(
-            algorithm
-            SHARED
-            ${TEST_SOURCE}
-            ${ALGORITHM_SOURCE}
-            ${EXPORT_SOURCE}
-            ${DATA_SOURCE}
-    )
-    find_library(
-            log-lib
-            log )
+include_directories(${PROJECT_SOURCE_DIR}/include)
 
-    target_link_libraries(
-            algorithm
-            ${log-lib})
-else()
-    add_executable(
-            algorithm
-            main.cpp
-            ${TEST_SOURCE}
-            ${ALGORITHM_SOURCE}
-            ${DATA_SOURCE})
-endif ()
+include_directories(${PROJECT_SOURCE_DIR}/test)
+file(GLOB_RECURSE TEST_SOURCE ${PROJECT_SOURCE_DIR}/test/*.cpp)
+
+# spdlog
+find_package(spdlog REQUIRED)
+list(APPEND PUBLIC_LIBRARIES spdlog::spdlog)
+
+# eigen
+find_package(Eigen3 REQUIRED)
+list(APPEND PUBLIC_LIBRARIES Eigen3::Eigen)
+
+# fftw3
+find_package(FFTW3 REQUIRED)
+list(APPEND PUBLIC_LIBRARIES FFTW3::fftw3)
+
+add_library(
+        ${PROJECT_NAME}
+        SHARED
+        ${EHGCORE_SOURCE}
+        )
+add_executable(${PROJECT_NAME}Test ${TEST_SOURCE})
+target_link_libraries(${PROJECT_NAME}Test PRIVATE ${PROJECT_NAME})
 
 
 #third part library
-target_link_libraries(algorithm  fftw3)
-target_include_directories(algorithm PRIVATE ${PROJECT_SOURCE_DIR}/third/fftw-3.3.10/api)
-#target_link_libraries(algorithm PUBLIC eigen)
+target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
 
 

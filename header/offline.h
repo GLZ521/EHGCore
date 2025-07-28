@@ -14,9 +14,9 @@
 #include <FecgQRSmCanc.h>
 #include <derivative.h>
 #include <yanchibaihua3.h>
-#include <file_utils.h>
+
 #include "constant.h"
-#include "emg_data.h"
+
 #include "FecgQRSfDet.h"
 #include "getspike.h"
 #include "dis_spike.h"

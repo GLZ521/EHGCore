@@ -14,9 +14,7 @@
 #include <FecgQRSmCanc.h>
 #include <derivative.h>
 #include <yanchibaihua3.h>
-#include <file_utils.h>
 #include "constant.h"
-#include "emg_data.h"
 #include "FecgQRSfDet.h"
 
 void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf &wm,const MatrixXf &Qf,const MatrixXf &wf,
