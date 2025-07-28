@@ -71,4 +71,9 @@ void EHGCore::Init(int fs, int channelNumber)
     // EHGCoreHelper::GetInstantce().Init(signalFeatureQueue) ;
 }
 
+void EHGCore::ResetFifo()
+{
+    Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;  
+}
+
 }

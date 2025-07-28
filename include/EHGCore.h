@@ -33,6 +33,7 @@ public:
 
     bool IsCanTraining() ;
     bool IsCanInference() ;
+    void ResetFifo() ;
 
     // ProcessState GetProcessState() ;
 

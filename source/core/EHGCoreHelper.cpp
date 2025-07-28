@@ -52,7 +52,7 @@ int EHGCoreHelper::Training(const Eigen::MatrixXf &signals)
     trainedParameters_.SetWf(wf) ;
     trainedParameters_.SetNumF(num_f) ;
     trainedParameters_.SetNumM(num_m) ;
-    return 0 ;
+    return offline_err ;
 }
 
 int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
@@ -80,7 +80,7 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
 
     feature.SetMotherHeartRate(mhr) ;
     feature.SetFetalHeartRate(fhr) ;
-    return 0 ;
+    return offline_on ;
 }
 
 }
