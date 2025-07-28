@@ -35,7 +35,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     static int numVars = X.rows();
     static int numSamples  = X.cols();
-    //std::cout << "X:\n" << X << std::endl;
+    //std::cout << "X:\n" << X << std::endl; 
     int maxNumIter = 200;
     int iter = 0;
     float absCos;
@@ -60,6 +60,7 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
         }
         w1(i,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;// 1*n
     }
+    //cout << "w1:\n" << w1 << std::endl; 
     float n;
 //    cout<<"ICA1"<<endl;
     float *tanh_dynamic_array = new float [X.cols()] ; // jason
@@ -193,6 +194,7 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     for (int j = 0; j < numVars; j++) {
         w1(j,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;
     }
+    cout << "w1:\n" << w1 << std::endl;
     MatrixXf ZW3;
     MatrixXf wOld(numVars,1);
     MatrixXf absCos_Matrix;

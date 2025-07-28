@@ -134,8 +134,8 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     offline_on_before = offline_on;
     ///去尖峰噪声
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_on);
-    MatrixXf filtered_data = FecgDetrFilt(X, fs);
-    X = FecgNotchFilt(filtered_data,fs,larger);
+    // MatrixXf filtered_data = FecgDetrFilt(X, fs);
+    X = FecgNotchFilt(X,fs,larger);
 #ifdef ONLINE_LOG_ON
     cout<<"FecgImpArtCanc is right"<<endl;
 #endif
@@ -211,7 +211,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///母亲心率低于36和高于36*5=180报错
     int mECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE));
     int mECGmax = mECGmin*5;
-    if(qrsM.size()<=MOTHER_THRE){
+    /*if(qrsM.size()<=MOTHER_THRE){
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"qrsM.size():"<<qrsM.size()<<endl;
         cout<<"mother heart rate <="<<mECGmin<<"times/min"<<endl;
@@ -229,16 +229,16 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     }
     else{
         mhr = 1;
-        RRm = RR_count(qrsM,Heart_gap_m,FS,ECG.rows(),mhr);
-    }
-    if(mhr<=mECGmin||mhr>=mECGmax){
+        //RRm = RR_count(qrsM,Heart_gap_m,FS,ECG.rows(),mhr);
+    }*/
+    /*if(mhr<=mECGmin||mhr>=mECGmax){
         cout<<"mother heart rate is "<<mhr<<" times/min"<<endl;
         cout<<"qrsM:"<<qrsM<<endl;
         cout<<"mother heart rate is not in 36-180 times/min";
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
-    }
+    }*/
 #ifdef ONLINE_LOG_ON
     cout<<"FecgQRSmDet is right"<<endl;
 #endif
@@ -315,7 +315,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     int fECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE));
     int fECGmax = fECGmin*5;
     qrsf=(qrsFcfica*float(fs)).cast<int>();
-    if(qrsf.size()<FETAL_THRE){
+    /*if(qrsf.size()<FETAL_THRE){
         cout<<"qrsf:"<<qrsf<<endl;
         cout<<"qrsf.size():"<<qrsf.size()<<endl;
         cout<<"fetal heart rate <"<<fECGmin<<"times/min"<<endl;
@@ -333,16 +333,16 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     }
     else{
         fhr = 2;
-        RRf = RR_count(qrsf,Heart_gap_f,FS,ECG.rows(),fhr);
-    }
-    if(fhr<=fECGmin||fhr>=fECGmax){
+        //RRf = RR_count(qrsf,Heart_gap_f,FS,ECG.rows(),fhr);
+    }*/
+    /*if(fhr<=fECGmin||fhr>=fECGmax){
         cout<<"fetal heart rate is "<<fhr<<" times/min"<<endl;
         cout<<"qrsf:"<<qrsf<<endl;
         cout<<"fetal heart rate is not in 48-240 times/min"<<endl;
         cout<<"use next-step data to try online!"<<endl;
         offline_on += 1;
         return;
-    }
+    }*/
     ///若FecgQRSfCanc出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     ///胎儿所有通道心电

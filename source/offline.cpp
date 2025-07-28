@@ -177,8 +177,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     // 160～180ms
     // 50～60ms 并且分散处理 分散5s。 0.04ms
     MatrixXf X    =   FecgImpArtCanc(ECG,fs,offline_err);
-    MatrixXf filtered_data = FecgDetrFilt(X, fs);
-    X = FecgNotchFilt(filtered_data,fs,larger);
+    // MatrixXf filtered_data = FecgDetrFilt(X, fs);
+    X = FecgNotchFilt(X,fs,larger);
     
     if(offline_err){
         cout<<"FecgImpArtCanc error !!"<<endl;

@@ -13,6 +13,7 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
     int count = 0;
     int S_size = 0;
     int index;
+    printf("y_cols : %d\n",y_cols);
     MatrixXf  s1    =   MatrixXf ::Zero(2*(y_cols-4*win)-1,1);
     MatrixXf  s2    =   MatrixXf ::Zero(2*(y_cols-4*win)-1,1);
     MatrixXf  a1    =   MatrixXf ::Zero(y_cols-4*win,1);

@@ -8,6 +8,21 @@
 #include "constant.h"
 #include <fstream>
 
+/*void get_need_file(string path, vector<string>& file, string ext)
+{
+    intptr_t file_handle = 0;
+    struct _finddata_t file_info;
+    string temp;
+    if ((file_handle = _findfirst(temp.assign(path).append("/*" + ext).c_str(), &file_info)) != -1)
+    {
+        do
+        {
+            file.push_back(temp.assign(path).append("/").append(file_info.name));
+        } while (_findnext(file_handle, &file_info) == 0);
+        _findclose(file_handle);
+    }
+}*/
+
 /**
  * 主要参数
  * @param Semf_step 步长内的滤波后的原始通道信号，含母心和胎心
@@ -406,7 +421,7 @@ MatrixXf buildStandardTemplate(const MatrixXf& ar, int fs, float window_ms = 600
 
     const int npt = ar.rows();      // 原始每段点数
     const int nqe = ar.cols();      // QRS事件数
-    const int target_len = static_cast<int>(window_ms * fs / 1000.0f); // 目标点数
+    const int target_len = static_cast<int>(window_ms * fs / 250.0f); // 目标点数
     
     // Step 1: 中值滤波获取初始模板
     VectorXf template_raw = VectorXf::Zero(npt);
@@ -524,58 +539,6 @@ Eigen::MatrixXf filter_and_subtract(const Eigen::MatrixXf& mat, float a, float b
 }
 
 int main() {
-    /*const string BASE_PATH="/home/jyy/workspace/EHGCore/data/fDet_test/sub";
-    const string Input_SER1="_Ser1.txt";
-    const string Input_QRSM="_qrsM.txt";
-    const string Input_INDEXF="_indexf.txt";
-    const string Input_QRSFCFICA="_qrsFcfica.txt";
-    const string BASE_PATH_TRUE="/home/jyy/workspace/EHGCore/data/fDet_test/fDet";
-    MatrixXf ECG1(10000,12);
-    MatrixXf qrsM_true,qrsF_true,index_true;
-    for (int i = 1; i <= 75; ++i) {
-    int sub = i; 
-    if(i == 54)
-    {
-        continue;
-    }
-    string input_ser1_path = BASE_PATH + to_string(sub) + Input_SER1;
-    string input_qrsm_path = BASE_PATH + to_string(sub) + Input_QRSM;
-    string input_qrsf_ture_path = BASE_PATH_TRUE + to_string(sub) + Input_QRSFCFICA;
-    string input_indexf_path = BASE_PATH_TRUE + to_string(sub) + Input_INDEXF;
-    file_input1(input_ser1_path, ECG1, 10000);
-    file_input_qrsM(input_qrsm_path, qrsM_true);
-    file_input_qrsM(input_qrsf_ture_path, qrsF_true);
-    file_input_qrsM(input_indexf_path, index_true);
-    int value = index_true.cast<int>()(0, 0);
-    int value1 = value;
-    //MatrixXf qrsM_true1 = filter_and_subtract(qrsM_true,25000.0f,35001.0f);
-    MatrixXf qrsM_true1 = qrsM_true;
-    MatrixXf qrsFcfica_test= FecgQRSfDet(ECG1,FS, qrsM_true1,value);
-    //printf("user%d:\n",sub);
-    //std::cout << "qrsFcfica_test:\n" << qrsFcfica_test << std::endl;
-    //std::cout << "qrsF_true:\n" << qrsF_true << std::endl;
-     std::ofstream outfile("/home/jyy/workspace/EHGCore/data/result.txt", std::ios::app);  // ios::app 表示追加写入
-    
-    // 输出到终端
-    printf("user%d:\n", sub);
-    bool result1 = qrs_error(qrsFcfica_test,qrsF_true,5e-2f);
-    printf("value1=%d\n",value1);
-    if (result1){
-        printf("验证通过\n");
-    }else{
-        printf("验证不通过\n");
-    }
-    printf("value2=%d\n",value);
-    //std::cout << "qrsFcfica_test:\n" << qrsFcfica_test << std::endl;
-    //std::cout << "qrsF_true:\n" << qrsF_true << std::endl;
-
-    // 同时写入文件
-    outfile << "user" << sub << ":\n";
-    outfile << "qrsFcfica_test:\n" << qrsFcfica_test << "\n";
-    outfile << "qrsF_true:\n" << qrsF_true << "\n\n";  // 加空行分隔不同用户
-    
-    outfile.close();
-    }*/
 
     /**
      * 1. 共享内存：加锁，性能降低
@@ -623,7 +586,62 @@ int main() {
 //        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
 //    }
 //#define SIMULATION
+#ifdef SIMULATION
+//    simulation() ;
+    int fs = FS;
+    ///母亲和胎儿心率
+    int mhr, fhr;
+    string file_path = R"(F:\dhg\data\device)";
+    vector<string> my_file;
+    string need_extension = "offline.txt";
+    get_need_file(file_path, my_file, need_extension);
+    for (int i = 0; i < my_file.size(); i++)
+    {
+        cout << "File " << i+1 << " is:" << my_file[i] << endl;
+        MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
+        MatrixXi qrsM,qrsf;
+        int offline_on=0,offline_err=0;
+        float larger=0;
+        double ontime = 0,offtime=0;
+//    double offtime = 0;
+        int num_m=0,num_f=0;
+       const char * loadpath =my_file[i].c_str();
+        file_input1(loadpath,ECG,3000,16);
+//    loadpath = "G:\\data\\Qm11.txt";
+//    file_input(loadpath,Qm,48,48);
+//    loadpath = "G:\\data\\Qf11.txt";
+/**
+ * ->                         32:4G 64+++               <-
+ *
+ */
+//    file_input(loadpath,Qf,48,48);
+//    loadpath = "G:\\data\\wm11.txt";
+//    file_input(loadpath,wm,4,48);
+//    loadpath = "G:\\data\\wf11.txt";
+//    file_input(loadpath,wf,4,48);
+        offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
+    }
 
+//    MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
+//    MatrixXi qrsM,qrsf;
+//    int offline_on=0,offline_err=0;
+//   float larger=0;
+//    double ontime = 0,offtime=0;
+////    double offtime = 0;
+//    int num_m=0,num_f=0;
+//    char * loadpath = "D:\\2024_04_02_18_49_25_offline.txt";
+//    file_input1(loadpath,ECG,3003,16);
+////    loadpath = "G:\\data\\Qm11.txt";
+////    file_input(loadpath,Qm,48,48);
+////    loadpath = "G:\\data\\Qf11.txt";
+////    file_input(loadpath,Qf,48,48);
+////    loadpath = "G:\\data\\wm11.txt";
+////    file_input(loadpath,wm,4,48);
+////    loadpath = "G:\\data\\wf11.txt";
+////    file_input(loadpath,wf,4,48);
+//    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
+//    offline(fs, R_DELAY, ECG, Qm, wm, Qf, wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f);
+#else
     double start   = clock();
     // system("chcp 65001");
 
@@ -643,7 +661,7 @@ int main() {
 //    /// 初始化在线操作开始
 //    int online_on = 0;
     /// 总数据长度
-    int data_length = 60000;
+    int data_length = 15000;
     int last_qrsf=0,last_qrsM=0,new_qrsf=0,new_qrsM=0;
     int M_start=0,f_start=0;
     /// 总数据
@@ -662,7 +680,7 @@ int main() {
     MatrixXf RMS_mf = MatrixXf::Zero(data_length,1);
     ///数据读取路径
     char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
-    loadpath = "/home/jyy/workspace/EHGCore/data/test_validation.txt";
+    loadpath = "/home/gxh/workspace/EHGCore/data/a7_250Hz.txt";
     //loadpath = "/home/jyy/workspace/EHGCore/data/test_validation.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -873,8 +891,8 @@ int main() {
                     new_qrsf = findTargetQRSReverse(qrsf_all,last_qrsf);
                 }
                 if(new_qrsf != last_qrsf){
-                    MatrixXf st_qrsf = buildStandardTemplate(ar_f,FS,200.0f);
-                    Ecg_f.middleRows(last_qrsf ,200) = st_qrsf;
+                    MatrixXf st_qrsf = buildStandardTemplate(ar_f,FS,50.0f);
+                    Ecg_f.middleRows(last_qrsf ,50) = st_qrsf;
                     last_qrsf = new_qrsf;
                 }
             }
@@ -906,22 +924,17 @@ int main() {
         k  +=  1;
         printf("last_len=%d\n",last_len);
     }
-    MatrixXi RRf1 = MatrixXi::Zero(qrsf_all.rows()-1,1);
-    for (int i=0;i<qrsf_all.rows()-1;i++){
-        RRf1(i)=qrsf_all(i+1)-qrsf_all(i);
-    }
     //loadpath = "/home/jyy/workspace/EHGCore/data/qrsf.txt";
     //file_output(loadpath,qrsf_all);
     std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
     std::cout << "qrsM_all,size:\n" << qrsM_all.rows() << std::endl;
     std::cout << "qrsf_all,size:\n" << qrsf_all.rows() << std::endl;
-    std::cout << "RRf1:\n" << RRf1 << std::endl;
-    loadpath = "/home/jyy/workspace/EHGCore/data/RMS.txt";
+    loadpath = "/home/gxh/workspace/EHGCore/data/RMS.txt";
     file_output(loadpath,RMS_mf);
-    loadpath = "/home/jyy/workspace/EHGCore/data/det_m.txt";
+    loadpath = "/home/gxh/workspace/EHGCore/data/det_m.txt";
     file_output(loadpath,Ecg_m);
-    loadpath = "/home/jyy/workspace/EHGCore/data/det_f.txt";
+    loadpath = "/home/gxh/workspace/EHGCore/data/det_f.txt";
     file_output(loadpath,Ecg_f);
     //loadpath = "/home/jyy/workspace/EHGCore/data/det_mf.txt";
     //file_output(loadpath,Ecg_mf);
@@ -930,5 +943,5 @@ int main() {
     printf("offline time is %f seconds\n", offtime);
     printf("online time is %f seconds\n", ontime);
     printf("all time is %f seconds\n", duration);
-
+#endif
 }

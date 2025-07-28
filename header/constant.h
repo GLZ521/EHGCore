@@ -23,7 +23,7 @@
 // 离线步长大小，可调整
 #define OFF_WINDOW_STEP_K (120000)
 // 采样率大小，可调整
-#define FS (1000)
+#define FS (250)
 // 筛选后refer的个数，可调整
 #define REFER_NUM (4)
 //延迟白化中的截取长度的剩余比例
@@ -31,25 +31,25 @@
 //频率在插值函数中的倍率
 #define INTER (1)
 //延迟因子
-#define R_DELAY (1)
+#define R_DELAY (0)
 //在线识别中取母亲的后mother_thre个数据计算心率
-#define MOTHER_THRE (3)
+#define MOTHER_THRE (12)
 //在线识别中取胎儿的后fetal_thre个数据计算心率
-#define FETAL_THRE (4)
+#define FETAL_THRE (16)
 //在线识别中计算qrsf的间隔阈值
-#define FETAL_MIN_INTERVAL (300)
-#define FETAL_REFERENCE_INTERVAL_MIN (350)
-#define FETAL_REFERENCE_INTERVAL_MAX (620)
-#define FETAL_IDEAL_INTERVAL (460)
+#define FETAL_MIN_INTERVAL (62)
+#define FETAL_REFERENCE_INTERVAL_MIN (80)
+#define FETAL_REFERENCE_INTERVAL_MAX (155)
+#define FETAL_IDEAL_INTERVAL (100)
 //在线识别中计算qrsM的间隔阈值
-#define MOTHER_MIN_INTERVAL (400)
-#define MOTHER_REFERENCE_INTERVAL_MIN (500)
-#define MOTHER_REFERENCE_INTERVAL_MAX (900)
-#define MOTHER_IDEAL_INTERVAL (700)
+#define MOTHER_MIN_INTERVAL (100)
+#define MOTHER_REFERENCE_INTERVAL_MIN (125)
+#define MOTHER_REFERENCE_INTERVAL_MAX (225)
+#define MOTHER_IDEAL_INTERVAL (175)
 //最大向前搜索点数
 #define MAX_LOOKBACK (2)
 //筛选母心通道的阈值
-#define MAX_HEART_RATE (120.0)
+#define MAX_HEART_RATE (40.0)
 ////如果offline中矩阵算错，数据往后移的步长数
 //#define off_wrong_step (1)
 ////日志开关

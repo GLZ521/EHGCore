@@ -66,6 +66,8 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
     Eigen::SelfAdjointEigenSolver<Eigen::MatrixXf> eigensolver(x_cov);
     MatrixXf lamda=eigensolver.eigenvalues();
     MatrixXf E=eigensolver.eigenvectors();
+    std::cout << "lamda:\n" << lamda << std::endl;
+    std::cout << "E:\n" << E << std::endl;
     x_cov.resize(0,0);
     int trun=floor(float (lamda.size())*float(1-po1));
     MatrixXf w=lamda;
