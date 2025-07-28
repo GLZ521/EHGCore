@@ -906,12 +906,17 @@ int main() {
         k  +=  1;
         printf("last_len=%d\n",last_len);
     }
+    MatrixXi RRf1 = MatrixXi::Zero(qrsf_all.rows()-1,1);
+    for (int i=0;i<qrsf_all.rows()-1;i++){
+        RRf1(i)=qrsf_all(i+1)-qrsf_all(i);
+    }
     //loadpath = "/home/jyy/workspace/EHGCore/data/qrsf.txt";
     //file_output(loadpath,qrsf_all);
     std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
     std::cout << "qrsM_all,size:\n" << qrsM_all.rows() << std::endl;
     std::cout << "qrsf_all,size:\n" << qrsf_all.rows() << std::endl;
+    std::cout << "RRf1:\n" << RRf1 << std::endl;
     loadpath = "/home/jyy/workspace/EHGCore/data/RMS.txt";
     file_output(loadpath,RMS_mf);
     loadpath = "/home/jyy/workspace/EHGCore/data/det_m.txt";

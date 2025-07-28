@@ -240,7 +240,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         for (int col = 0; col < result.cols(); ++col) {
             // 提取当前信号列
             MatrixXf currentSignal = result.col(col);
-            currentSignal = currentSignal.transpose();
+            currentSignal = currentSignal.transpose().eval();
             // 调用getspike检测峰值
             cell peakInfo = getspike(currentSignal,fs, peakinterval); // 注意转置为行向量
     
@@ -269,9 +269,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             }
             // 保存有效信号
             if (validSignals.cols() == 0) {
-                validSignals = currentSignal;
+                validSignals = currentSignal.transpose().eval();
             } else {
-                validSignals=validSignals.transpose();
                 int oldCols = validSignals.cols();
                 validSignals.conservativeResize(validSignals.rows(), oldCols + 1);
                 // 使用指针操作直接填充数据

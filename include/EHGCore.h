@@ -9,6 +9,7 @@
 #include <vector>
 // #include "./BlockingQueue.h"
 #include "EHGFeature.h"
+#include <cstddef>
 namespace FlexMatrix::Earth::Core{
 
 enum class ProcessState {
