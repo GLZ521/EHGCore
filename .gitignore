@@ -3,4 +3,8 @@ third/
 cmake-build-debug/.cmake/api/v1/query/cache-v2
 cmake-build-debug/.cmake/api/v1/query/cmakeFiles-v1
 cmake-build-debug/.cmake/api/v1/query/codemodel-v2
-
+.cache/
+.conan/
+build/
+data/
+.vscode/
