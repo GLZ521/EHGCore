@@ -1,5 +1,6 @@
 #include "constant.h"
 #include "FecgDetrFilt.h"
+#include "core/common/logger.h"
 
 //void butter_low_pass_01(const float* array_in, float* array_out){
 //    float temp[col];
@@ -52,8 +53,8 @@
 //    quicksort(maxi,arr2,0,maxi_length-1,1);
 //    xmeaMi = mini.col(0)(seq(ii-1,fi-1)).mean();
 //    xmeaMa = maxi.col(0)(seq(ii-1,fi-1)).mean();
-////    cout << "xmeaMi:" << xmeaMi << endl;
-////    cout << "xmeaMa:" << xmeaMa << endl;
+////    SPDLOG_DEBUG( "xmeaMi:" << xmeaMi << endl;
+////    SPDLOG_DEBUG( "xmeaMa:" << xmeaMa << endl;
 //}
 
 //float median(MatrixXf x){
@@ -176,7 +177,7 @@ MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
     }else{
         xmf = xt.middleRows(m2,n).transpose();
     }
-//    printf("xmf.size:%d",xmf.size());
+//    LOGGER_DEBUG("xmf.size:%d",xmf.size());
     return xmf;
 }
 
@@ -187,24 +188,24 @@ MatrixXf medfilt1mit(MatrixXf x,int m,int nit){
 */
 MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
 //    if (X.rows()!=WINDOW_SIZE || X.cols()!= CHANNELS){
-//        cout<<"FecgDetrFilt error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("FecgDetrFilt error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<X.rows()<<","<<X.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        return X;
 //    }
     if(!X.any()){
-        cout<<"FecgDetrFilt error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgDetrFilt error :input data is all 0!");
         return X;
     }
     if(fs!=FS){
-        cout<<"FecgDetrFilt error :input fs is not FS!"<<endl;
-        cout<<"input fs is:"<<fs<<endl;
-        cout<<"FS is:"<<FS<<endl;
+        LOGGER_DEBUG("FecgDetrFilt error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is:{}",fs);
+        LOGGER_DEBUG("FS is:{}",FS);
         return X;
     }
-//    printf("\n --------------------------------------------------------- \n");
+//    LOGGER_DEBUG("\n --------------------------------------------------------- \n");
 //    [progpath, progname] = fileparts(which(mfilename));
-//    fprintf('Program: %s,   record name: %s\n', progname, cName);
+//    fLOGGER_DEBUG('Program: %s,   record name: %s\n', progname, cName);
     int ndt = X.rows();
     int ns  = X.cols();
 
@@ -225,13 +226,13 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
         // X.col(i) 为每一个通道的肌电数据
         Xb.col(i) = filtfilt(b1,a1,X.col(i)); // XXX：低通滤波函数中调用，
     }
-//    cout << "Xb:" << Xb << endl;
-//    cout << "Xb的前10行:" << Xb.topRows(10) << endl;
+//    SPDLOG_DEBUG( "Xb:" << Xb << endl;
+//    SPDLOG_DEBUG( "Xb的前10行:" << Xb.topRows(10) << endl;
 //    return;
     MatrixXf Xd = X - Xb;
     int RRpmean = 1;
     float ww = floor(RRpmean*1.5*fs);
-//    printf("no");
+//    LOGGER_DEBUG("no");
     for (int i = 0; i < ns; i++) {
         MatrixXf x = Xd.col(i);
         float xmeaMi,xmeaMa;
@@ -253,14 +254,14 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
                 iibadDetr_length++;
             }
         }
-//        printf("\nxthmi:%f",xthmi);
-//        printf("\nxthma:%f",xthma);
-//        printf("\niibadDetr_length:%d",iibadDetr_length);
-//        printf("\n1.3*fs:%f\n", 1.3*fs);
+//        LOGGER_DEBUG("\nxthmi:%f",xthmi);
+//        LOGGER_DEBUG("\nxthma:%f",xthma);
+//        LOGGER_DEBUG("\niibadDetr_length:%d",iibadDetr_length);
+//        LOGGER_DEBUG("\n1.3*fs:%f\n", 1.3*fs);
 //需要求出整个iibadDetr，
         if (iibadDetr_length > 1.3*fs){
-//            printf("Switching to median filtering,rec=%s, is=%d, bads=%d\n",cName, i, iibadDetr_length);
-//            printf("第%d个基线未减完！！",i);
+//            LOGGER_DEBUG("Switching to median filtering,rec=%s, is=%d, bads=%d\n",cName, i, iibadDetr_length);
+//            LOGGER_DEBUG("第%d个基线未减完！！",i);
             int wm = int(floor(0.26*fs));
             wm = 2*int(floor(wm/2))+1;
             Xb.col(i) = medfilt1mit(X.col(i),wm,1);
@@ -284,9 +285,9 @@ MatrixXf  FecgDetrFilt(const MatrixXf &X,int fs){
             MatrixXf a2(2,1);
             b2<<0.337540151883547,0.337540151883547;
             a2<<1,-0.324919696232906;
-//            printf("否有错");
+//            LOGGER_DEBUG("否有错");
             x = filtfilt(b2,a2,x); // XXX: 在处理每个通道时又被调用了
-//            printf("是有错");
+//            LOGGER_DEBUG("是有错");
             Xd.col(i)=x;
         }
     }

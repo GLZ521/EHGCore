@@ -1,12 +1,12 @@
 #include "FecgICAf.h"
-
+#include "core/common/logger.h"
 MatrixXf FecgICAf(Ref<MatrixXf> Xe,int fs,Ref<MatrixXf> Qf,Ref<MatrixXf> wf){
 
     MatrixXf Se1(Xe.cols(),Xe.rows());
 
-    printf("\n --------------------------------------------------------- \n");
+    LOGGER_DEBUG("\n --------------------------------------------------------- \n");
 //    [progpath, progname] = fileparts(which(mfilename));
-//    fprintf("Program: %s,  record name: %s\n", progname, cName);
+//    fLOGGER_DEBUG("Program: %s,  record name: %s\n", progname, cName);
 
     int ndt = Xe.rows();
     int ns  = Xe.cols();

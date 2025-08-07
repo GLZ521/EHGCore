@@ -1,4 +1,6 @@
 #include "yanchibaihua3.h"
+#include "core/common/logger.h"
+
 #include "constant.h"
 /////�����������Ⱦ���
 ////��������һά���飬���һ��ά����
@@ -6,7 +8,7 @@
 ///matlab������c��r��һ��Ԫ��ʼ����ȣ������ǲ���������������ȱ���r
 void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) {
     if (r(0,0) != c(0,0)) {
-        printf("error!,r[0]!=c[0]");
+        LOGGER_DEBUG("error!,r[0]!=c[0]");
         exit(-1);
     }
     int i,j;
@@ -24,26 +26,26 @@ void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) 
 
 MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offline_err){
 //    if (x.rows()!=CHANNELS || x.cols()!= OFF_WINDOW_SIZE_K){
-//        cout<<"yanchibaihua3 error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<OFF_WINDOW_SIZE_K<<")"<<endl;
+//        LOGGER_DEBUG("yanchibaihua3 error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+//        LOGGER_DEBUG("(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<OFF_WINDOW_SIZE_K<<")");
 //        offline_err = 1;
 //        return x;
 //    }
     if(!x.any() || x.array().isNaN().any()){
-        cout<<"yanchibaihua3 error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("yanchibaihua3 error :input data is all 0!");
         return x;
     }
     if(R!=R_DELAY){
-        cout<<"yanchibaihua3 error :input R is not R_DELAY!"<<endl;
-        cout<<"input R is"<<R<<endl;
-        cout<<"R_DELAY is"<<R_DELAY<<endl;
+        LOGGER_DEBUG("yanchibaihua3 error :input R is not R_DELAY!");
+        LOGGER_DEBUG("input R is{}",R);
+        LOGGER_DEBUG("R_DELAY is{}",R_DELAY);
         return x;
     }
     if(po1!=PO){
-        cout<<"yanchibaihua3 error :input po is not po!"<<endl;
-        cout<<"input po is:"<<po1<<endl;
-        cout<<"po is:"<<PO<<endl;
+        LOGGER_DEBUG("yanchibaihua3 error :input po is not po!");
+        LOGGER_DEBUG("input po is:{}",po1);
+        LOGGER_DEBUG("po is:{}",PO);
         return x;
     }
     int Nsignal =x.rows();
@@ -66,8 +68,8 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
     Eigen::SelfAdjointEigenSolver<Eigen::MatrixXf> eigensolver(x_cov);
     MatrixXf lamda=eigensolver.eigenvalues();
     MatrixXf E=eigensolver.eigenvectors();
-    std::cout << "lamda:\n" << lamda << std::endl;
-    std::cout << "E:\n" << E << std::endl;
+    LOGGER_DEBUG("lamda:{}", lamda);
+    LOGGER_DEBUG("E:{}", E);
     x_cov.resize(0,0);
     int trun=floor(float (lamda.size())*float(1-po1));
     MatrixXf w=lamda;
@@ -90,33 +92,33 @@ MatrixXf yanchibaihua3(const MatrixXf &x,int R,float po1,MatrixXf& Q,int& offlin
 
 MatrixXf yanchibaihua(const MatrixXf &x,int R,const MatrixXf &Q,int& offline_on){
 //    if (x.rows()!=CHANNELS || x.cols()!= WINDOW_SIZE){
-//        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE<<")"<<endl;
+//        LOGGER_DEBUG("yanchibaihua error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+//        LOGGER_DEBUG("(CHANNELS,WINDOW_SIZE*inter) is:("<<CHANNELS<<","<<WINDOW_SIZE<<")");
 //        offline_on += 1;
 //        return x;
 //    }
     if(!x.any() || x.array().isNaN().any()){
-        cout<<"yanchibaihua error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("yanchibaihua error :input data is all 0!");
         offline_on += 1;
         return x;
     }
     if(R!=R_DELAY){
-        cout<<"yanchibaihua error :input R is not R_DELAY!"<<endl;
-        cout<<"input R is"<<R<<endl;
-        cout<<"R_DELAY is"<<R_DELAY<<endl;
+        LOGGER_DEBUG("yanchibaihua error :input R is not R_DELAY!");
+        LOGGER_DEBUG("input R is{}",R);
+        LOGGER_DEBUG("R_DELAY is{}",R_DELAY);
         offline_on += 1;
         return x;
     }
 //    if (Q.rows()!=CHANNELS*(2*R_DELAY+1) || Q.cols()!= CHANNELS*(2*R_DELAY+1)){
-//        cout<<"yanchibaihua error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<Q.rows()<<","<<Q.cols()<<")"<<endl;
-//        cout<<"(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+//        LOGGER_DEBUG("yanchibaihua error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<Q.rows()<<","<<Q.cols()<<")");
+//        LOGGER_DEBUG("(CHANNELS*(2*R_DELAY+1),CHANNELS*(2*R_DELAY+1)) is:("<<CHANNELS*(2*R_DELAY+1)<<","<<CHANNELS*(2*R_DELAY+1)<<")");
 //        offline_on += 1;
 //        return x;
 //    }
     if(!Q.any()){
-        cout<<"yanchibaihua error :input Qf is all 0!"<<endl;
+        LOGGER_DEBUG("yanchibaihua error :input Qf is all 0!");
         offline_on += 1;
         return x;
     }

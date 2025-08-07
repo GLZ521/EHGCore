@@ -187,7 +187,7 @@ void  meanMiMaSc(const MatrixXf &v,float nel,int percmi,int percma,float &xmeaMi
     quicksort(maxi,arr2,0,maxi_length-1,1);
     xmeaMi = mini.col(0)(seq(ii-1,fi-1)).mean();
     xmeaMa = maxi.col(0)(seq(ii-1,fi-1)).mean();
-//    cout << "xmeaMi:" << xmeaMi << endl;
-//    cout << "xmeaMa:" << xmeaMa << endl;
+//    SPDLOG_DEBUG( "xmeaMi:" << xmeaMi << endl;
+//    SPDLOG_DEBUG( "xmeaMa:" << xmeaMa << endl;
 }
 

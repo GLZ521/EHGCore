@@ -23,7 +23,7 @@ void decimate(const MatrixXf &x,int r,MatrixXf &y){
     MatrixXf c=filter(b,a,x,zi,zf);
     MatrixXf itemp1=2*x(nd-1,0)-x(seq(nd-2,nd-2*nfilt-1,fix<-1>),0).array();
     MatrixXf itemp=filter1(b,a,itemp1,zf);
-//    cout<<itemp<<endl;
+//    LOGGER_DEBUG(itemp);
     int len=int(ceil(float(nd-16)/float(r)));
     MatrixXi list(len,1);
     for(int i=0;i<len;i++){

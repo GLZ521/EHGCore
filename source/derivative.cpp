@@ -1,14 +1,15 @@
 #include "derivative.h"
 #include "constant.h"
+#include "core/common/logger.h"
 MatrixXf derivative(const MatrixXf &ecg,int fs){
 //    if (ecg.rows()!=WINDOW_SIZE|| ecg.cols()!= CHANNELS){
-//        cout<<"derivative error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<ecg.rows()<<","<<ecg.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("derivative error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<ecg.rows()<<","<<ecg.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<CHANNELS<<")");
 //        return ecg;
 //    }
     if(!ecg.any()){
-        cout<<"derivative error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("derivative error :input data is all 0!");
         return ecg;
     }
     int nu=ceil(float(0.005)*float(fs));

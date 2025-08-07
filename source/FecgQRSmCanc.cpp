@@ -1,5 +1,6 @@
 #include "constant.h"
 #include "FecgQRSmCanc.h"
+#include "core/common/logger.h"
 #ifdef FecgQRSmCanc_LOG_ON
 #include "offline.h"
 #endif
@@ -23,16 +24,16 @@ using namespace std;
 //     int ii5=ie4+1;
 //     int ie5=npp+npd+1;
 // #ifdef FecgQRSmCanc_LOG_ON
-//     cout<<"ie1:"<<ie1<<endl;
-//     cout<<"ie2:"<<ie2<<endl;
-//     cout<<"ie3:"<<ie3<<endl;
-//     cout<<"ie4:"<<ie4<<endl;
-//     cout<<"ie5:"<<ie5<<endl;
-//     cout<<"ie1-ii1+1:"<<ie1-ii1+1<<endl;
-//     cout<<"ie2-ii2+1:"<<ie2-ii2+1<<endl;
-//     cout<<"ie3-ii3+1:"<<ie3-ii3+1<<endl;
-//     cout<<"ie4-ii4+1:"<<ie4-ii4+1<<endl;
-//     cout<<"ie5-ii5+1:"<<ie5-ii5+1<<endl;
+//     LOGGER_DEBUG("ie1:"<<ie1);
+//     LOGGER_DEBUG("ie2:"<<ie2);
+//     LOGGER_DEBUG("ie3:"<<ie3);
+//     LOGGER_DEBUG("ie4:"<<ie4);
+//     LOGGER_DEBUG("ie5:"<<ie5);
+//     LOGGER_DEBUG("ie1-ii1+1:"<<ie1-ii1+1);
+//     LOGGER_DEBUG("ie2-ii2+1:"<<ie2-ii2+1);
+//     LOGGER_DEBUG("ie3-ii3+1:"<<ie3-ii3+1);
+//     LOGGER_DEBUG("ie4-ii4+1:"<<ie4-ii4+1);
+//     LOGGER_DEBUG("ie5-ii5+1:"<<ie5-ii5+1);
 // #endif
 //     MatrixXf wwg(npp+npd+1,1);
 //     wwg.middleRows(ii1-1,ie1-ii1+1).array()=0.2;
@@ -153,26 +154,26 @@ MatrixXf weightFun2(int npp, int npd, int fs) {
 
 MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on,MatrixXf &ar){
 //    if (x.cols()!= CHANNELS){
-//        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-////        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+//        LOGGER_DEBUG("FecgQRSmCanc error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+////        LOGGER_DEBUG("(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")");
 //        offline_on += 1;
 //        return x;
 //    }
     if(!x.any()){
-        cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input data is all 0!");
         offline_on += 1;
         return x;
     }
     if(!qrsM.any()){
-        cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input qrsM is all 0!");
         offline_on += 1;
         return x;
     }
     if(fs!=FS*INTER){
-        cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
-        cout<<"input fs*inter is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*INTER<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input fs*inter is not FS!");
+        LOGGER_DEBUG("input fs*inter is:{}",fs);
+        LOGGER_DEBUG("FS*inter is:{}",FS*INTER);
         offline_on += 1;
         return x;
     }
@@ -180,14 +181,14 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int ns=x.cols();
 
     int nqrs=qrsM.rows();
-//    std::cout<<"Number of mother detected QRSs="<<nqrs<<std::endl;
+//    std::LOGGER_DEBUG("Number of mother detected QRSs="<<nqrs<<);
     MatrixXf rrc=diff(qrsM.cast<float>());/////�ݶ���С
-//    cout<<rrc<<endl;
+//    LOGGER_DEBUG(rrc);
     MatrixXf rrs=rrc/float(fs);/////�ݶ���С
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
-//    std::cout<<"RR mean = "<<RRmean<<", stdev = "<<rrstd<<std::endl;
+//    std::LOGGER_DEBUG("RR mean = "<<RRmean<<", stdev = "<<rrstd<<);
 
     int npp=int (floor(float(0.2)*float (fs)));
     int npd=int (floor(float(min(0.5,0.8*(RRmean-0.1)))*float(fs)));
@@ -287,13 +288,13 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 #ifdef FecgQRSmCanc_LOG_ON
 //        char * loadpath = "F:\\1.txt";
 //        file_output(loadpath,U);
-        cout<<"S:"<<S<<endl;
-        cout<<"V:"<<V<<endl;
+        LOGGER_DEBUG("S:"<<S);
+        LOGGER_DEBUG("V:"<<V);
 #endif
 //        int nds=min(2,S.rows());
         int nds = 1;
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
-//        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
+//        LOGGER_DEBUG("is = "<<i<<","<<"pownds = "<<pownds);
 
         //MatrixXf ar;
         ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
@@ -339,26 +340,26 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 
 MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se,int &offline_on,MatrixXf &ar){
 //    if (x.cols()!= CHANNELS){
-//        cout<<"FecgQRSmCanc error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-////        cout<<"(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
+//        LOGGER_DEBUG("FecgQRSmCanc error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+////        LOGGER_DEBUG("(WINDOW_SIZE*INTER,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")");
 //        offline_on += 1;
 //        return x ;
 //    }
     if(!x.any()){
-        cout<<"FecgQRSmCanc error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input data is all 0!");
         offline_on += 1;
         return x;
     }
     if(!qrsM.any()){
-        cout<<"FecgQRSmCanc error :input qrsM is all 0!"<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input qrsM is all 0!");
         offline_on += 1;
         return x;
     }
     if(fs!=FS*INTER){
-        cout<<"FecgQRSmCanc error :input fs*inter is not FS!"<<endl;
-        cout<<"input fs*inter is:"<<fs<<endl;
-        cout<<"FS*inter is:"<<FS*INTER<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc error :input fs*inter is not FS!");
+        LOGGER_DEBUG("input fs*inter is:{}",fs);
+        LOGGER_DEBUG("FS*inter is:{}",FS*INTER);
         offline_on += 1;
         return x;
     }
@@ -366,14 +367,14 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int ns=int(x.cols());
 
     int nqrs=int(qrsM.rows());
-//    std::cout<<"Number of fetal detected QRSs="<<nqrs<<std::endl;
+//    std::LOGGER_DEBUG("Number of fetal detected QRSs="<<nqrs<<);
     MatrixXf rrc=diff(qrsM.cast<float>());/////�ݶ���С
-//    cout<<rrc<<endl;
+//    LOGGER_DEBUG(rrc);
     MatrixXf rrs=rrc/float(fs);/////�ݶ���С
     float RRmean=meansc(rrs,4,4);
 
 //    float rrstd=Std1(rrs.col(0));
-//    std::cout<<"RR mean = "<<RRmean<<", stdev = "<<rrstd<<std::endl;
+//    std::LOGGER_DEBUG("RR mean = "<<RRmean<<", stdev = "<<rrstd<<);
 
     int npp=int (floor(float(0.15)*float (fs)));
     int npd=int (floor(float(min(0.35,0.8*(RRmean-0.1)))*float(fs)));
@@ -425,9 +426,9 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 ////built vectors of indexes (start and end) of QRS window
     MatrixXi iqw=qrsM.middleRows(qi-1,qf-qi+1);
 #ifdef FecgQRSmCanc_LOG_ON
-    cout<<"iqw.size():"<<iqw.rows()<<" * "<<iqw.cols()<<endl;
-    cout<<"npp:"<<npp<<endl;
-    cout<<"npd:"<<npd<<endl;
+    LOGGER_DEBUG("iqw.size():"<<iqw.rows()<<" * "<<iqw.cols());
+    LOGGER_DEBUG("npp:"<<npp);
+    LOGGER_DEBUG("npd:"<<npd);
 #endif
     MatrixXi iw=iqw.array()+npxp-npp;
     MatrixXi fw=iqw.array()+npxp+npd;
@@ -437,11 +438,11 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     MatrixXf A=MatrixXf ::Zero(npt,nqe);
     MatrixXf wwg=weightFun2(npp,npd,fs);
 #ifdef FecgQRSmCanc_LOG_ON
-    cout<<"wwg:"<<wwg<<endl;
+    LOGGER_DEBUG("wwg:"<<wwg);
 #endif
     MatrixXf Xc=MatrixXf ::Zero(ndtx,ns);
 #ifdef FecgQRSmCanc_LOG_ON
-    cout<<"bofore for is right:"<<endl;
+    LOGGER_DEBUG("bofore for is right:");
     DEBUG(" i ns is ::  "<<ns);
     DEBUG(" j nqe is ::  "<<nqe);
     DEBUG(" iw is ::  "<<iw);
@@ -463,8 +464,8 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
             row_begin = max(0,iwq);
             row_end = max(0,fwq-iwq+1);
             if (row_end<0){
-                cout<<"FecgQRSfCanc error : row_end < 0 !::  "<<row_begin<<"  <  0  "<<endl;
-                cout<<"FecgQRSfCanc error : index is wrong!"<<endl;
+                LOGGER_DEBUG("FecgQRSfCanc error : row_end < 0 !:: {}  <  0  ",row_begin);
+                LOGGER_DEBUG("FecgQRSfCanc error : index is wrong!");
                 offline_on += 1;
                 return x;
             }
@@ -504,20 +505,20 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
 #ifdef FecgQRSmCanc_LOG_ON
 //        char * loadpath = "F:\\1.txt";
 //        file_output(loadpath,U);
-        cout<<"S:"<<S<<endl;
-        cout<<"V:"<<V<<endl;
+        LOGGER_DEBUG("S:"<<S);
+        LOGGER_DEBUG("V:"<<V);
 #endif
         int nds=min(4,S.rows());
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
-//        cout<<"is = "<<i<<","<<"pownds = "<<pownds<<endl;
+//        LOGGER_DEBUG("is = "<<i<<","<<"pownds = "<<pownds);
 
         //MatrixXf ar;
 #ifdef FecgQRSmCanc_LOG_ON
-        cout<<"ar is right?"<<endl;
+        LOGGER_DEBUG("ar is right?");
 #endif
         ar=U.leftCols(nds)*S.topLeftCorner(nds,nds)*V.leftCols(nds).transpose();/////
 #ifdef FecgQRSmCanc_LOG_ON
-        cout<<"ar is right!"<<endl;
+        LOGGER_DEBUG("ar is right!");
 #endif
         for(int j=0;j<nqe;j++){
             iwq=iw(j,0);
@@ -530,14 +531,15 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
             row_begin = max(0,iwq);
             row_end = max(0,fwq-iwq+1);
             if (row_end<0){
-                cout<<"FecgQRSfCanc error : row_end < 0 !::  "<<row_begin<<"  <  0  "<<endl;
-                cout<<"FecgQRSfCanc error : index is wrong!"<<endl;
+                LOGGER_DEBUG("FecgQRSfCanc error : row_end < 0 !::  {}  <  0  ",row_begin);
+
+                LOGGER_DEBUG("FecgQRSfCanc error : index is wrong!");
                 offline_on += 1;
                 return x;
             }
             Xc.block(row_begin,i,row_end,1)=ar.col(j).array()/wwg.array();///////iwq-1???
 #ifdef FecgQRSmCanc_LOG_ON
-            cout<<"Xc.block is right"<<endl;
+            LOGGER_DEBUG("Xc.block is right");
 #endif
         }
 
@@ -556,7 +558,7 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         }
     }
 #ifdef FecgQRSmCanc_LOG_ON
-    cout<<"after for is right:"<<endl;
+    LOGGER_DEBUG("after for is right:");
 #endif
     MatrixXf Xc1(Xc.rows()-npxd-npxp,Xc.cols());
     Xc1=Xc.middleRows(npxp,Xc.rows()-npxp-npxd);

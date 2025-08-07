@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "online.h"
 #include "offline.h"
+#include "core/common/logger.h"
 #include "constant.h"
 #include <fstream>
 
@@ -166,9 +167,10 @@ void complementRecentRRIntervals(Eigen::MatrixXi& qrsf_all,
         qrsf_all = full_matrix;
         
         // 调试输出
-        std::cout << "补峰完成：共添加 " << complement_count << " 个峰，"
-                  << "总点数从 " << (qrsf_all.rows() - complement_count) 
-                  << " 变为 " << qrsf_all.rows() << std::endl;
+        LOGGER_DEBUG("补峰完成：共添加 {} 个峰，总点数从 {} 变为 {}", 
+             complement_count, 
+             (qrsf_all.rows() - complement_count), 
+             qrsf_all.rows());
     }
 }
 
@@ -268,7 +270,7 @@ int filterAndAppendQRS(const Eigen::MatrixXi& qrsf,
     std::vector<int> valid_data;
     int lower_bound = ECG_OUT - WINDOW_STEP * online_wrong_num;
     int upper_bound = lower_bound + data_step;
-    printf("data_step=%d\n",data_step);
+    LOGGER_DEBUG("data_step={}",data_step);
     
     for (int i = 0; i < qrsf.rows(); ++i) {
         int val = qrsf(i);
@@ -284,10 +286,10 @@ int filterAndAppendQRS(const Eigen::MatrixXi& qrsf,
     
     // Debug prints (can be commented out in production)
     
-    //std::cout << "Matrix content:\n" << qrsf << std::endl;
-    //std::cout << "l: " << lower_bound << std::endl;
-    //std::cout << "h: " << upper_bound << std::endl;
-    //std::cout << "Matrix content:\n" << filtered_qrsf << std::endl;
+    //LOGGER_DEBUG( "Matrix content:\n" << qrsf << );
+    //LOGGER_DEBUG( "l: " << lower_bound << );
+    //LOGGER_DEBUG( "h: " << upper_bound << );
+    //LOGGER_DEBUG( "Matrix content:\n" << filtered_qrsf << );
     
     // Apply offset and append to the result matrix
     filtered_qrsf.array() += last_len;
@@ -340,7 +342,7 @@ int filterAndAppendQRS(const Eigen::MatrixXi& qrsf,
                 count_above_threshold++;
             }
         }
-        printf("count_above_threshold=%d\n",count_above_threshold);
+        LOGGER_DEBUG("count_above_threshold=%d\n",count_above_threshold);
         // 8. 追加到qrsf_all
         old_size = qrsf_all.rows();
         qrsf_all.conservativeResize(old_size + sorted_combined.rows(), 1);
@@ -458,7 +460,7 @@ void file_input1(string loadpath,MatrixXf &array,int data_length) {
     FILE *ehg;
     MatrixXf ECG(data_length,12);
     if((ehg=fopen(loadpath.c_str(),"r"))==NULL){
-        printf("can not open data file\n");
+        LOGGER_DEBUG("can not open data file");
         exit(0);
     }
     for (int i=0;i<data_length;i++){
@@ -478,7 +480,7 @@ void file_input_qrsM(string loadpath, MatrixXf &array) {
     ifstream ifs;
     ifs.open(loadpath, ios::in);
     if (!ifs.is_open()) {
-        cout << "文件读写失败" << endl;
+        SPDLOG_DEBUG( "文件读写失败");
         return;
     }
     char buf[1024] = {0};
@@ -494,9 +496,9 @@ bool qrs_error(const Eigen::MatrixXf& qrs_test, const Eigen::MatrixXf& qrs_true,
     
     // 检查长度是否一致
     if (len != qrs_true.rows()) {
-        std::cout << "长度不一致" 
-                  << ", test len is: " << len 
-                  << ", true len is: " << qrs_true.rows() << std::endl;
+        LOGGER_DEBUG("长度不一致, test len is: {}, true len is: {}", 
+             len, 
+             qrs_true.rows());
         return false;
     } else {
         // 计算差值矩阵（浮点数）
@@ -508,11 +510,11 @@ bool qrs_error(const Eigen::MatrixXf& qrs_test, const Eigen::MatrixXf& qrs_true,
         if (is_close) {
             return true;
         } else {
-            std::cout << "差异统计: "
-                      << "\n  diff.sum(): " << diff.sum()
-                      << "\n  diff.max(): " << diff.maxCoeff()
-                      << "\n  diff.min(): " << diff.minCoeff()
-                      << "\n  tolerance: " << tolerance << std::endl;
+           LOGGER_DEBUG("差异统计:\n  diff.sum(): {}\n  diff.max(): {}\n  diff.min(): {}\n  tolerance: {}",
+             diff.sum(),
+             diff.maxCoeff(),
+             diff.minCoeff(),
+             tolerance);
             return false;
         }
     }
@@ -562,7 +564,7 @@ int main() {
 //        str += to_string(t) ;
 //        str += "," ;
 //    }
-//    cout << str << endl ;
+//    SPDLOG_DEBUG( str << endl ;
 //    int last_remove_index_in_position_of_data_in_sorted_array = 0 ;
 //    for (int i = 0; i < 20; ++i) {
 //        // 模拟移除
@@ -583,7 +585,7 @@ int main() {
 //            s += to_string(t) ;
 //            s += "," ;
 //        }
-//        cout << "move value:" << v << " last value:" << i <<  s<< endl ;
+//        SPDLOG_DEBUG( "move value:" << v << " last value:" << i <<  s<< endl ;
 //    }
 //#define SIMULATION
 #ifdef SIMULATION
@@ -597,7 +599,7 @@ int main() {
     get_need_file(file_path, my_file, need_extension);
     for (int i = 0; i < my_file.size(); i++)
     {
-        cout << "File " << i+1 << " is:" << my_file[i] << endl;
+        SPDLOG_DEBUG( "File " << i+1 << " is:" << my_file[i] << endl;
         MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
         MatrixXi qrsM,qrsf;
         int offline_on=0,offline_err=0;
@@ -680,7 +682,7 @@ int main() {
     MatrixXf RMS_mf = MatrixXf::Zero(data_length,1);
     ///数据读取路径
     char * loadpath = "E:\\gitproject\\ECG_mat2c\\data\\filter_200Hz_35000.txt";
-    loadpath = "/home/gxh/workspace/EHGCore/data/a7_250Hz.txt";
+    loadpath = "/home/gxh/workspace/EHGCore/data/a05.txt";
     //loadpath = "/home/jyy/workspace/EHGCore/data/test_validation.txt";
     ///读取数据
     file_input(loadpath,ECG,data_length);
@@ -692,7 +694,7 @@ int main() {
     int last_len = 0;
     ///k为当前窗长索引，初始化为一个离线窗长的最后索引所代表的off_k
     int off_k = OFF_WINDOW_SIZE_K/WINDOW_STEP;
-    cout<<"off_k::"<<off_k<<endl;
+    LOGGER_DEBUG("off_k::{}",off_k);
     int k = off_k;
     ///k为当前窗长索引，初始化为一个离线窗长的最后索引所代表的on_k
     int on_k = WINDOW_SIZE/WINDOW_STEP;
@@ -734,39 +736,40 @@ int main() {
 ///设置滑窗次数，窗长为1000，步长为200
     while(len<=data_length){
         ///输出提示部分
-        cout<<"k::"<<k<<endl;
+        LOGGER_DEBUG("k::{}",k);
         if(len == begin_len){
-            cout<<"begin_len is: "<<begin_len<<endl;
+            LOGGER_DEBUG("begin_len is:{} ",begin_len);
         }
         ///  离线操作部分，取前3000点
         if(offline_on>1000 || !((k*WINDOW_STEP)%OFF_WINDOW_STEP_K)){
             ///输出提示部分
-            cout<<"!((k*WINDOW_STEP)%OFF_WINDOW_STEP_K)::"<<!((k*WINDOW_STEP)%OFF_WINDOW_STEP_K)<<endl;
-            cout<<"offline_on::"<<offline_on<<endl;
-            cout<<"offline begin!"<<endl;
+            LOGGER_DEBUG("!((k*WINDOW_STEP)%OFF_WINDOW_STEP_K):: {}", !((k*WINDOW_STEP)%OFF_WINDOW_STEP_K));
+            LOGGER_DEBUG("offline_on:: {}", offline_on);
+
+            LOGGER_DEBUG("offline begin!");
             MatrixXf ECG1=ECG.middleRows(WINDOW_STEP*(k-off_k),OFF_WINDOW_SIZE_K);
             ///离线
             ///NOTE ECG数量更多，解混矩阵泛化性更好
             offline(fs, R_DELAY, ECG1, Qm, wm, Qf, wf,offline_err,larger,offtime,num_m,num_f);
-            //std::cout << "Qm:\n" << Qm << std::endl;
-            //std::cout << "wm:\n" << wm << std::endl;
-            //std::cout << "Qf:\n" << Qf << std::endl;
-            //std::cout << "wf:\n" << wf << std::endl;
+            //LOGGER_DEBUG( "Qm:\n" << Qm << );
+            //LOGGER_DEBUG( "wm:\n" << wm << );
+            //LOGGER_DEBUG( "Qf:\n" << Qf << );
+            //LOGGER_DEBUG( "wf:\n" << wf << );
             ///判断离线参数是否含有nan或是否全0
             if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
                 //TODO offline_err提示使用者，增加offline跑的次数
                 //FIXME 有bug
                 if(len == begin_len){
-                    cout<<"First offline is wrong!"<<endl;
-                    cout<<"use next-step data to try again!"<<endl;
-                    cout<<"and lose first-step(0-50) data!"<<endl;
+                    LOGGER_DEBUG("First offline is wrong!");
+                    LOGGER_DEBUG("use next-step data to try again!");
+                    LOGGER_DEBUG("and lose first-step(0-50) data!");
                     begin_len  +=  WINDOW_STEP;
-                    cout<<"offline begin_len is: "<<begin_len<<endl;
+                    LOGGER_DEBUG("offline begin_len is:{} ",begin_len);
                 }
                 else
                 {
-                    cout<<"offline Qm, wm, Qf, wf error!"<<endl;
-                    cout<<"use next-step data to try again!"<<endl;
+                    LOGGER_DEBUG("offline Qm, wm, Qf, wf error!");
+                    LOGGER_DEBUG("use next-step data to try again!");
                 }
                 len  +=  WINDOW_STEP;
                 k += 1;
@@ -777,14 +780,14 @@ int main() {
                 continue;
             }
             if(show_QW_mf){
-                cout<<"Qm::"<<endl;
-                cout<<Qm<<endl;
-                cout<<"wm::"<<endl;
-                cout<<wm<<endl;
-                cout<<"Qf::"<<endl;
-                cout<<Qf<<endl;
-                cout<<"wf::"<<endl;
-                cout<<wf<<endl;
+                LOGGER_DEBUG("Qm::{}",Qm);
+                
+                LOGGER_DEBUG("wm::{}",wm);
+                
+                LOGGER_DEBUG("Qf::{}",Qf);
+                
+                LOGGER_DEBUG("wf::{}",wf);
+                
             }
             offline_on = 0;
         }
@@ -806,7 +809,7 @@ int main() {
         }
 ///未用上函数     parm_out(qrsM.cast<float>(), qrsf, RRm, RRf, mhr, fhr);
 #ifdef MAIN_LOG_ON
-        cout<<"before Sef_step is right!"<<endl;
+        LOGGER_DEBUG("before Sef_step is right!");
 #endif
         if(offline_on_before == offline_on){
             ///对心电波形，取步长内的数据
@@ -833,17 +836,19 @@ int main() {
             RMS_mf.middleRows(last_len,data_step) = RMS_step;
 
 #ifdef MAIN_LOG_ON
-            //                cout<<"Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols()<<endl;
-//                cout<<"Sem_step.size():"<<Sem_step.rows()<<" * "<<Sem_step.cols()<<endl;
-//                cout<<"Semf_step.size():"<<Semf_step.rows()<<" * "<<Semf_step.cols()<<endl;
-        cout<<"after Sef_step is right!"<<endl;
+            //                LOGGER_DEBUG("Sef_step.size():"<<Sef_step.rows()<<" * "<<Sef_step.cols());
+//                LOGGER_DEBUG("Sem_step.size():"<<Sem_step.rows()<<" * "<<Sem_step.cols());
+//              LOGGER_DEBUG("Semf_step.size():"<<Semf_step.rows()<<" * "<<Semf_step.cols());
+        LOGGER_DEBUG("after Sef_step is right!");
 #endif
-            cout<<"第 "<<len-WINDOW_SIZE<<" 到 "<<len<<" 长度中：："<<endl;
-            cout<<"母亲心率：："<<mhr<<endl;
-            cout<<"胎儿心率：："<<fhr<<endl;
+            LOGGER_DEBUG("第 {} 到 {} 长度中::", len-WINDOW_SIZE, len);
+            LOGGER_DEBUG("母亲心率::{}", mhr);
+            LOGGER_DEBUG("胎儿心率::{}", fhr);
             if(show_QRS){
-                cout<<"母亲QRS位置：："<<qrsM.array()+len-WINDOW_SIZE<<endl;
-                cout<<"胎儿QRS位置：："<<qrsf.array()+len-WINDOW_SIZE<<endl;
+                // LOGGER_DEBUG("母亲QRS位置::{}", qrsM.array()+len-WINDOW_SIZE);
+                // LOGGER_DEBUG("胎儿QRS位置::{}", qrsf.array()+len-WINDOW_SIZE);
+                std::cout << "母亲QRS位置::" << (qrsM.array().data() + len - WINDOW_SIZE) << std::endl;
+                std::cout << "胎儿QRS位置::" << (qrsf.array().data() + len - WINDOW_SIZE) << std::endl;
             }if(new_size_m==0)
             {
                 new_size_m=filterAndAppendQRS(qrsM,qrsM_all,last_len,int(ECG_OUT/WINDOW_STEP),ECG_OUT+WINDOW_STEP+WINDOW_EX,new_size_m,1);
@@ -922,14 +927,18 @@ int main() {
         ///按照步长移动
         len      += WINDOW_STEP;
         k  +=  1;
-        printf("last_len=%d\n",last_len);
+        LOGGER_DEBUG("last_len=%d\n",last_len);
     }
     //loadpath = "/home/jyy/workspace/EHGCore/data/qrsf.txt";
     //file_output(loadpath,qrsf_all);
+    // 输出矩阵内容
     std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
-    std::cout << "qrsM_all,size:\n" << qrsM_all.rows() << std::endl;
-    std::cout << "qrsf_all,size:\n" << qrsf_all.rows() << std::endl;
+
+    // 输出矩阵大小
+    std::cout << "qrsM_all size: " << qrsM_all.rows() << std::endl;
+    std::cout << "qrsf_all size: " << qrsf_all.rows() << std::endl;
+
     loadpath = "/home/gxh/workspace/EHGCore/data/RMS.txt";
     file_output(loadpath,RMS_mf);
     loadpath = "/home/gxh/workspace/EHGCore/data/det_m.txt";
@@ -940,8 +949,8 @@ int main() {
     //file_output(loadpath,Ecg_mf);
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-    printf("offline time is %f seconds\n", offtime);
-    printf("online time is %f seconds\n", ontime);
-    printf("all time is %f seconds\n", duration);
+    LOGGER_DEBUG("offline time is{}seconds", offtime);
+    LOGGER_DEBUG("online time is {} seconds", ontime);
+    LOGGER_DEBUG("all time is {} seconds", duration);
 #endif
 }

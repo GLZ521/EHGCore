@@ -4,6 +4,7 @@
 
 #include "offline.h"
 #include "FecgNotchFilt.h"
+#include "core/common/logger.h"
 
 ///文件输出函数
 void processHeartRateSlowData(const MatrixXf& X1, 
@@ -13,7 +14,7 @@ void processHeartRateSlowData(const MatrixXf& X1,
 {
     // 检查是否有需要处理的数据
     if(X1.cols() < 2) {
-        std::cerr << "错误：输入矩阵必须至少包含2列数据" << std::endl;
+        std::cerr << "错误：输入矩阵必须至少包含2列数据" << std::endl ;
         return;
     }
     MatrixXf x = X1.col(0).transpose();
@@ -43,28 +44,29 @@ void processHeartRateSlowData(const MatrixXf& X1,
 void file_output(char* loadpath,const MatrixXf array) {
     char* filepath = (char*)malloc(strlen(loadpath) + 1);
     if (filepath == NULL) {
-        printf("Memory allocation error.");
+        LOGGER_DEBUG("Memory allocation error.");
         exit(1);
     }
 
-    sprintf(filepath, "%s", loadpath);
+    
+    LOGGER_DEBUG("filepath: {}, loadpath: {}", filepath, loadpath);
     FILE *fpWrite = fopen(filepath, "w");
     if (fpWrite == NULL) {
-        printf("File can not open.");
+        LOGGER_DEBUG("File can not open.");
         fflush(stdout);
         exit(1);
     }
 
     for (int i = 0; i < array.rows(); i++){
         for (int j = 0; j < array.cols(); ++j) {
-            if(j!=array.cols()-1)
-                fprintf(fpWrite, "%f  ", array(i,j));
-            else
-                fprintf(fpWrite, "%f\n", array(i,j));
+                if (j != array.cols() - 1)
+                fprintf(fpWrite, "%f ", array(i,j));  // 用空格分隔
+                else
+                fprintf(fpWrite, "%f\n", array(i,j)); // 换行
         }
     }
-    printf("Write Successfully.\n");
-//    cout<<"成功写入。\n"<<endl;
+    LOGGER_DEBUG("Write Successfully.\n");
+//    LOGGER_DEBUG("成功写入。\n");
     fclose(fpWrite);
     free(filepath);
     fpWrite = NULL;
@@ -76,13 +78,13 @@ void file_input(char* loadpath,MatrixXf &array,int data_length) {
     MatrixXf ECG(data_length,CHANNELS);
 //    char* filepath = (char*)malloc(strlen(loadpath) + 1);
     if (loadpath == NULL) {
-        printf("Memory allocation error.");
+        LOGGER_DEBUG("Memory allocation error.");
         exit(1);
     }
-//    cout<<"loadpath:"<<loadpath<<endl;
-//    cout<<"filepath:"<<filepath<<endl;
+//    LOGGER_DEBUG("loadpath:"<<loadpath);
+//    LOGGER_DEBUG("filepath:"<<filepath);
     if((ehg=fopen(loadpath,"r"))==NULL){
-        printf("can not open data file\n");
+        LOGGER_DEBUG("can not open data file\n");
         exit(0);
     }
     for (int i=0;i<data_length;i++){
@@ -103,13 +105,13 @@ void file_input1(const char* loadpath,MatrixXf &array,int data_length,int channe
     MatrixXf ECG(data_length,channel);
 //    char* filepath = (char*)malloc(strlen(loadpath) + 1);
     if (loadpath == NULL) {
-        printf("Memory allocation error.");
+        LOGGER_DEBUG("Memory allocation error.");
         exit(1);
     }
-//    cout<<"loadpath:"<<loadpath<<endl;
-//    cout<<"filepath:"<<filepath<<endl;
+//    LOGGER_DEBUG("loadpath:"<<loadpath);
+//    LOGGER_DEBUG("filepath:"<<filepath);
     if((ehg=fopen(loadpath,"r"))==NULL){
-        printf("can not open data file\n");
+        LOGGER_DEBUG("can not open data file\n");
         exit(0);
     }
     for (int i=0;i<data_length;i++){
@@ -140,30 +142,30 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     ///初始化数据放大倍数larger
     larger = 0;
 #ifdef OFFLINE_LOG_ON
-    cout<<"-----------------offline begin-----------------"<<endl;
+    LOGGER_DEBUG("-----------------offline begin-----------------");
 #endif
 //    if (ECG.rows()!=OFF_WINDOW_SIZE_K || ECG.cols()!= CHANNELS){
-//        cout<<"offline error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("offline error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        offline_err = 1;
 //    }
     if(!ECG.any() || (ECG.array().isNaN().any())){
-        cout<<"offline error :input data is all 0 or nan!"<<endl;
+        LOGGER_DEBUG("offline error :input data is all 0 or nan!");
         offline_err = 1;
         return ;
     }
     if(fs!=FS){
-        cout<<"offline error :input fs is not FS!"<<endl;
-        cout<<"input fs is"<<fs<<endl;
-        cout<<"FS is"<<FS<<endl;
+        LOGGER_DEBUG("offline error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is{}",fs);
+        LOGGER_DEBUG("FS is{}",FS);
         offline_err = 1;
         return ;
     }
     if(R!=R_DELAY){
-        cout<<"offline error :input R is not R_DELAY!"<<endl;
-        cout<<"input R is"<<R<<endl;
-        cout<<"R_DELAY is"<<R_DELAY<<endl;
+        LOGGER_DEBUG("offline error :input R is not R_DELAY!");
+        LOGGER_DEBUG("input R is{}",R);
+        LOGGER_DEBUG("R_DELAY is{}",R_DELAY);
         offline_err = 1;
         return ;
     }
@@ -181,14 +183,14 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     X = FecgNotchFilt(X,fs,larger);
     
     if(offline_err){
-        cout<<"FecgImpArtCanc error !!"<<endl;
+        LOGGER_DEBUG("FecgImpArtCanc error !!");
         return;
     }
     double finish0=clock();
     double dura=(finish0 - start) / CLOCKS_PER_SEC;
-//    printf("impart time is %f seconds\n", dura);
+//    LOGGER_DEBUG("impart time is %f seconds\n", dura);
 #ifdef OFFLINE_LOG_ON
-    cout<<"FecgImpArtCanc is right"<<endl;
+    LOGGER_DEBUG("FecgImpArtCanc is right");
 #endif
     /*if(larger){
         X = X* larger;
@@ -218,13 +220,14 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         MatrixXf Q;
         MatrixXf X1    =   yanchibaihua3(X0.transpose(),R,PO,Q,offline_err);
         if(offline_err){
-            cout<<"this is "<<k+1<<" yanchibaihua3 error !!"<<endl;
+            LOGGER_DEBUG("this is {} yanchibaihua3 error !!",k+1);
+
             return;
         }
         X1             =   X1.transpose().eval();
         MatrixXf Re=X1;
 #ifdef OFFLINE_LOG_ON
-        cout<<"this is "<<k+1<<" yanchibaihua3 is right"<<endl;
+        LOGGER_DEBUG("this is {} yanchibaihua3 is right",k+1);
 #endif
         MatrixXf Se    =   FecgICAm(X1,fs,offline_err);
         MatrixXf result(Se.rows(), Se.cols() + X1.cols());
@@ -246,7 +249,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     
             // 检查峰值是否有效
             if (peakInfo.size == 0) {
-                cout << "列 " << col << ": 未检测到有效峰值" << endl;
+                
+                SPDLOG_DEBUG( "列 {}: 未检测到有效峰值" ,col);
                 continue; // 跳过无效信号
             }
             // 计算平均心率（次/分钟）
@@ -264,7 +268,8 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     
             // 心率验证
             if (heartRate > MAX_HEART_RATE) {
-                cout << "列 " << col << ": 心率过高(" << heartRate << "bpm)" << endl;
+               SPDLOG_DEBUG("列 {}: 心率过高({}bpm)", col, heartRate);
+
                 continue; // 跳过高频信号
             }
             // 保存有效信号
@@ -288,12 +293,12 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 
         ////防止其他数据出错
         if(!Se.any() || (Se.array().isNaN().any()) || offline_err){
-            cout<<"dis_spike error :input data is all 0 or nan! or offline_err = 1"<<endl;
+            LOGGER_DEBUG("dis_spike error :input data is all 0 or nan! or offline_err = 1");
             offline_err = 1;
             return ;
         }
 #ifdef OFFLINE_LOG_ON
-        cout<<"FecgICAm is right"<<endl;
+        LOGGER_DEBUG("FecgICAm is right");
 #endif
         MatrixXf yc;
         MatrixXf Se_tmp=Se.transpose();
@@ -301,14 +306,14 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             if(validSignals.cols() == 0)
             {
                 processHeartRateSlowData(X1, fs, peakinterval, validSignals);
-                printf("X1\n\n\n");
+                LOGGER_DEBUG("X1\n\n\n");
             }
             Se_tmp=validSignals.transpose();
-            std::cout << "validSignals" << "大小: " << validSignals.rows() << " 行 × " << validSignals.cols() << " 列" << std::endl;
+            SPDLOG_DEBUG("validSignals 大小: {} 行 * {} 列", validSignals.rows(), validSignals.cols());
         }
         //MatrixXf Se_tmp=X1.transpose();
 #ifdef OFFLINE_LOG_ON
-        cout<<"dis_spike begin"<<endl;
+        LOGGER_DEBUG("dis_spike begin");
 #endif
         if(Se_tmp.rows() <= 1){
             yc = Se_tmp;
@@ -320,7 +325,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             return ;
         }
 #ifdef OFFLINE_LOG_ON
-        cout<<"dis_spike is right"<<endl;
+        LOGGER_DEBUG("dis_spike is right");
 #endif
         int lenF=0;
         cell *F= new cell[yc.rows()];
@@ -333,7 +338,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             MatrixXf tmp=yc.row(i);
             ////防止其他数据出错
             if(!tmp.any() || (tmp.array().isNaN().any()) || offline_err){
-                cout<<"dis_spike error :input data is all 0 or nan! or offline_err = 1"<<endl;
+                LOGGER_DEBUG("dis_spike error :input data is all 0 or nan! or offline_err = 1");
                 F1.data=MatrixXf ::Zero(0,0);
                 F1.size=0;
                 F1.index=0;
@@ -357,7 +362,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             }
         }
 #ifdef OFFLINE_LOG_ON
-        cout<<"getspike for  is right"<<endl;
+        LOGGER_DEBUG("getspike for  is right");
 #endif
         if(kf==yc.rows()){
             offline_err=1;
@@ -376,7 +381,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         }
         delete []F;
 #ifdef OFFLINE_LOG_ON
-        cout<<"getspike is right"<<endl;
+        LOGGER_DEBUG("getspike is right");
 #endif
         float win=float(0.01)*float(fs);
         MatrixXf refer=MatrixXf ::Zero(0,0);
@@ -391,7 +396,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             }
         }
 #ifdef OFFLINE_LOG_ON
-        cout<<"for refer is right"<<endl;
+        LOGGER_DEBUG("for refer is right");
 #endif
         ///TODO::select refer
         ///spikenum=refer.rowwise.sum();
@@ -403,18 +408,18 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
         int i=0;
         MatrixXf yt(refer.rows(),X1.rows());
         MatrixXf wt(refer.rows(),X1.cols());
-        cout<<"--------total "<<refer.rows()<<" cfica  ::-------"<<endl;
+        LOGGER_DEBUG("--------total {} cfica  ::-------",refer.rows());
         while(i<refer.rows()){
             MatrixXf ref=refer.row(i);
             MatrixXf wtt,ytt;
-//            cout<<"star "<<i+1<<" cfica"<<endl;
+//            LOGGER_DEBUG("star "<<i+1<<" cfica");
             cfica(X1.transpose(),ref,fs,wtt,ytt);
             wt.row(i)=wtt;
             yt.row(i)=ytt;
             i++;
         }
 #ifdef OFFLINE_LOG_ON
-        cout<<"cfica is right"<<endl;
+        LOGGER_DEBUG("cfica is right");
 #endif
         if(yt.array().isNaN().any()){
             offline_err=1;
@@ -433,10 +438,10 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
 #ifdef OFFLINE_LOG_ON
             DEBUG("FecgQRSmCanc is right");
 #endif
-//            cout<<"mCanc is right"<<endl;
-//            cout<<"wt data size is:("<<wt.rows()<<","<<wt.cols()<<")"<<endl;
+//            LOGGER_DEBUG("mCanc is right");
+//            LOGGER_DEBUG("wt data size is:("<<wt.rows()<<","<<wt.cols()<<")");
             if(offline_err){
-                cout<<"FecgQRSmCanc error !!"<<endl;
+                LOGGER_DEBUG("FecgQRSmCanc error !!");
                 return;
             }
             wm   =   wt;
@@ -474,10 +479,10 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
             DEBUG("FecgQRSmCanc is right");
 #endif
             if(offline_err){
-                cout<<"FecgQRSfCanc error !!"<<endl;
+                LOGGER_DEBUG("FecgQRSfCanc error !!");
                 return;
             }
-//            cout<<"wt data size is:("<<wt.rows()<<","<<wt.cols()<<")"<<endl;
+//            LOGGER_DEBUG("wt data size is:("<<wt.rows()<<","<<wt.cols()<<")");
             wf   =   wt;
             Qf   =   Q;
             for(int i=0;i<Sem_all.cols();i++) {
@@ -494,6 +499,7 @@ void offline(int &fs,int R,const MatrixXf &ECG,MatrixXf &Qm,MatrixXf &wm,MatrixX
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     offtime += duration;
-    DEBUG("offline success!") ;
-    printf("offline time is %f seconds\n", duration);
+    LOGGER_DEBUG("offline success!") ;
+    LOGGER_DEBUG("offline time is {} seconds", duration);
 }
+

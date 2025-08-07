@@ -2,6 +2,7 @@
 // Created by Administrator on 2023/9/24.
 //
 #include "Eigen/Dense"
+#include "core/common/logger.h"
 #include "sort.h"
 using namespace Eigen;
 //////仅对列向量 type=1 升序，type=0 降序
@@ -35,7 +36,7 @@ int getpivot(Ref<MatrixXf> arr1,Ref<MatrixXi> arr2,int left, int right,int type)
         return left;
     }else{
         exit(-1);
-        printf("type must be 1 or 0 !!!\n");
+        LOGGER_DEBUG("type must be 1 or 0 !!!\n");
     }
 
 }
@@ -80,7 +81,7 @@ int getpivot1(float *arr1,int  left, int right,int type) {   //每个循环的�
 
         return left;
     }else{
-        printf("type must be 1 or 0 !!!\n");
+        LOGGER_DEBUG("type must be 1 or 0 !!!\n");
         exit(-1);
 
     }

@@ -101,10 +101,12 @@
 
 #ifdef WIN32
 #include "pthread.h"
-#define DEBUG(X) std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << std::endl
-#define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< std::endl
+#define DEBUG(X) LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << )
+#define DEBUG_STUB LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< )
 #else
-#define DEBUG(X) std::cout <<"("<<__FILE__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << std::endl
-#define DEBUG_STUB std::cout <<"("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< std::endl
+// #define DEBUG(X) LOGGER_DEBUG("("<<__FILE__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << )
+// #define DEBUG(X) LOGGER_DEBUG("(" << __FILE__ << ":" << __FUNCTION__ << "<" << __LINE__ << ">") <tid: " << std::this_thread::get_id() << ">" << X)
+#define DEBUG(X) LOGGER_DEBUG("({}:{}<{}>) <tid: {}> {}", __FILE__, __FUNCTION__, __LINE__, std::this_thread::get_id(), X)
+#define DEBUG_STUB LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< )
 #endif
 #endif //ALGORITHM_CONSTANT_H

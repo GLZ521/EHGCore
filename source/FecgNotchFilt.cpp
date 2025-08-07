@@ -3,7 +3,7 @@
 //
 #include "constant.h"
 #include "FecgNotchFilt.h"
-
+#include "core/common/logger.h"
 
 #define Pi 3.141592653589793
 void notchCoeff(float fn,float roc,Ref<MatrixXf> a,Ref<MatrixXf> b){
@@ -57,19 +57,19 @@ MatrixXf findi(const MatrixXf &bot,const MatrixXf &top,const MatrixXf &x){
 */
 MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
 //    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
-//        cout<<"FecgNotchFilt error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("FecgNotchFilt error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        return x;
 //    }
     if(!x.any()){
-        cout<<"FecgNotchFilt error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgNotchFilt error :input data is all 0!");
         return x;
     }
     if(fs!=FS){
-        cout<<"FecgNotchFilt error :input fs is not FS!"<<endl;
-        cout<<"input fs is:"<<fs<<endl;
-        cout<<"FS is:"<<FS<<endl;
+        LOGGER_DEBUG("FecgNotchFilt error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is:{}",fs);
+        LOGGER_DEBUG("FS is:{}",FS);
         return x;
     }
     int ndt=x.rows();

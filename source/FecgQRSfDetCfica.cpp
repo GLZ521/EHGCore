@@ -3,10 +3,10 @@
 //
 
 #include "FecgQRSfDetCfica.h"
-
+#include "core/common/logger.h"
 
 MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
-    cout<<"start fdet"<<endl;
+    LOGGER_DEBUG("start fdet");
     int ndt=x0.rows();
     int ns=x0.cols();
     MatrixXf qrsMs=qrsM.array()/fs;
@@ -82,11 +82,11 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 //    FILE *ehg;
 //
 //    if((ehg=fopen("G:/algo_decgr","w"))==NULL){
-//        printf("can not open data file\n");
+//        LOGGER_DEBUG("can not open data file\n");
 //        exit(0);
 //    }
 //    for (int i=0;i<decgr.rows();i++){
-//        fprintf(ehg,"%f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f\n",decgr(i,0),decgr(i,1),decgr(i,2),decgr(i,3),decgr(i,4),decgr(i,5),decgr(i,6),decgr(i,7),decgr(i,8),decgr(i,9),decgr(i,10),decgr(i,11));
+//        fLOGGER_DEBUG(ehg,"%f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f  %f\n",decgr(i,0),decgr(i,1),decgr(i,2),decgr(i,3),decgr(i,4),decgr(i,5),decgr(i,6),decgr(i,7),decgr(i,8),decgr(i,9),decgr(i,10),decgr(i,11));
 //    }
 //
 //    fclose(ehg);
@@ -96,19 +96,19 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
     MatrixXf RRms=(diff(qrsM))/float(fs);
     QRSFS qrsFs[ns];
     QRSFS RRfs[ns];
-    cout<<"error 523"<<endl;
+    LOGGER_DEBUG("error 523");
     for(int ic=0;ic<ns;ic++){
 
         MatrixXf decgic=decgr.col(ic);
         MatrixXf adecgBpic=adecgBp.col(ic);
         float pth=0.35;
 //        if(adecgBpic.all()==0){
-//            cout<<"adecgbpic = 0"<<endl;
+//            LOGGER_DEBUG("adecgbpic = 0");
 //            exit('1');
 //        }
-//        cout<<decgic.topRows(200)<<endl;
+//        LOGGER_DEBUG(decgic.topRows(200));
 //        if(decgic.all()==0){
-//            cout<<"decgic = 0"<<endl;
+//            LOGGER_DEBUG("decgic = 0");
 //            exit('1');
 //        }
         MatrixXf qrsFp1=QRSdetectorF1(adecgBpic,decgic,fs,pth,0.45,0.8);
@@ -117,9 +117,9 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
             RRfs[ic].data.resize(0,0);
             continue;
         }
-//        cout<<"qrsFp1 size"<<qrsFp1.rows()<<" "<<qrsFp1.cols()<<endl;
+//        LOGGER_DEBUG("qrsFp1 size"<<qrsFp1.rows()<<" "<<qrsFp1.cols());
         MatrixXf RRfs1=diff(qrsFp1)/float(fs);
-//        cout<<"err 536 "<<"RRfs1:: "<<RRfs1.rows()<<" "<<RRfs1.cols()<<endl;
+//        LOGGER_DEBUG("err 536 "<<"RRfs1:: "<<RRfs1.rows()<<" "<<RRfs1.cols());
         MatrixXf RRfsc11=RRfs1;
         MatrixXi index=MatrixXi::Zero(RRfs1.rows(),RRfs1.cols());
         for(int i=0;i<index.rows();i++){
@@ -142,10 +142,10 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 //        找到RR间隔的众数即为RRst
         nb.maxCoeff(&ibm,&minkkkkk);
         float RRst=vp(ibm,0);
-        cout<<"error 553"<<endl;
+        LOGGER_DEBUG("error 553");
         MatrixXf adRR=diff(RRfs1).array().abs();
-//        cout<<"adRR::"<<endl;
-//        cout<<adRR<<endl;
+//        LOGGER_DEBUG("adRR::");
+//        LOGGER_DEBUG(adRR);
         MatrixXf adRRx=MatrixXf::Zero(adRR.rows()+4,adRR.cols());
         adRRx.topRows(2)=adRR.row(0).replicate(2,1);
         adRRx.middleRows(2,adRR.rows())=adRR;
@@ -155,8 +155,8 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
         b2<<1,1,1,1,1;
         a2<<1;
         MatrixXf mvadRR_tmp=filter1(b2,a2,adRRx,z);
-//        cout<<"mvadRR_filt::"<<endl;
-//        cout<<mvadRR_tmp<<endl;
+//        LOGGER_DEBUG("mvadRR_filt::");
+//        LOGGER_DEBUG(mvadRR_tmp);
         MatrixXf mvadRR=mvadRR_tmp.bottomRows(adRR.rows());
         mvadRR_tmp.resize(0,0);
 
@@ -166,7 +166,7 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
         VectorXi ieRRok(0);
         int im=0;
         int flag=0;
-        cout<<"error 577"<<endl;
+        LOGGER_DEBUG("error 577");
         while(RRoklen==0){
             //防止陷入死循环
             if(flag++>100){
@@ -220,11 +220,11 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
             RRfs[ic].data.resize(0,0);
             continue;
         }
-        cout<<"error 629"<<" thad: "<<thad<<" im: "<<im<<" isrrok: "<<isRRok(im)-1<<" ierrok: "<<ieRRok(im)-1<<endl;
+        LOGGER_DEBUG("error 629,thad: {}, im: {}, isrrok: {}, ierrok: {}",thad,im,isRRok(im)-1,ieRRok(im)-1);
         float RRsmi=RRfs1.middleRows(isRRok(im)-1,ieRRok(im)-isRRok(im)+1).mean();
         int iqis=qrsFp1(isRRok(im)-1,0);
         int iqie=qrsFp1(ieRRok(im)-1,0);
-        cout<<"iqis:: "<<iqis<<"iqie:: "<<iqie<<endl;
+        LOGGER_DEBUG("iqis::{},iqie::{}",iqis,iqie);
         float sgnOklens=float(iqie-iqis)/float(fs);
 
 ////        %   --- Fetal QRS detection in backward direction starting from the end
@@ -233,7 +233,7 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
         MatrixXf tmp1=adecgBpic(seq(iqie,0,fix<-1>),0);
         MatrixXf tmp2=decgic(seq(iqie,0,fix<-1>),0);
         ////倒序切片不是block，直接作为函数参数报错，可设置临时变量
-        cout<<"error 641"<<endl;
+        LOGGER_DEBUG("error 641");
         MatrixXf qrsFb=QRSdetectorF2(tmp1,tmp2,fs,pth,RRst,RRsmi,sgnOklens,1);
         tmp1.resize(0,0);
         tmp2.resize(0,0);
@@ -247,14 +247,14 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
 ////        %   --- Fetal QRS detection in forward direction starting from the beginning
 ////        %       of the identified "good"  RR interval
         pth=0.2;
-        cout<<"error 650"<<endl;
+        LOGGER_DEBUG("error 650");
         MatrixXf qrsFf=QRSdetectorF2(adecgBpic.bottomRows(adecgBpic.rows()-iqis+1),decgic.bottomRows(decgic.rows()-iqis+1),fs,pth,RRst,RRsmi,sgnOklens,0);/////
         if(qrsFf.size()==0){
             qrsFs[ic].data.resize(0,0);
             RRfs[ic].data.resize(0,0);
             continue;
         }
-        cout<<"error 652"<<endl;
+        LOGGER_DEBUG("error 652");
         qrsFf=iqis+qrsFf.array();
         MatrixXf qrsFic=MatrixXf::Zero(1,1);
         if(qrsFb.size()==0) {
@@ -314,7 +314,7 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
                 }
             }
         }
-        cout<<"error 688"<<endl;
+        LOGGER_DEBUG("error 688");
         MatrixXf qrsFsic=qrsFic.cast<float>()/float(fs);
         MatrixXf RRfsic=diff(qrsFsic);
 
@@ -330,7 +330,7 @@ MatrixXf FecgQRSfDetCfica(const MatrixXf &x0,int fs,const MatrixXf &qrsM){
     MatrixXf maddRR=MatrixXf ::Zero(ns,1);
     MatrixXf cFMsim=MatrixXf ::Zero(ns,1);
     MatrixXf chanIqf=MatrixXf ::Zero(ns,1);
-    cout<<"error 703"<<endl;
+    LOGGER_DEBUG("error 703");
     for(int ic=0;ic<ns;ic++){
         //某通道信号质量很差，5s窗长找到胎心数量小于3，丢弃此通道，
         if(RRfs[ic].data.rows()<3){

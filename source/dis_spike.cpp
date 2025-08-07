@@ -1,4 +1,5 @@
 #include "dis_spike.h"
+#include "core/common/logger.h"
 
 //int N[48]; // rows:
 int S_y[48];// 48
@@ -13,7 +14,7 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
     int count = 0;
     int S_size = 0;
     int index;
-    printf("y_cols : %d\n",y_cols);
+    LOGGER_DEBUG("y_cols : %d\n",y_cols);
     MatrixXf  s1    =   MatrixXf ::Zero(2*(y_cols-4*win)-1,1);
     MatrixXf  s2    =   MatrixXf ::Zero(2*(y_cols-4*win)-1,1);
     MatrixXf  a1    =   MatrixXf ::Zero(y_cols-4*win,1);
@@ -24,12 +25,12 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
 //    DEBUG_STUB ;
     while (count < y_rows){ // loop 48
 #ifdef DISPIKE_LOG_ON
-        cout<<"for1 begin :   "<<endl;
+        LOGGER_DEBUG("for1 begin :   ");
 #endif
         for (int n = i; n < y_rows; ++n) {
 #ifdef DISPIKE_LOG_ON
-            cout<<"n : "<<n<<endl;
-//            cout<<"y_rows : "<<y_rows<<endl;
+            LOGGER_DEBUG("n : "<<n);
+//            LOGGER_DEBUG("y_rows : "<<y_rows);
 #endif
             if (N(n,0)==1){
                 S_y[S_size] = n;
@@ -45,9 +46,9 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
         for (int j = i; j < y_rows; ++j){
             index = j - i;
 #ifdef DISPIKE_LOG_ON
-//            cout<<" i addr :: "<<&i<<"    "<<i<<endl;
-            cout<<"  j:  "<<j<<"   i:  "<<i<<"   index:  "<<index<<endl;
-//            cout<<" co addr :: "<<&Co(index,0)<<" N addr  "<<&N(j,0)<<endl;
+//            LOGGER_DEBUG(" i addr :: "<<&i<<"    "<<i);
+            LOGGER_DEBUG("  j:  "<<j<<"   i:  "<<i<<"   index:  "<<index);
+//            LOGGER_DEBUG(" co addr :: "<<&Co(index,0)<<" N addr  "<<&N(j,0));
 #endif
             Co(index,0) = 0;
             if (N(j,0)!=0){
@@ -60,10 +61,10 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
                 s1max = s1.maxCoeff();
                 s2max = s2.maxCoeff();
                 if(isnan(s2max))
-                    cout<<"nan s2"<<endl;
+                    LOGGER_DEBUG("nan s2");
 #ifdef DISPIKE_LOG_ON
-                cout<<" s2 addr ::"<<&s2max<<endl;
-                cout<<__LINE__<<"  s1.maxCoeff():  "<<s1max<<"   s2.maxCoeff():  "<<s2max<<endl;
+                LOGGER_DEBUG(" s2 addr ::"<<&s2max);
+                LOGGER_DEBUG(__LINE__<<"  s1.maxCoeff():  "<<s1max<<"   s2.maxCoeff():  "<<s2max);
 #endif
                 if (s1max>s2max){
                     Co(index,0) = s1max;
@@ -82,9 +83,9 @@ void dis_spike(const MatrixXf &y,float p,MatrixXf & S){
             }
         }
 #ifdef DISPIKE_LOG_ON
-        cout<<"for2 end!!!   "<<endl;
-//        cout<<"i : "<<i<<endl;
-//        cout<<"count : "<<count<<endl;
+        LOGGER_DEBUG("for2 end!!!   ");
+//        LOGGER_DEBUG("i : "<<i);
+//        LOGGER_DEBUG("count : "<<count);
 #endif
     }
     MatrixXf Sy(S_size,y_cols);

@@ -1,4 +1,5 @@
 #include "FecgImpArtCanc.h"
+#include "core/common/logger.h"
 #include <stdlib.h>
 #include "constant.h"
 //MatrixXf Medfilt1(MatrixXf x,int m){
@@ -102,7 +103,7 @@ MatrixXi find0(MatrixXf a){
  */
 MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
 #ifdef FECGIMPARTCANC_LOG_ON
-    cout<<"ImpArtElimS begin"<<endl;
+    LOGGER_DEBUG("ImpArtElimS begin");
 #endif
     int nr=x.rows();
     int nc=x.cols();
@@ -116,11 +117,11 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
     MatrixXf xc=x;
     wm=2*int(floor(float(wm)/float(2)))+1;
 #ifdef FECGIMPARTCANC_LOG_ON
-    cout<<"medfilt1mit begin"<<endl;
+    LOGGER_DEBUG("medfilt1mit begin");
 #endif
     MatrixXf xmed=medfilt1mit(xc,wm,1);
 #ifdef FECGIMPARTCANC_LOG_ON
-    cout<<"medfilt1mit is right"<<endl;
+    LOGGER_DEBUG("medfilt1mit is right");
 #endif
     //xc : n*1  xmed: n*1 median
     MatrixXf xad=(xc.array()-xmed.array()).abs();
@@ -128,7 +129,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
     xc = xc - xmed;
     if (a1.isZero()){
         Elims_w = 1;
-        cout<<"ImpArtElimS error : a1 is all 0 in FecgImpArtCanc !"<<endl;
+        LOGGER_DEBUG("ImpArtElimS error : a1 is all 0 in FecgImpArtCanc !");
         return xc;
     }
     // FIXME: ???????????????
@@ -146,9 +147,9 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
     MatrixXf in = xad.array()-the*xadm;
     MatrixXi kv=find0(in);
 #ifdef FECGIMPARTCANC_LOG_ON
-    cout<<"if begin"<<endl;
-    cout<<"kv.size:"<<kv.rows()<<"*"<<kv.cols()<<endl;
-    cout<<"kv:"<<kv<<endl;
+    LOGGER_DEBUG("if begin");
+    LOGGER_DEBUG("kv.size:"<<kv.rows()<<"*"<<kv.cols());
+    LOGGER_DEBUG("kv:"<<kv);
 #endif
     // XXX: 有什么作用，该怎么处理
     if(kv.size()!=0){
@@ -156,17 +157,17 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
         while(i<=kv.size()){
             float iivx = kv(i-1,0);
 #ifdef FECGIMPARTCANC_LOG_ON
-            cout<<"iivx:"<<iivx<<endl;
+            LOGGER_DEBUG("iivx:"<<iivx);
 #endif
             while(i<kv.size() && kv(i,0)==kv(i-1,0)+1)
                 i++;
             float ifvx=kv(i-1,0);
 #ifdef FECGIMPARTCANC_LOG_ON
-            cout<<"ifvx:"<<ifvx<<endl;
+            LOGGER_DEBUG("ifvx:"<<ifvx);
 #endif
             float xck=(xc(int(max(iivx-1,0)),0)+xc(int(min(ifvx+1,n-1)),0))/float(2);
 #ifdef FECGIMPARTCANC_LOG_ON
-            cout<<"xck:"<<xck<<endl;
+            LOGGER_DEBUG("xck:"<<xck);
 #endif
             xc.middleRows(iivx,ifvx-iivx+1).array()=xck;
             i++;
@@ -186,7 +187,7 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
 //    Xb = filtfilt(b11,a11,xc.col(0));
 
 #ifdef FECGIMPARTCANC_LOG_ON
-    cout<<"ImpArtElimS is right"<<endl;
+    LOGGER_DEBUG("ImpArtElimS is right");
 #endif
     xmed.resize(0,0);
     xad.resize(0,0);
@@ -206,21 +207,21 @@ MatrixXf ImpArtElimS(MatrixXf x,float the,int wm,int pvsc,int &Elims_w){
 */
 MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
 //    if (x.cols()!= CHANNELS){
-//        cout<<"FecgImpArtCanc error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-////        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("FecgImpArtCanc error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+////        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        offline_on += 1;
 //        return x;
 //    }
     if(!x.any()){
-        cout<<"FecgImpArtCanc error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgImpArtCanc error :input data is all 0!");
         offline_on += 1;
         return x;
     }
     if(fs!=FS){
-        cout<<"FecgImpArtCanc error :input fs is not FS!"<<endl;
-        cout<<"input fs is:"<<fs<<endl;
-        cout<<"FS is:"<<FS<<endl;
+        LOGGER_DEBUG("FecgImpArtCanc error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is:{}",fs);
+        LOGGER_DEBUG("FS is:{}",FS);
         offline_on += 1;
         return x;
     }
@@ -239,7 +240,7 @@ MatrixXf FecgImpArtCanc(MatrixXf x,int fs,int &offline_on){
     int Elims_w = 0;
     for(int i=0;i<ns;i++){
 #ifdef FECGIMPARTCANC_LOG_ON
-        cout<<"it is "<<i<<" times ImpArtElimS begin:\n"<<endl;
+        LOGGER_DEBUG("it is "<<i<<" times ImpArtElimS begin:\n");
 #endif
         // Jason.Chen ??????????????????????????
         Xc.col(i)=ImpArtElimS(x.col(i),the,wm,pvsc,Elims_w);

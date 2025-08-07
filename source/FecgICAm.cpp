@@ -1,6 +1,7 @@
 
 #include "FecgICAm.h"
 #include "constant.h"
+#include "core/common/logger.h"
 #include <random>
 
 //定义一个求矩阵每列标准差的函数，其中A为被求列标准差的矩阵，OutputMatrix为求出的列标准差
@@ -35,22 +36,22 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     srand(1);
     static int numVars = X.rows();
     static int numSamples  = X.cols();
-    //std::cout << "X:\n" << X << std::endl; 
+    //LOGGER_DEBUG( "X:\n" << X << ); 
     int maxNumIter = 200;
     int iter = 0;
     float absCos;
     cerr = 0;
 //#ifdef FecgICAmf_LOG_ON
-//    cout << "Q:" << Q << endl;
+//    SPDLOG_DEBUG( "Q:" << Q << endl;
 //#endif
     static int numOfIC = numVars;
 //    int a1 = 1;
     static float  epsilon= 0.0001;
     MatrixXf w1(numVars,1);
 //#ifdef FecgICAmf_LOG_ON
-//    printf("FastIca, cosh , deflationary \n");
-//    printf("epsilon=%12.6f \n", epsilon);
-//    printf("numVars: %d \n",numVars);
+//    LOGGER_DEBUG("FastIca, cosh , deflationary \n");
+//    LOGGER_DEBUG("epsilon=%12.6f \n", epsilon);
+//    LOGGER_DEBUG("numVars: %d \n",numVars);
 //#endif
 //    MatrixXf W(numVars,numVars);
 //    W.setZero(numVars,numVars);
@@ -60,15 +61,15 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
         }
         w1(i,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;// 1*n
     }
-    //cout << "w1:\n" << w1 << std::endl; 
+    //SPDLOG_DEBUG( "w1:\n" << w1 << ); 
     float n;
-//    cout<<"ICA1"<<endl;
+//    LOGGER_DEBUG("ICA1");
     float *tanh_dynamic_array = new float [X.cols()] ; // jason
     float *tanh2_dynamic_array = new float [X.cols()] ;
     for (int ic = 0; ic < numOfIC; ++ic) {
         w = w1;
 #ifdef FecgICAmf_LOG_ON
-        cout<<"random w is："<<w<<endl;
+        LOGGER_DEBUG("random w is："<<w);
 #endif
         w = w/w.norm();
         for (int j = 0; j < numVars; j++) {
@@ -144,9 +145,9 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
 //            n = Tanh2.sum();
 //            if (offline_times > 0){
 //                DEBUG("-------------->>>>>>ER ICAm coshFpDeIca continue 299<<<<<<--------------");
-//                cout<<"w1.rows(): "<<w1.rows()<<"w1.cols(): "<<w1.cols()<<endl;
-//                cout<<"w2.rows(): "<<w2.rows()<<"w2.cols(): "<<w2.cols()<<endl;
-//                cout<<"w.rows(): "<<w.rows()<<"w.cols(): "<<w.cols()<<endl;
+//                LOGGER_DEBUG("w1.rows(): "<<w1.rows()<<"w1.cols(): "<<w1.cols());
+//                LOGGER_DEBUG("w2.rows(): "<<w2.rows()<<"w2.cols(): "<<w2.cols());
+//                LOGGER_DEBUG("w.rows(): "<<w.rows()<<"w.cols(): "<<w.cols());
 //                continue;
 //            }
             ///这已经错了
@@ -157,9 +158,9 @@ void coshFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
         if (1-absCos>=epsilon)
             cerr = 1;
         if(cerr){
-            printf("Component=%3d\n",ic+1);
-            printf("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
-            printf("  ==> Convergence failure!\n");
+            LOGGER_DEBUG("Component=%3d\n",ic+1);
+            LOGGER_DEBUG("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
+            LOGGER_DEBUG("  ==> Convergence failure!\n");
         }
     }
     delete [] tanh_dynamic_array ;
@@ -184,8 +185,8 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     int numOfIC = numVars;
     float  epsilon= 0.0001;
 #ifdef FecgICAmf_LOG_ON
-    printf("FastIca, cosh , deflationary \n");
-    printf("epsilon=%12.6f \n", epsilon);
+    LOGGER_DEBUG("FastIca, cosh , deflationary \n");
+    LOGGER_DEBUG("epsilon=%12.6f \n", epsilon);
 #endif
     MatrixXf W(numVars,numVars);
     W.setZero(numVars,numVars);
@@ -194,14 +195,14 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
     for (int j = 0; j < numVars; j++) {
         w1(j,0) = static_cast<float>(rand()) / RAND_MAX - 0.5;
     }
-    cout << "w1:\n" << w1 << std::endl;
+    SPDLOG_DEBUG( "w1:{}",w1);
     MatrixXf ZW3;
     MatrixXf wOld(numVars,1);
     MatrixXf absCos_Matrix;
 
     for (int ic = 0; ic < numOfIC; ++ic) {
 #ifdef FecgICAmf_LOG_ON
-        printf("Component=%3d\n",ic);
+        LOGGER_DEBUG("Component=%3d\n",ic);
 #endif
         w = w1;
         w = w/w.norm();
@@ -227,15 +228,15 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
             w = w/w.norm();
         }
 #ifdef FecgICAmf_LOG_ON
-        printf("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
+        LOGGER_DEBUG("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
 #endif
         W.col(ic)= w;
         if (1-absCos>=epsilon)
             cerr = 1;
         if(cerr){
-            printf("Component=%3d\n",ic+1);
-            printf("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
-            printf("  ==> Convergence failure!\n");
+            LOGGER_DEBUG("Component=%3d\n",ic+1);
+            LOGGER_DEBUG("'numIt=%3d,%9.6f\n",iter+1, 1-absCos);
+            LOGGER_DEBUG("  ==> Convergence failure!\n");
         }
     }
 //    if (offline_times > 0){
@@ -253,21 +254,21 @@ void kurtFpDeIca(const MatrixXf X,Ref<MatrixXf> ica,int &cerr){
 MatrixXf FecgICAm( MatrixXf & X,int fs,int &offline_err){
 //    MatrixXf X(x_row,x_col);
 //    if (X.rows()!=OFF_WINDOW_SIZE_K || X.cols()!= CHANNELS*(2*R_DELAY+1)){
-//        cout<<"FecgICAm error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<X.rows()<<","<<X.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<OFF_WINDOW_SIZE_K<<","<<CHANNELS*(2*R_DELAY+1)<<")"<<endl;
+//        LOGGER_DEBUG("FecgICAm error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<X.rows()<<","<<X.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<OFF_WINDOW_SIZE_K<<","<<CHANNELS*(2*R_DELAY+1)<<")");
 //        offline_err = 1;
 //        return X;
 //    }
     if(!X.any() || (X.array().isNaN().any())){
-        cout<<"FecgICAm error :input data is all 0 nan!"<<endl;
+        LOGGER_DEBUG("FecgICAm error :input data is all 0 nan!");
         offline_err = 1;
         return X;
     }
     if(fs!=FS){
-        cout<<"FecgICAm error :input fs is not FS!"<<endl;
-        cout<<"input fs is:"<<fs<<endl;
-        cout<<"FS is:"<<FS<<endl;
+        LOGGER_DEBUG("FecgICAm error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is:{}",fs);
+        LOGGER_DEBUG("FS is:{}",FS);
         offline_err = 1;
         return X;
     }

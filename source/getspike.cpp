@@ -1,4 +1,5 @@
 #include "getspike.h"
+#include "core/common/logger.h"
 
 
 float spikethresh(const MatrixXf &x0){
@@ -352,9 +353,9 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
 //        [~,L2] = findpeaks(yp,'minpeakheight',18,'MINPEAKDISTANCE',peakinterval);
 //        MatrixXi L3=setdiff(L1,L2);
 //        if (!L2.any())
-//            cout<<"L2 is empty!"<<L2<<endl;
+//            LOGGER_DEBUG("L2 is empty!"<<L2);
 //        else
-//            cout<<"L2 is not empty!"<<L2<<endl;
+//            LOGGER_DEBUG("L2 is not empty!"<<L2);
         L=L1;
         thres=th1;
     }
@@ -366,9 +367,9 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
 //        [~,L2i] = findpeaks(yn,'minpeakheight',18,'MINPEAKDISTANCE',peakinterval);
 //        MatrixXi L3i=setdiff(L1i,L2i);
 //        if (!L2i.any())
-//            cout<<"L2i is empty!"<<L2i<<endl;
+//            LOGGER_DEBUG("L2i is empty!"<<L2i);
 //        else
-//            cout<<"L2 is not empty!"<<L2i<<endl;
+//            LOGGER_DEBUG("L2 is not empty!"<<L2i);
         L=L1i;
         ////x是返回的yc(i,:)
         x=-x;
@@ -379,9 +380,9 @@ cell getspike(Ref<MatrixXf> x,int fs ,int peakinterval){
     L=L.array()+ 2*win;
 
     if (float(L.size())<float(x_jd_length)/(float(fs)*float(1.5))){
-        cout<<"float(L.size() : "<<float(L.size())<<"  <  "<<"float(x_jd_length)/(float(fs)*float(1.5)) :  "
-            <<float(x_jd_length)<<" / ("<<float(fs)<<" * "<<float(1.5)<<" ) "<<endl;
-        printf("Heart rate below 40!!!");
+        LOGGER_DEBUG("float(L.size()): {} < float(x_jd_length)/(float(fs)*1.5): {}/({}*1.5)", 
+              static_cast<float>(L.size()), x_jd_length, fs);
+        LOGGER_DEBUG("Heart rate below 40!!!");
         cell F;
         F.data=MatrixXf ::Zero(0,0);
         F.size=0;

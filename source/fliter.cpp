@@ -79,9 +79,9 @@ MatrixXf filter1(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x,const Mat
  */
 MatrixXf filtfilt(const MatrixXf &b,const MatrixXf &a,const MatrixXf &x){
     int npts=x.rows();
-//    cout<<npts<<endl;
+//    LOGGER_DEBUG(npts);
     int l=b.cols();
-//    cout<<"l===="<<l<<endl;
+//    LOGGER_DEBUG("l===="<<l);
     MatrixXf b1=b/a(0,0);
     MatrixXf a1=a/a(0,0);
     int nb=b.rows();

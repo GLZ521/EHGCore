@@ -2,6 +2,8 @@
 // Created by lidon on 2023/12/14.
 //
 #include "cfica.h"
+#include "core/common/logger.h"
+
 #define fix(x) int((x)>0? floor(x): ceil(x))
 
 int findTransformLength(const int m){
@@ -42,7 +44,7 @@ void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
     if(!(x0.array()-y0.array()).any()){
         if(len<=1){
             if(len==0){
-                cout<<"error xcorr x==0"<<endl;
+                LOGGER_DEBUG("error xcorr x==0");
                 return;
             }else{
                 x1=x0.transpose();
@@ -61,13 +63,13 @@ void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
         MatrixXcd y_temp(m2,1);
         y_temp.real()=y11.cwiseAbs2().real();
         y_temp.imag().setZero();
-//        cout<<"ytemp:: "<<y_temp<<endl;
+//        LOGGER_DEBUG("ytemp:: "<<y_temp);
         MatrixXcd R1(m2,1);
         fftw_plan inv_plan = fftw_plan_dft_2d(1,m2,(fftw_complex *)y_temp.data(), (fftw_complex *)R1.data(), FFTW_BACKWARD, FFTW_ESTIMATE);
         fftw_execute(inv_plan);
         fftw_destroy_plan(inv_plan);
         MatrixXf R=R1.real().cast<float>();
-//        cout<<"R:: "<<R<<endl;
+//        LOGGER_DEBUG("R:: "<<R);
         R=R/m2;
         out=MatrixXf ::Zero(2*mxl+1,1);
         out.topRows(mxl)=R.middleRows(m2-mxl,mxl);
@@ -79,7 +81,7 @@ void xcorr(const MatrixXf &x0,const MatrixXf &y0,MatrixXf &out,int option){
     }else{//x!=y
         if(len<=1 || len1<=1){
             if(len==0 || len1==0 || len!=len1){
-                cout<<"error xcorr x==0 || y==0 || lenx!=leny"<<endl;
+                LOGGER_DEBUG("error xcorr x==0 || y==0 || lenx!=leny");
                 return;
             }else{
                 x1=x0.transpose();
@@ -187,7 +189,7 @@ void circshift(float *a, int p,int len )
 
 void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixXf &yout){
 
-//    cout<<"start cfica::"<<endl;
+//    LOGGER_DEBUG("start cfica::");
     double start=clock();
     MatrixXf ref=refer/sqrt(refer.array().square().mean());
     int ICnum=x.rows();
@@ -257,7 +259,7 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             float  *y_a=y.data(); ///transfer y from matrix to array
             for(int k=1;k<=IClen-1;k++){
                 if(k==1){
-//                    cout<<"进入大循环"<<endl;
+//                    LOGGER_DEBUG("进入大循环");
                 }
                 memcpy(&tkt_a[0], &y_a[0], (unsigned int)len * sizeof(float ));
                 circshift(tkt_a,-k,len);
@@ -280,7 +282,7 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
             }
             double loop1=clock();
             double loopdu = (double)(loop1 - loop0) / CLOCKS_PER_SEC;
-            printf("loop time is %f seconds\n", loopdu);
+            LOGGER_DEBUG("loop time is %f seconds\n", loopdu);
             gdg2=float(-2)*sumgd2/float(IClen);
         }
 #ifdef CFICA_LOG_ON
@@ -304,11 +306,11 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
 #endif
         float wchange=abs(abs((w.transpose()*oldw)(0,0))-1);
         if(wchange<OverValue){
-//            cout<<"Converged after " << loop<<" iteration"<<endl;
+//            LOGGER_DEBUG("Converged after " << loop<<" iteration");
             flag=0;
         }
         if(loop>=maxIter){
-            cout<<"After "<<loop <<" iteration, still cannot convergent."<<endl;
+            LOGGER_DEBUG("After {} iteration, still cannot convergent.",loop);
             flag=0;
         }
         if(decrease==1&&loop>=10){
@@ -336,5 +338,5 @@ void cfica(const MatrixXf &x,const MatrixXf &refer,int fs,MatrixXf &wout,MatrixX
 #endif
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
-//    printf("cfica time is %f seconds\n", duration);
+//    LOGGER_DEBUG("cfica time is %f seconds\n", duration);
 }

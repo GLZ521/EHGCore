@@ -27,29 +27,29 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
         iTemp(i,0)=i;
     }
     MatrixXi yFinite=(!yTemp.array().isNaN()).cast<int>();
-//    cout<<"yFinite::"<<endl;
-//    cout<<yFinite<<endl;
+//    LOGGER_DEBUG("yFinite::");
+//    LOGGER_DEBUG(yFinite);
     MatrixXi uneq=(yTemp.topRows(len-1).array()!=yTemp.bottomRows(len-1).array()).cast<int>();
-//    cout<<"uneq::"<<endl;
-//    cout<<uneq<<endl;
+//    LOGGER_DEBUG("uneq::");
+//    LOGGER_DEBUG(uneq);
     MatrixXi yF_tmp=yFinite.topRows(len-1)+yFinite.bottomRows(len-1);
     MatrixXi iNeq_tmp=find_loc((uneq.array()*yF_tmp.array()).cast<float>());//////////
     MatrixXi iNeq=MatrixXi ::Zero(iNeq_tmp.rows()+1,1);
     iNeq.bottomRows(iNeq_tmp.rows())=iNeq_tmp.array()+1;
-//    cout<<"iNeq::"<<endl;
-//    cout<<iNeq<<endl;
+//    LOGGER_DEBUG("iNeq::");
+//    LOGGER_DEBUG(iNeq);
     iTemp=iTemp(iNeq.col(0),0);
-//    cout<<"iTemp::"<<endl;
-//    cout<<iTemp;
+//    LOGGER_DEBUG("iTemp::");
+//    LOGGER_DEBUG(iTemp;
     MatrixXf ytt=yTemp(iTemp.col(0),0);
     MatrixXf yt=diff(ytt);
     MatrixXf s=yt.cwiseSign().cast<float>();
     MatrixXi iMax=1+find_loc(-1*diff(s)).array();
-//    cout<<"iMax  "<<iMax<<endl;
+//    LOGGER_DEBUG("iMax  "<<iMax);
 //    MatrixXi iAny=1+find_loc((s.topRows(s.rows()-1).array()!=s.bottomRows(s.rows()-1).array()).cast<int>()).array();
     iPk=iTemp(iMax.col(0),0).array()-1;
-//    cout<<"iPk::"<<endl;
-//    cout<<iPk<<endl;
+//    LOGGER_DEBUG("iPk::");
+//    LOGGER_DEBUG(iPk);
 }
 
 
@@ -63,8 +63,8 @@ void removePeaksBelowMinPeakHeight(const MatrixXf &y,MatrixXi &iPk,float th){
 }
 
 void removePeaksBelowThreshold(const MatrixXf &y,MatrixXi &iPk){
-//    cout<<"new iPk"<<endl;
-//    cout<<iPk<<endl;
+//    LOGGER_DEBUG("new iPk");
+//    LOGGER_DEBUG(iPk);
     MatrixXf base=MatrixXf ::Zero(iPk.rows(),1);
     for(int i=0;i<iPk.rows();i++){
         if(y(iPk(i,0)-1,0)>y(iPk(i,0)+1,0))
@@ -126,19 +126,19 @@ void findPeaks(const MatrixXf &y0,float th,int peakInterval,MatrixXi &Loc){
     MatrixXi iPk(1,1);
     iPk<<1;
     getAllPeaks(y,iPk);
-//    cout<<"1"<<endl;
+//    LOGGER_DEBUG("1");
     removePeaksBelowMinPeakHeight(y,iPk,th);
-//    cout<<"removePeaksBelowMinPeakHeight:::"<<endl;
-//    cout<<iPk<<endl;
+//    LOGGER_DEBUG("removePeaksBelowMinPeakHeight:::");
+//    LOGGER_DEBUG(iPk);
     removePeaksBelowThreshold(y,iPk);
-//    cout<<"3"<<endl;
+//    LOGGER_DEBUG("3");
     if(iPk.size()==0){
         Loc.resize(0,0);
     }else {
         MatrixXi idx(1, 1);
         idx << 1;
         findPeaksSeparatedByMoreThanMinPeakDistance(y, x, iPk, peakInterval, idx);
-//        cout << 4 << endl;
+//        SPDLOG_DEBUG( 4 << endl;
         MatrixXi ipk1 = iPk(idx.col(0), 0);
         Loc = x(ipk1.col(0), 0);
     }

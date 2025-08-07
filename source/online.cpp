@@ -3,6 +3,7 @@
 //
 #include "online.h"
 #include "offline.h"
+#include "core/common/logger.h"
 
 //int fs = 1000;
 //int inter=2;
@@ -84,42 +85,42 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     fs = FS;
     int offline_on_before = offline_on;
 //    if (ECG.rows()!=WINDOW_SIZE || ECG.cols()!= CHANNELS){
-//        cout<<"online error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("online error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<ECG.rows()<<","<<ECG.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        offline_on += 1;
 //    }
     if(!ECG.any() || (ECG.array().isNaN().any())){
-        cout<<"online error :input data is all 0 or nan!"<<endl;
+        LOGGER_DEBUG("online error :input data is all 0 or nan!");
         offline_on += 1;
         return ;
     }
     if(fs!=FS){
-        cout<<"online error :input fs is not FS!"<<endl;
-        cout<<"input fs is"<<fs<<endl;
-        cout<<"FS is"<<FS<<endl;
+        LOGGER_DEBUG("online error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is{}",fs);
+        LOGGER_DEBUG("FS is{}",FS);
         offline_on += 1;
         return ;
     }
     if(R!=R_DELAY){
-        cout<<"online error :input R is not R_DELAY!"<<endl;
-        cout<<"input R is"<<R<<endl;
-        cout<<"R_DELAY is"<<R_DELAY<<endl;
+        LOGGER_DEBUG("online error :input R is not R_DELAY!");
+        LOGGER_DEBUG("input R is{}",R);
+        LOGGER_DEBUG("R_DELAY is{}",R_DELAY);
         offline_on += 1;
         return ;
     }
     if((Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
-        cout<<"online Qm, wm, Qf, wf error"<<endl;
+        LOGGER_DEBUG("online Qm, wm, Qf, wf error");
         offline_on += 1;
         return ;
     }
     if(num_m<0 || num_m>=CHANNELS || num_f<0 || num_f>=CHANNELS){
-        cout<<"online num_m,num_f error"<<endl;
+        LOGGER_DEBUG("online num_m,num_f error");
         offline_on += 1;
         return ;
     }
 #ifdef ONLINE_LOG_ON
-    cout<<"-----------------online begin-----------------"<<endl;
+    LOGGER_DEBUG("-----------------online begin-----------------");
 #endif
     ///母亲和胎儿心拍间隔
     MatrixXi Heart_gap_m,Heart_gap_f;
@@ -137,18 +138,18 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     // MatrixXf filtered_data = FecgDetrFilt(X, fs);
     X = FecgNotchFilt(X,fs,larger);
 #ifdef ONLINE_LOG_ON
-    cout<<"FecgImpArtCanc is right"<<endl;
+    LOGGER_DEBUG("FecgImpArtCanc is right");
 #endif
     if (offline_on - offline_on_before){
-        cout<<"FecgImpArtCanc error !!"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("FecgImpArtCanc error !!");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
 #ifdef ONLINE_TIME
     double finish0   = clock();
     double duration0 = (double)(finish0 - start)*1000 / CLOCKS_PER_SEC;
-    printf("online FecgImpArtCanc time is %f ms\n", duration0);
+    LOGGER_DEBUG("online FecgImpArtCanc time is %f ms\n", duration0);
 #endif
     ///低通滤波
     /*if(larger){
@@ -168,23 +169,23 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         larger = larger_new;
         X = X* larger;
     }*/
-    cout<<"larger right"<<endl;
+    LOGGER_DEBUG("larger right");
     ///若yanchibaihua出错，则offline_on_before比offline_on小一
     offline_on_before = offline_on;
     MatrixXf Zm   =   yanchibaihua(X.transpose(),R,Qm,offline_on);
     if ((offline_on - offline_on_before) || Zm.array().isNaN().any()){
-        cout<<"yanchibaihua error !!"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("yanchibaihua error !!");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
 #ifdef ONLINE_LOG_ON
-    cout<<"yanchibaihua is right"<<endl;
+    LOGGER_DEBUG("yanchibaihua is right");
 #endif
 #ifdef ONLINE_TIME
     double start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
-    printf("online yanchibaihua time is %f ms\n", duration0);
+    LOGGER_DEBUG("online yanchibaihua time is %f ms\n", duration0);
 #endif
     MatrixXf Se   =   wm*Zm;
     Se=Se.transpose().eval();
@@ -194,36 +195,36 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 //    Se.resize(0,0);
 #ifdef ONLINE_LOG_ON
     DEBUG("< Se.rows():   "<<Se.rows()<<"  Se.cols():   "<<Se.cols());
-    cout<<"mother ica count is right"<<endl;
+    LOGGER_DEBUG("mother ica count is right");
 #endif
     ///检测母亲心电，输出通道最好的序列
     qrsM =   FecgQRSmDet(Se,fs,indexm);
 #ifdef ONLINE_TIME
     finish0   = clock();
     duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
-    printf("online FecgQRSmDet time is %f ms\n", duration0);
+    LOGGER_DEBUG("online FecgQRSmDet time is %f ms\n", duration0);
 #endif
 #ifdef ONLINE_LOG_ON
-    cout<<"qrsM:"<<qrsM<<endl;
-    cout<<"qrsM.size():"<<qrsM.size()<<endl;
+    LOGGER_DEBUG("qrsM:"<<qrsM);
+    LOGGER_DEBUG("qrsM.size():"<<qrsM.size());
 #endif
     ///由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此步长取5s，暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
     ///母亲心率低于36和高于36*5=180报错
     int mECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE));
     int mECGmax = mECGmin*5;
     /*if(qrsM.size()<=MOTHER_THRE){
-        cout<<"qrsM:"<<qrsM<<endl;
-        cout<<"qrsM.size():"<<qrsM.size()<<endl;
-        cout<<"mother heart rate <="<<mECGmin<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("qrsM:"<<qrsM);
+        LOGGER_DEBUG("qrsM.size():"<<qrsM.size());
+        LOGGER_DEBUG("mother heart rate <="<<mECGmin<<"times/min");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
     else if(qrsM.size()>MOTHER_THRE*4){
-        cout<<"qrsM:"<<qrsM<<endl;
-        cout<<"qrsM.size():"<<qrsM.size()<<endl;
-        cout<<"mother heart rate >"<<mECGmax<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("qrsM:"<<qrsM);
+        LOGGER_DEBUG("qrsM.size():"<<qrsM.size());
+        LOGGER_DEBUG("mother heart rate >"<<mECGmax<<"times/min");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
@@ -232,15 +233,15 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         //RRm = RR_count(qrsM,Heart_gap_m,FS,ECG.rows(),mhr);
     }*/
     /*if(mhr<=mECGmin||mhr>=mECGmax){
-        cout<<"mother heart rate is "<<mhr<<" times/min"<<endl;
-        cout<<"qrsM:"<<qrsM<<endl;
-        cout<<"mother heart rate is not in 36-180 times/min";
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("mother heart rate is "<<mhr<<" times/min");
+        LOGGER_DEBUG("qrsM:"<<qrsM);
+        LOGGER_DEBUG("mother heart rate is not in 36-180 times/min";
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }*/
 #ifdef ONLINE_LOG_ON
-    cout<<"FecgQRSmDet is right"<<endl;
+    LOGGER_DEBUG("FecgQRSmDet is right");
 #endif
     ///输出滤波后的通道质量最好的原始信号
     Semf=X.col(indexm);
@@ -251,16 +252,16 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
-    printf("online FecgQRSmCanc time is %f ms\n", duration0);
+    LOGGER_DEBUG("online FecgQRSmCanc time is %f ms\n", duration0);
 #endif
     if (offline_on - offline_on_before){
-        cout<<"FecgQRSmCanc in online is wrong"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("FecgQRSmCanc in online is wrong");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
 #ifdef ONLINE_LOG_ON
-    cout<<"FecgQRSmCanc is right"<<endl;
+    LOGGER_DEBUG("FecgQRSmCanc is right");
 #endif
     ///输出质量最好的母亲心电
     // TODO：选通道的效果有问题，这里需要讨论
@@ -278,17 +279,17 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_TIME
     finish0   = clock();
     duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
-    printf("online derivative time is %f ms\n", duration0);
+    LOGGER_DEBUG("online derivative time is %f ms\n", duration0);
 #endif
     ///延迟白化,延迟需不需要，看测试
     MatrixXf Z    =   yanchibaihua(Xr.transpose(),R,Qf,offline_on);
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
-    printf("online yanchibaihua time is %f ms\n", duration0);
+    LOGGER_DEBUG("online yanchibaihua time is %f ms\n", duration0);
 #endif
 #ifdef ONLINE_LOG_ON
-    cout<<"yanchibaihua is right"<<endl;
+    LOGGER_DEBUG("yanchibaihua is right");
 //    char * loadpath = "F:/1.txt";
 //    file_output(loadpath,Z);
 #endif
@@ -299,35 +300,35 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #ifdef ONLINE_LOG_ON
 //    loadpath = "F:/2.txt";
 //    file_output(loadpath,Ser);
-    cout<<"fetal ica count is right"<<endl;
+    LOGGER_DEBUG("fetal ica count is right");
 #endif
     ///检测胎儿心电
     MatrixXf qrsFcfica = FecgQRSfDet(Ser,fs,qrsM.cast<float>(),indexm);
 #ifdef ONLINE_TIME
     finish0   = clock();
     duration0 = (double)(finish0 - start0)*1000 / CLOCKS_PER_SEC;
-    printf("online FecgQRSfDet time is %f ms\n", duration0);
+    LOGGER_DEBUG("online FecgQRSfDet time is %f ms\n", duration0);
 #endif
 #ifdef ONLINE_LOG_ON
-    cout<<"FecgQRSfDet is right"<<endl;
+    LOGGER_DEBUG("FecgQRSfDet is right");
 #endif
     ///胎儿心率低于48和高于48*5=240报错
     int fECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE));
     int fECGmax = fECGmin*5;
     qrsf=(qrsFcfica*float(fs)).cast<int>();
     /*if(qrsf.size()<FETAL_THRE){
-        cout<<"qrsf:"<<qrsf<<endl;
-        cout<<"qrsf.size():"<<qrsf.size()<<endl;
-        cout<<"fetal heart rate <"<<fECGmin<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("qrsf:"<<qrsf);
+        LOGGER_DEBUG("qrsf.size():"<<qrsf.size());
+        LOGGER_DEBUG("fetal heart rate <"<<fECGmin<<"times/min");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
     else if(qrsf.size()>FETAL_THRE*5){
-        cout<<"qrsf:"<<qrsf<<endl;
-        cout<<"qrsf.size():"<<qrsf.size()<<endl;
-        cout<<"fetal heart rate >"<<fECGmax<<"times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("qrsf:"<<qrsf);
+        LOGGER_DEBUG("qrsf.size():"<<qrsf.size());
+        LOGGER_DEBUG("fetal heart rate >"<<fECGmax<<"times/min");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
@@ -336,10 +337,10 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
         //RRf = RR_count(qrsf,Heart_gap_f,FS,ECG.rows(),fhr);
     }*/
     /*if(fhr<=fECGmin||fhr>=fECGmax){
-        cout<<"fetal heart rate is "<<fhr<<" times/min"<<endl;
-        cout<<"qrsf:"<<qrsf<<endl;
-        cout<<"fetal heart rate is not in 48-240 times/min"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("fetal heart rate is "<<fhr<<" times/min");
+        LOGGER_DEBUG("qrsf:"<<qrsf);
+        LOGGER_DEBUG("fetal heart rate is not in 48-240 times/min");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }*/
@@ -411,18 +412,18 @@ if (npp <= 0 || npd <= 0) {  // 理论上不会触发，因有max(10,...)
 #ifdef ONLINE_TIME
     start0   = clock();
     duration0 = (double)(start0 - finish0)*1000 / CLOCKS_PER_SEC;
-    printf("online FecgQRSfCanc time is %f ms\n", duration0);
+    LOGGER_DEBUG("online FecgQRSfCanc time is %f ms\n", duration0);
 #endif
     if (offline_on - offline_on_before){
-        cout<<"FecgQRSfCanc in online is wrong"<<endl;
-        cout<<"use next-step data to try online!"<<endl;
+        LOGGER_DEBUG("FecgQRSfCanc in online is wrong");
+        LOGGER_DEBUG("use next-step data to try online!");
         offline_on += 1;
         return;
     }
 #ifdef ONLINE_LOG_ON
 //    loadpath = "F:/3.txt";
 //    file_output(loadpath,Sef_all);
-    cout<<"FecgQRSfCanc is right"<<endl;
+    LOGGER_DEBUG("FecgQRSfCanc is right");
 #endif
     Xr.resize(0,0);
 
@@ -432,11 +433,12 @@ if (npp <= 0 || npd <= 0) {  // 理论上不会触发，因有max(10,...)
 //    MatrixXf::Index   maxIndex;
 //    Ser_tmp.maxCoeff(&maxIndex);
     Sef=Sef_all;
-//    cout<<"qrsM"<<qrsM<<endl;
-//    cout<<"qrsFcfica"<<qrsFcfica<<endl;
+//    LOGGER_DEBUG("qrsM"<<qrsM);
+//    LOGGER_DEBUG("qrsFcfica"<<qrsFcfica);
     double finish   = clock();
     double duration = (double)(finish - start) / CLOCKS_PER_SEC;
     ontime += duration;
-    DEBUG("online success!") ;
-    printf("online time is %f seconds\n", duration);
+    LOGGER_DEBUG("online success!") ;
+    LOGGER_DEBUG("online time is {} seconds", duration);
+    
 }

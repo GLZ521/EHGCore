@@ -23,23 +23,23 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
     }
     int k=floor(float(Nx-b)/(a-b));
     int Lmin=a-b;
-//    cout<<a<<" "<<b<<" "<<c<<" "<<n<<" "<<k<<" "<<Lmin<<" "<<endl;
+//    LOGGER_DEBUG(a<<" "<<b<<" "<<c<<" "<<n<<" "<<k<<" "<<Lmin<<" ");
     MatrixXi xstart(k,1);
     for(int i=0;i<k;i++){
         xstart(i,0)=1+i*Lmin;
     }
     MatrixXi xend=xstart.array()+a-1;
-//    cout<<"start::"<<endl;
-//    cout<<xstart<<endl;
-//    cout<<"xend::"<<endl;
-//    cout<<xend<<endl;
+//    LOGGER_DEBUG("start::");
+//    LOGGER_DEBUG(xstart);
+//    LOGGER_DEBUG("xend::");
+//    LOGGER_DEBUG(xend);
     MatrixXf in(a,1);
     for(int i=0;i<a;i++){
         in(i,0)=2*Pi*i/float(a-1);
     }
     MatrixXf win=0.54-0.46*(in.array().cos());
-//    cout<<"win::"<<endl;
-//    cout<<win<<endl;
+//    LOGGER_DEBUG("win::");
+//    LOGGER_DEBUG(win);
     float u=win.array().square().mean()*a;
     MatrixXf X=MatrixXf ::Zero(c,1);
     fftw_complex* xin = fftw_alloc_complex(c);
@@ -64,8 +64,8 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
 
 //        Pxx=Pxx.array()/k;
         X=X.array()+Pxx.array();
-//        cout<<"X::"<<endl;
-//        cout<<X<<endl;
+//        LOGGER_DEBUG("X::");
+//        LOGGER_DEBUG(X);
         fftw_destroy_plan(plan);
 
 

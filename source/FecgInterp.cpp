@@ -1,5 +1,6 @@
 #include "constant.h"
 #include "FecgInterp.h"
+#include "core/common/logger.h"
 
 //MatrixXf fftw2matrix(fftw_complex *data,int len){
 //    MatrixXf a(len,1);
@@ -25,25 +26,25 @@ fftw_complex *matrix2fftw1(MatrixXf a){
 */
 MatrixXf FecgInterp(MatrixXf x,int &fs, int inter1 ){
 //    if (x.rows()!=WINDOW_SIZE || x.cols()!= CHANNELS){
-//        cout<<"FecgInterp error :input data size is wrong!"<<endl;
-//        cout<<"input data size is:("<<x.rows()<<","<<x.cols()<<")"<<endl;
-//        cout<<"(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")"<<endl;
+//        LOGGER_DEBUG("FecgInterp error :input data size is wrong!");
+//        LOGGER_DEBUG("input data size is:("<<x.rows()<<","<<x.cols()<<")");
+//        LOGGER_DEBUG("(WINDOW_SIZE,CHANNELS) is:("<<WINDOW_SIZE<<","<<CHANNELS<<")");
 //        return x;
 //    }
     if(!x.any()){
-        cout<<"FecgInterp error :input data is all 0!"<<endl;
+        LOGGER_DEBUG("FecgInterp error :input data is all 0!");
         return x;
     }
     if(fs!=FS){
-        cout<<"FecgInterp error :input fs is not FS!"<<endl;
-        cout<<"input fs is"<<fs<<endl;
-        cout<<"FS is"<<FS<<endl;
+        LOGGER_DEBUG("FecgInterp error :input fs is not FS!");
+        LOGGER_DEBUG("input fs is{}",fs);
+        LOGGER_DEBUG("FS is{}",FS);
         return x;
     }
     if(inter1!=INTER){
-        cout<<"FecgInterp error :input inter is not inter!"<<endl;
-        cout<<"input inter is:"<<inter1<<endl;
-        cout<<"inter is:"<<INTER<<endl;
+        LOGGER_DEBUG("FecgInterp error :input inter is not inter!");
+        LOGGER_DEBUG("input inter is:{}",inter1);
+        LOGGER_DEBUG("inter is:{}",INTER);
         return x;
     }
     MatrixXf Xi(inter1*x.rows(),x.cols());
