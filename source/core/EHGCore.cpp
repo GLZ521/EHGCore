@@ -8,6 +8,7 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
+#include "core/common/logger.h"
 
 
 namespace FlexMatrix::Earth::Core{
@@ -67,8 +68,7 @@ void EHGCore::Init(int fs, int channelNumber)
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
     config.Init(fs,channelNumber) ;
-
-    // EHGCoreHelper::GetInstantce().Init(signalFeatureQueue) ;
+    InitSpdlog() ;
 }
 
 void EHGCore::ResetFifo()

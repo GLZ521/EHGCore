@@ -52,7 +52,10 @@ int EHGCoreHelper::Training(const Eigen::MatrixXf &signals)
     trainedParameters_.SetWf(wf) ;
     trainedParameters_.SetNumF(num_f) ;
     trainedParameters_.SetNumM(num_m) ;
-    return offline_err ;
+    if(offline_err||(Qm.array().isNaN().any())||(wm.array().isNaN().any())||(Qf.array().isNaN().any())||(wf.array().isNaN().any())||(!Qm.any())||(!Qf.any())||(!wm.any())||(!wf.any())){
+        return -1 ;
+    }
+    return 0 ;
 }
 
 int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)

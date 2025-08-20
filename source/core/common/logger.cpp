@@ -15,14 +15,26 @@ void InitSpdlog(const std::string &logLevel, const std::string &fileName)
     file_sink->set_level(spdlog::level::info);
     
     std::vector<spdlog::sink_ptr> sinks{stdout_sink, file_sink};
+#ifdef SPDLOG_MULTI_THREAD
     auto log = std::make_shared<spdlog::async_logger>("logger", sinks.begin(), sinks.end(),
                                                       spdlog::thread_pool(), spdlog::async_overflow_policy::block);
     
     log->set_level(spdlog::level::debug);
-    log->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] [%!] %v");
+    
+    log->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] [thread %t]  [%!] %v");
     log->flush_on(spdlog::level::debug);
 
     spdlog::set_default_logger(log);
     spdlog::flush_every(std::chrono::seconds(3));
+#else
+    // 创建同步日志
+    auto log = std::make_shared<spdlog::logger>("logger", sinks.begin(), sinks.end());
+    
+    log->set_level(spdlog::level::debug);
+    log->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] [thread %t]  [%!] %v");
+    log->flush_on(spdlog::level::debug);
+
+    spdlog::set_default_logger(log);
+#endif
 }
 
