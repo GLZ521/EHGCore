@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.17.5)
 project(EHGCore)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 MATH(EXPR stack_size "4000*1024*1024")
 if (APPLE)
     set(CMAKE_EXE_LINKER_FLAGS "-Wl,-stack_size,0x20000000")
@@ -13,7 +14,7 @@ elseif(WIN32)
 endif ()
 
 if(NOT CMAKE_TOOLCHAIN_FILE)
-  set(CONAN_DIR ${CMAKE_SOURCE_DIR}/.conan/${CMAKE_BUILD_TYPE})
+  set(CONAN_DIR ${CMAKE_SOURCE_DIR}/.conan/Debug)
   include(${CONAN_DIR}/conan_toolchain.cmake)
 endif()
 
@@ -46,16 +47,21 @@ list(APPEND PUBLIC_LIBRARIES Eigen3::Eigen)
 find_package(FFTW3 REQUIRED)
 list(APPEND PUBLIC_LIBRARIES FFTW3::fftw3)
 
-add_library(
-        ${PROJECT_NAME}
-        SHARED
+# add_library(
+#         ${PROJECT_NAME}
+#         SHARED
+#         ${EHGCORE_SOURCE}
+#         )
+add_executable(
+    ${PROJECT_NAME}Test 
+    ${TEST_SOURCE}
+    
         ${EHGCORE_SOURCE}
-        )
-add_executable(${PROJECT_NAME}Test ${TEST_SOURCE})
-target_link_libraries(${PROJECT_NAME}Test PRIVATE ${PROJECT_NAME})
+    )
+target_link_libraries(${PROJECT_NAME}Test PRIVATE ${PUBLIC_LIBRARIES})
 
 
 #third part library
-target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
+# target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
 
 

@@ -26,87 +26,91 @@
 #define FS (250)
 // 筛选后refer的个数，可调整
 #define REFER_NUM (4)
-//延迟白化中的截取长度的剩余比例
+// 延迟白化中的截取长度的剩余比例
 #define PO (0.0)
-//频率在插值函数中的倍率
+// 频率在插值函数中的倍率
 #define INTER (1)
-//延迟因子
+// 延迟因子
 #define R_DELAY (0)
-//在线识别中取母亲的后mother_thre个数据计算心率
+// 在线识别中取母亲的后mother_thre个数据计算心率
 #define MOTHER_THRE (12)
-//在线识别中取胎儿的后fetal_thre个数据计算心率
+// 在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (16)
-//在线识别中计算qrsf的间隔阈值
+// 在线识别中计算qrsf的间隔阈值
 #define FETAL_MIN_INTERVAL (62)
 #define FETAL_REFERENCE_INTERVAL_MIN (80)
 #define FETAL_REFERENCE_INTERVAL_MAX (155)
 #define FETAL_IDEAL_INTERVAL (100)
-//在线识别中计算qrsM的间隔阈值
+// 在线识别中计算qrsM的间隔阈值
 #define MOTHER_MIN_INTERVAL (100)
 #define MOTHER_REFERENCE_INTERVAL_MIN (125)
 #define MOTHER_REFERENCE_INTERVAL_MAX (225)
 #define MOTHER_IDEAL_INTERVAL (175)
-//最大向前搜索点数
+// 最大向前搜索点数
 #define MAX_LOOKBACK (2)
-//筛选母心通道的阈值
+// 筛选母心通道的阈值
 #define MAX_HEART_RATE (40.0)
 ////如果offline中矩阵算错，数据往后移的步长数
-//#define off_wrong_step (1)
+// #define off_wrong_step (1)
 ////日志开关
-//开关FECGQRSMDet_LOG_ON日志
-//#define FECGQRSMDet_LOG_ON
-//开关FecgQRSfDet_LOG_ON日志
-//#define FecgQRSfDet_LoG_ON
-//开关FecgICAm FecgICAf函数日志
-//#define FecgICAmf_LOG_ON
-//开关main函数查看Qm QF wm wf日志
-//#define MAIN_LOG_ON
-//开关FecgQRSmCanc函数日志
-//#define FecgQRSmCanc_LOG_ON
-//开关online函数日志
-//#define ONLINE_LOG_ON
-//开关simulation函数日志
-//#define SIMULATION_LOG_ON
-//开关offline函数日志
-//#define OFFLINE_LOG_ON
-//开关FecgImpArtCanc函数日志
-//#define FECGIMPARTCANC_LOG_ON
-//dispike函数日志开关
-//#define DISPIKE_LOG_ON
-//xcorr函数日志开关
-//#define XCORR_LOG_ON
-//cdica函数日志开关
-//#define CFICA_LOG_ON
-//RR_count函数日志开关
-//#define RR_COUNT_LOG_ON
+// 开关FECGQRSMDet_LOG_ON日志
+// #define FECGQRSMDet_LOG_ON
+// 开关FecgQRSfDet_LOG_ON日志
+// #define FecgQRSfDet_LoG_ON
+// 开关FecgICAm FecgICAf函数日志
+// #define FecgICAmf_LOG_ON
+// 开关main函数查看Qm QF wm wf日志
+// #define MAIN_LOG_ON
+// 开关FecgQRSmCanc函数日志
+// #define FecgQRSmCanc_LOG_ON
+// 开关online函数日志
+// #define ONLINE_LOG_ON
+// 开关simulation函数日志
+// #define SIMULATION_LOG_ON
+// 开关offline函数日志
+// #define OFFLINE_LOG_ON
+// 开关FecgImpArtCanc函数日志
+// #define FECGIMPARTCANC_LOG_ON
+// dispike函数日志开关
+// #define DISPIKE_LOG_ON
+// xcorr函数日志开关
+// #define XCORR_LOG_ON
+// cdica函数日志开关
+// #define CFICA_LOG_ON
+// RR_count函数日志开关
+// #define RR_COUNT_LOG_ON
 
 ////时间显示开关
-//online时间显示开关
-//#define ONLINE_TIME
+// online时间显示开关
+// #define ONLINE_TIME
 
 #define IMU_DATA_SIZE (6)
-#define TOUCH_STATUS_SIZE (CHANNELS/8 + 1)
-#define EMG_SINGLE_CHANNEL_DATA_LENGTH  (3)
+#define TOUCH_STATUS_SIZE (CHANNELS / 8 + 1)
+#define EMG_SINGLE_CHANNEL_DATA_LENGTH (3)
 
 #define FILTER_DATA_CACHE_SIZE (25)
 
 #define ENABLE_READING_DATA_FROM_FOLDER
-//#define ENABLE_TEST_CACHE
+// #define ENABLE_TEST_CACHE
 
-//#define ENABLE_PARSE_FILTER
+// #define ENABLE_PARSE_FILTER
 
-#ifdef WIN32
-#define __FILE_NAME__ (strrchr(__FILE__, '\\') ? strrchr(__FILE__, '\\') + 1 : __FILE__)
-#endif
+// #ifdef WIN32
+// #define __FILE_NAME__ (strrchr(__FILE__, '\\') ? strrchr(__FILE__, '\\') + 1
+// : __FILE__) #endif
 
-#ifdef WIN32
-#include "pthread.h"
-#define DEBUG(X) LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << )
-#define DEBUG_STUB LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< )
-#else
-// #define DEBUG(X) LOGGER_DEBUG("("<<__FILE__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << )
-// #define DEBUG(X) LOGGER_DEBUG("(" << __FILE__ << ":" << __FUNCTION__ << "<" << __LINE__ << ">") <tid: " << std::this_thread::get_id() << ">" << X)
-#define DEBUG(X) LOGGER_DEBUG("({}:{}<{}>) <tid: {}> {}", __FILE__, __FUNCTION__, __LINE__, std::this_thread::get_id(), X)
-#define DEBUG_STUB LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<< __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< )
-#endif
-#endif //ALGORITHM_CONSTANT_H
+// #ifdef WIN32
+// #include "pthread.h"
+// #define DEBUG(X) LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<<
+// __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< X << ) #define
+// DEBUG_STUB LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<<
+// __LINE__<<">"<<") " << "< tid: " << pthread_self() << ">"<< ) #else
+// // #define DEBUG(X) LOGGER_DEBUG("("<<__FILE__<<":"<< __FUNCTION__  <<"<"<<
+// __LINE__<<">"<<") " << "< tid: " << this_thread::get_id()<< ">"<< X << )
+// // #define DEBUG(X) LOGGER_DEBUG("(" << __FILE__ << ":" << __FUNCTION__ <<
+// "<" << __LINE__ << ">") <tid: " << std::this_thread::get_id() << ">" << X)
+// #define DEBUG(X) LOGGER_DEBUG("({}:{}<{}>) <tid: {}> {}", __FILE__,
+// __FUNCTION__, __LINE__, std::this_thread::get_id(), X) #define DEBUG_STUB
+// LOGGER_DEBUG("("<<__FILE_NAME__<<":"<< __FUNCTION__  <<"<"<<
+// __LINE__<<">"<<") " << "< tid: " <<this_thread::get_id()<< ">"<< ) #endif
+#endif // ALGORITHM_CONSTANT_H
