@@ -8,6 +8,7 @@
 #include "online.h"
 #include <cstdlib>
 #include <fstream>
+#include "PostProcessing.h"
 
 /*void get_need_file(string path, vector<string>& file, string ext)
 {
@@ -37,7 +38,7 @@
  * @param Qm,wm,Qf,wf 离线参数，离线时保存下来，在线第一次滑窗时，读取出来
  * @update 2023/11/22
  */
-
+/*
 double calculateOverallAvgRR(const Eigen::MatrixXi &qrsf_all, int min_rr = 300,
                              int max_rr = 700) {
   if (qrsf_all.rows() < 2)
@@ -459,7 +460,7 @@ MatrixXf buildStandardTemplate(const MatrixXf &ar, int fs,
 
   return template_std;
 }
-
+*/
 void file_input1(string loadpath, MatrixXf &array, int data_length) {
   FILE *ehg;
   MatrixXf ECG(data_length, 12);

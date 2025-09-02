@@ -7,7 +7,7 @@
 #define ALGORITHM_CONSTANT_H
 
 // NOTE 通道数，可调整，解析文件有用到。
-#define CHANNELS (4)
+#define CHANNELS (16)
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 在线窗长数据输出位置，取值范围[0-949]
@@ -23,7 +23,7 @@
 // 离线步长大小，可调整
 #define OFF_WINDOW_STEP_K (120000)
 // 采样率大小，可调整
-#define FS (250)
+#define FS (200)
 // 筛选后refer的个数，可调整
 #define REFER_NUM (4)
 // 延迟白化中的截取长度的剩余比例
@@ -33,19 +33,19 @@
 // 延迟因子
 #define R_DELAY (0)
 // 在线识别中取母亲的后mother_thre个数据计算心率
-#define MOTHER_THRE (12)
+#define MOTHER_THRE (15)
 // 在线识别中取胎儿的后fetal_thre个数据计算心率
-#define FETAL_THRE (16)
-// 在线识别中计算qrsf的间隔阈值
-#define FETAL_MIN_INTERVAL (62)
-#define FETAL_REFERENCE_INTERVAL_MIN (80)
-#define FETAL_REFERENCE_INTERVAL_MAX (155)
-#define FETAL_IDEAL_INTERVAL (100)
-// 在线识别中计算qrsM的间隔阈值
-#define MOTHER_MIN_INTERVAL (100)
-#define MOTHER_REFERENCE_INTERVAL_MIN (125)
-#define MOTHER_REFERENCE_INTERVAL_MAX (225)
-#define MOTHER_IDEAL_INTERVAL (175)
+#define FETAL_THRE (20)
+//在线识别中计算qrsf的间隔阈值
+#define FETAL_MIN_INTERVAL (50)
+#define FETAL_REFERENCE_INTERVAL_MIN (64)
+#define FETAL_REFERENCE_INTERVAL_MAX (124)
+#define FETAL_IDEAL_INTERVAL (80)
+//在线识别中计算qrsM的间隔阈值
+#define MOTHER_MIN_INTERVAL (80)
+#define MOTHER_REFERENCE_INTERVAL_MIN (100)
+#define MOTHER_REFERENCE_INTERVAL_MAX (180)
+#define MOTHER_IDEAL_INTERVAL (140)
 // 最大向前搜索点数
 #define MAX_LOOKBACK (2)
 // 筛选母心通道的阈值

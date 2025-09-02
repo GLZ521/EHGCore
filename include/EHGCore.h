@@ -30,6 +30,7 @@ public:
 
     int Training() ;
     int Inference(EHGFeature &feature) ;
+    void Montage(EHGFeature &feature,float &mhr,float &fhr);
 
     bool IsCanTraining() ;
     bool IsCanInference() ;

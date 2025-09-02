@@ -7,16 +7,16 @@ DEFAULT_NAMESPACE_BEGIN
 EHGCoreConfig::EHGCoreConfig()
 {
     samlingFrequency_ = 200 ;
-    onlineAnalysisSingleChannelSignalWindowsSize_ = 1000 ;
-    onlineAnalysisSingleChannelSignalStepSize_ = 50 ;
+    onlineAnalysisSingleChannelSignalWindowsSize_ = 3000 ;
+    onlineAnalysisSingleChannelSignalStepSize_ = 75 ;
     offlineAnalysisSingleChannelSignalWindowsSize_ = 3000 ;
     offlineAnalysisSingleChannelSignalStepSize_ = 120000 ;
     channelNumber_ = 16 ;
     rDelay_ = 1 ;
     po_ = 0.0 ;
     referNumber_ = 4 ;
-    motherThre_ = 3 ;
-    fetalThre_ = 4 ;
+    motherThre_ = 15 ;
+    fetalThre_ = 20 ;
 }
 
 EHGCoreConfig &EHGCoreConfig::GetInstance()

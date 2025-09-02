@@ -52,6 +52,11 @@ int EHGCore::Inference(EHGFeature &feature)
     return EHGCoreHelper::GetInstance().Inference(signal,feature) ;
 }
 
+void EHGCore::Montage(EHGFeature &feature,float &mhr,float &fhr)
+{
+    return EHGCoreHelper::GetInstance().Montage(feature,mhr,fhr) ;
+}
+
 bool EHGCore::IsCanTraining() 
 {
     auto bufferSize = SignalBufferModel::GetInstance().GetBufferSize() ;

@@ -47,21 +47,21 @@ list(APPEND PUBLIC_LIBRARIES Eigen3::Eigen)
 find_package(FFTW3 REQUIRED)
 list(APPEND PUBLIC_LIBRARIES FFTW3::fftw3)
 
-# add_library(
-#         ${PROJECT_NAME}
-#         SHARED
-#         ${EHGCORE_SOURCE}
-#         )
+add_library(
+        ${PROJECT_NAME}
+        SHARED
+        ${EHGCORE_SOURCE}
+        )
 add_executable(
     ${PROJECT_NAME}Test 
     ${TEST_SOURCE}
     
         ${EHGCORE_SOURCE}
     )
-target_link_libraries(${PROJECT_NAME}Test PRIVATE ${PUBLIC_LIBRARIES})
+target_link_libraries(${PROJECT_NAME}Test PUBLIC ${PROJECT_NAME})
 
 
 #third part library
-# target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
+target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
 
 
