@@ -218,6 +218,13 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         qf-=1;
         Xx.bottomRows(npqd)=Xx.row(Xx.rows()-npqd-2).replicate(npqd,1);////////////-1?-2
     }
+    if (qf<=0) {
+        LOGGER_DEBUG("qrsM.shape is : {} * {} )", qrsM.rows(),qrsM.cols());
+        LOGGER_DEBUG("qf is : {}",qf);
+        LOGGER_DEBUG("qrsM(qf-1,0) is wrong!! ");
+        offline_on += 1;
+        return x;
+    }
     if(rrs.rows()>4){
         if(qrsM(qf-1,0)+0.85*fs*median(rrs.bottomRows(4))<x.rows()){
             int npep=int (floor(max(float(0.1)*float(fs),float(0.15)*float(fs)*rrs.bottomRows(4).mean())));

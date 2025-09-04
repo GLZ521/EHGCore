@@ -3,6 +3,46 @@
 //
 
 #include "findpeaks.h"
+#include "core/common/logger.h"
+#include <iterator>
+
+int MatrixXiindex(MatrixXi &array,const MatrixXi &index) {
+    if(array.cols()!= 1 || index.cols()!= 1){
+        LOGGER_DEBUG("index is wrong!! \n");
+        return 1;
+    }
+    MatrixXi temp = MatrixXi ::Zero(index.rows(),1);
+    for(int i=0;i<index.rows();i++){
+        if(index(i,0)>=array.rows() || index(i,0)<0){
+            LOGGER_DEBUG("index is wrong!! \n");
+            return 1;
+        }
+        else{
+            temp(i,0) = array(index(i,0),0);
+        }
+    }
+    array = temp;
+    return 0;
+}
+
+int MatrixXfindex(MatrixXf &array,const MatrixXi &index,MatrixXf &output) {
+    if(array.cols()!= 1 || index.cols()!= 1){
+        LOGGER_DEBUG("index is wrong!! \n");
+        return 1;
+    }
+    MatrixXf temp = MatrixXf ::Zero(index.rows(),1);
+    for(int i=0;i<index.rows();i++){
+        if(index(i,0)>=array.rows() || index(i,0)<0){
+            LOGGER_DEBUG("index is wrong!! \n");
+            return 1;
+        }
+        else{
+            temp(i,0) = array(index(i,0),0);
+        }
+    }
+    output = temp;
+    return 0;
+}
 
 /**
  *
@@ -38,10 +78,23 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
     iNeq.bottomRows(iNeq_tmp.rows())=iNeq_tmp.array()+1;
 //    LOGGER_DEBUG("iNeq::");
 //    LOGGER_DEBUG(iNeq);
-    iTemp=iTemp(iNeq.col(0),0);
+
+    if(MatrixXiindex(iTemp,iNeq)){
+        ///TODO:改iPk
+        return;
+    }
+    // iTemp=iTemp(iNeq.col(0),0);
+
 //    LOGGER_DEBUG("iTemp::");
 //    LOGGER_DEBUG(iTemp;
-    MatrixXf ytt=yTemp(iTemp.col(0),0);
+
+    MatrixXf ytt;
+    if(MatrixXfindex(yTemp,iTemp,ytt)){
+        ///TODO:改iPk
+        return;
+    }
+    // MatrixXf ytt=yTemp(iTemp.col(0),0);
+
     MatrixXf yt=diff(ytt);
     MatrixXf s=yt.cwiseSign().cast<float>();
     MatrixXi iMax=1+find_loc(-1*diff(s)).array();

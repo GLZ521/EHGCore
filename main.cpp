@@ -609,7 +609,7 @@ int main() {
   string need_extension = "offline.txt";
   get_need_file(file_path, my_file, need_extension);
   for (int i = 0; i < my_file.size(); i++) {
-        SPDLOG_DEBUG( "File " << i+1 << " is:" << my_file[i] << endl;
+        SPDLOG_DEBUG( "File " << i+1 << " is:" << my_file[i] << endl);
         MatrixXf ECG,Qm,Qf,wm,wf,Semf,Sem,Sef;
         MatrixXi qrsM,qrsf;
         int offline_on=0,offline_err=0;

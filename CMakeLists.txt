@@ -55,8 +55,6 @@ add_library(
 add_executable(
     ${PROJECT_NAME}Test 
     ${TEST_SOURCE}
-    
-        ${EHGCORE_SOURCE}
     )
 target_link_libraries(${PROJECT_NAME}Test PUBLIC ${PROJECT_NAME})
 

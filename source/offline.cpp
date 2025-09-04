@@ -19,6 +19,17 @@ void processHeartRateSlowData(const MatrixXf &X1, int fs, int peakinterval,
   x = X1.col(1).transpose();
   cell F2 = getspike(x, fs, peakinterval);
   MatrixXf peakPositions = F1.data;
+  // Eigen::IOFormat fmt(Eigen::StreamPrecision, Eigen::DontAlignCols, ", ", "\n", "[", "]");
+  // std::stringstream a;
+  // a << X1.topRows(10).format(fmt);
+
+  if ( peakPositions.rows()==0 | peakPositions.cols()==0) {
+    LOGGER_DEBUG("peakPositions.shape is : {} * {} )", peakPositions.rows(),peakPositions.cols());
+    LOGGER_DEBUG("validSignals.shape is : {} * {} )", validSignals.rows(),validSignals.cols());
+    return;
+  }
+  LOGGER_DEBUG("peakPositions.shape is : {} * {} )", peakPositions.rows(),peakPositions.cols());
+
   VectorXf intervals(peakPositions.rows() - 1);
   for (int i = 0; i < intervals.size(); ++i) {
     intervals[i] = peakPositions(i + 1, 0) - peakPositions(i, 0);
@@ -26,6 +37,13 @@ void processHeartRateSlowData(const MatrixXf &X1, int fs, int peakinterval,
   float avgIntervalSec = intervals.mean() / fs;
   float heartRate1 = 60.0f / avgIntervalSec;
   MatrixXf peakPositions1 = F2.data;
+
+  if ( peakPositions1.rows()==0 | peakPositions1.cols()==0) {
+    LOGGER_DEBUG("peakPositions.shape is : {} * {} )", peakPositions1.rows(),peakPositions1.cols());
+    LOGGER_DEBUG("validSignals.shape is : {} * {} )", validSignals.rows(),validSignals.cols());
+    return;
+  }
+
   VectorXf intervals1(peakPositions1.rows() - 1);
   for (int i = 0; i < intervals1.size(); ++i) {
     intervals1[i] = peakPositions1(i + 1, 0) - peakPositions1(i, 0);

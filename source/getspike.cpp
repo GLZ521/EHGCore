@@ -22,6 +22,11 @@ float spikethresh(const MatrixXf &x0){
         H=float(0.001);
     }
     MatrixXf x1=x((find_loc(x.array()-H)).col(0),0);
+
+    if (x1.rows()==0) {
+        return 0.5;
+    }
+
     x1((find_loc(x1.array()-float(0.95)*x1.maxCoeff())).col(0),0).array()=float(0.95)*x1.maxCoeff();
     int TT=x1.rows(),seg=201;
     MatrixXf tth(seg-1,1);

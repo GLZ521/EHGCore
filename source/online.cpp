@@ -355,9 +355,21 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     }
 
     // 2. 检查胎儿QRS位置有效性
-    if (qrsf.size() == 0 || qrsf.minCoeff() < 0 || qrsf.maxCoeff() >= Xr.rows()) {
+    LOGGER_DEBUG("qrsf.shape is : {} * {} )", qrsf.rows(),qrsf.cols());
+    // if (qrsf.size() == 0 || qrsf.minCoeff() < 0 || qrsf.maxCoeff() >= Xr.rows()) {
+    //     cerr << "Error: Invalid qrsf indices (min=" << qrsf.minCoeff() 
+    //          << ", max=" << qrsf.maxCoeff() << ", Xr.rows=" << Xr.rows() << ")" << endl;
+    //     offline_on += 1;
+    //     return;
+    // }
+    if (qrsf.size() == 0) {
+        cerr << "Error: Invalid qrsf indices ( Xr.rows = " << Xr.rows() << ")" << endl;
+        offline_on += 1;
+        return;
+    }
+    else if ( qrsf.minCoeff() < 0 || qrsf.maxCoeff() >= Xr.rows()) {
         cerr << "Error: Invalid qrsf indices (min=" << qrsf.minCoeff() 
-             << ", max=" << qrsf.maxCoeff() << ", Xr.rows=" << Xr.rows() << ")" << endl;
+             << ", max=" << qrsf.maxCoeff() << ")" << endl;
         offline_on += 1;
         return;
     }
