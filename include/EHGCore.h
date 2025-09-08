@@ -31,6 +31,8 @@ public:
     int Training() ;
     int Inference(EHGFeature &feature) ;
     void Montage(EHGFeature &feature,float &mhr,float &fhr);
+    void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
+    int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags);
 
     bool IsCanTraining() ;
     bool IsCanInference() ;

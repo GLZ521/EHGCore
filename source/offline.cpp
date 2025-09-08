@@ -258,9 +258,9 @@ void offline(int &fs, int R, const MatrixXf &ECG, MatrixXf &Qm, MatrixXf &wm,
     if (k == 0) {
       vector<cell> validPeaks; // 存储有效峰的容器
 
-      for (int col = 0; col < result.cols(); ++col) {
+      for (int col = 0; col < Se.cols(); ++col) {
         // 提取当前信号列
-        MatrixXf currentSignal = result.col(col);
+        MatrixXf currentSignal = Se.col(col);
         currentSignal = currentSignal.transpose().eval();
         // 调用getspike检测峰值
         cell peakInfo =

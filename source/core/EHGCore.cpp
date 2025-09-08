@@ -57,6 +57,17 @@ void EHGCore::Montage(EHGFeature &feature,float &mhr,float &fhr)
     return EHGCoreHelper::GetInstance().Montage(feature,mhr,fhr) ;
 }
 
+void EHGCore::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
+{
+    return EHGCoreHelper::GetInstance().rebuild(sp_m,sp_f,Length,EXLen_m,EXLen_f,Next_EXlen_m,Next_EXlen_f);
+}
+
+int EHGCore::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags)
+{
+    Eigen::MatrixXd contraction_events;//This matrix records the contraction information, which needs to be obtained from other sources later.
+    return EHGCoreHelper::GetInstance().Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events,warning_flags);
+}
+
 bool EHGCore::IsCanTraining() 
 {
     auto bufferSize = SignalBufferModel::GetInstance().GetBufferSize() ;

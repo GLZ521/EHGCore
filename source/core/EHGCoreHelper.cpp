@@ -9,6 +9,7 @@
 #include "core/config/EHGCoreConfig.h"
 #include "online.h"
 #include "PostProcessing.h"
+#include "warning.h"
 
 
 namespace FlexMatrix::Earth::Core{
@@ -175,8 +176,113 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     qrsf.resize(0, 0);
 }
 
-// void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,std::vector<int> &lo_m,std::vector<int> &lo_f)
-// {
+ void EHGCoreHelper::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
+ {
+    MatrixXf st_qrsf = buildStandardTemplate(ar_f, FS, 50.0f);
+    MatrixXf st_qrsM = buildStandardTemplate(ar_m, FS, 50.0f);
+    MatrixXf last_x_rows,x_rows;
+    MatrixXf sp_m_ = MatrixXf::Zero(Length, 1);
+    MatrixXf sp_f_ = MatrixXf::Zero(Length, 1);
+    int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
+    int data_step = WINDOW_STEP * (online_wrong_num_ + 1);
+    int low_ = last_len + ECG_OUT;
+    int high_ = low_ + data_step;
+    if(qrsM_all.size()<12)
+    {
+        for(int i=0;i<qrsM_all.size();i++){
+            if(qrsM_all(i,0) >= low_ && qrsM_all(i,0) < high_){
+                if(EXLen_m != 0){
+                    last_x_rows = st_qrsM.bottomRows(EXLen_m);
+                    sp_m_.middleRows(0,EXLen_m) = last_x_rows;
+                }
+                int lo = qrsM_all(i,0) - low_; 
+                if((high_-qrsM_all(i,0))<50){
+                    Next_EXlen_m = qrsM_all(i,0)+50-high_;
+                    int ll = high_-qrsM_all(i,0);
+                    x_rows = st_qrsM.middleRows(0,ll);
+                    sp_m_.middleRows(lo,ll) = x_rows;
+                }else{
+                    sp_m_.middleRows(lo,50) = st_qrsM;
+                }
+            }
+        }
+    }else{
+        int sz = qrsM_all.size();
+        for(int i=0;i<12;i++){
+            if(qrsM_all(sz-1-i,0) >= low_ && qrsM_all(sz-1-i,0) < high_){
+                if(EXLen_m != 0){
+                    last_x_rows = st_qrsM.bottomRows(EXLen_m);
+                    sp_m_.middleRows(0,EXLen_m) = last_x_rows;
+                }
+                int lo = qrsM_all(sz-1-i,0) - low_; 
+                if((high_-qrsM_all(sz-1-i,0))<50){
+                    Next_EXlen_m = qrsM_all(sz-1-i,0)+50-high_;
+                    int ll = high_-qrsM_all(sz-1-i,0);
+                    x_rows = st_qrsM.middleRows(0,ll);
+                    sp_m_.middleRows(lo,ll) = x_rows;
+                }else{
+                    sp_m_.middleRows(lo,50) = st_qrsM;
+                }
+            }
+        }
+    }
 
-// }
+    if(qrsf_all.size()<12)
+    {
+        for(int i=0;i<qrsf_all.size();i++){
+            if(qrsf_all(i,0) >= low_ && qrsf_all(i,0) < high_){
+                if(EXLen_f != 0){
+                    last_x_rows = st_qrsf.bottomRows(EXLen_f);
+                    sp_f_.middleRows(0,EXLen_f) = last_x_rows;
+                }
+                int lo = qrsf_all(i,0) - low_; 
+                if((high_-qrsf_all(i,0))<50){
+                    Next_EXlen_f = qrsf_all(i,0)+50-high_;
+                    int ll = high_-qrsf_all(i,0);
+                    x_rows = st_qrsf.middleRows(0,ll);
+                    sp_f_.middleRows(lo,ll) = x_rows;
+                }else{
+                    sp_f_.middleRows(lo,50) = st_qrsf;
+                }
+            }
+        }
+    }else{
+        int sz = qrsf_all.size();
+        for(int i=0;i<12;i++){
+            if(qrsf_all(sz-1-i,0) >= low_ && qrsf_all(sz-1-i,0) < high_){
+                if(EXLen_f != 0){
+                    last_x_rows = st_qrsf.bottomRows(EXLen_f);
+                    sp_f_.middleRows(0,EXLen_f) = last_x_rows;
+                }
+                int lo = qrsf_all(sz-1-i,0) - low_; 
+                if((high_-qrsf_all(sz-1-i,0))<50){
+                    Next_EXlen_f = qrsf_all(sz-1-i,0)+50-high_;
+                    int ll = high_-qrsf_all(sz-1-i,0);
+                    x_rows = st_qrsf.middleRows(0,ll);
+                    sp_f_.middleRows(lo,ll) = x_rows;
+                }else{
+                    sp_f_.middleRows(lo,50) = st_qrsf;
+                }
+            }
+        }
+    }
+    sp_m.assign(sp_m_.data(), sp_m_.data() + sp_m_.size());
+    sp_f.assign(sp_f_.data(), sp_f_.data() + sp_f_.size());
+ }
+
+  int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags)
+  {
+    warning_flags = warning_all_vector(FS, qrsf_all,qrsM_all,contraction_events,M_max, M_min, f_max, f_min);
+    int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
+    int Warn_max = 0;
+    int si = qrsf_all.size();
+    if (si != 0){
+        int last_ar = qrsf_all((si-1),0);
+        if((last_len - last_ar) > stop_time){
+            Warn_max = 1;
+        }
+    }
+    
+    return Warn_max;
+  }
 }
