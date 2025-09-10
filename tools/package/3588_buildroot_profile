@@ -1,0 +1,25 @@
+[settings]
+os=Linux
+arch=armv8
+compiler=gcc
+compiler.cppstd=gnu17
+compiler.version=12
+compiler.libcxx=libstdc++11
+build_type=Release
+
+[buildenv]
+CC=/home/jason/tools/rk3588/host/usr/bin/aarch64-buildroot-linux-gnu-gcc
+CXX=/home/jason/tools/rk3588/host/usr/bin/aarch64-buildroot-linux-gnu-g++
+SYSROOT=/home/jason/tools/rk3588/host/aarch64-buildroot-linux-gnu/sysroot
+CONAN_CMAKE_SYSROOT=$SYSROOT
+CONAN_CMAKE_FIND_ROOT_PATH=$SYSROOT
+# 传给编译器的额外参数
+CFLAGS=--sysroot=$SYSROOT
+CXXFLAGS=--sysroot=$SYSROOT
+
+
+[conf]
+# 配置 Conan cmake 工具链，注入系统名称与 sysroot
+tools.build:compiler_executables={"c": "/home/jason/tools/rk3588/host/usr/bin/aarch64-buildroot-linux-gnu-gcc", "cpp": "/home/jason/tools/rk3588/host/usr/bin/aarch64-buildroot-linux-gnu-g++"}
+tools.build:cflags=["--sysroot=/home/jason/tools/rk3588/host/aarch64-buildroot-linux-gnu/sysroot"]
+tools.build:cxxflags=["--sysroot=/home/jason/tools/rk3588/host/aarch64-buildroot-linux-gnu/sysroot"]

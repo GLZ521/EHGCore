@@ -62,4 +62,15 @@ target_link_libraries(${PROJECT_NAME}Test PUBLIC ${PROJECT_NAME})
 #third part library
 target_link_libraries(${PROJECT_NAME}  PUBLIC ${PUBLIC_LIBRARIES})
 
+set(CMAKE_INSTALL_PREFIX ${PROJECT_BINARY_DIR}/install/${CMAKE_BUILD_TYPE})
+
+install(
+    TARGETS ${PROJECT_NAME}
+    EXPORT ${PROJECT_NAME}Targets
+    LIBRARY DESTINATION bin
+    ARCHIVE DESTINATION bin
+    RUNTIME DESTINATION bin
+    INCLUDES DESTINATION  include
+    )
+
 
