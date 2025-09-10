@@ -34,6 +34,11 @@ private:
     int online_num_ = 0;
     int online_wrong_num_ = 0;
     int new_size_m = 0,new_size_f = 0;
+    int offline_on = 0 ;
+    float mhr1 = 0,fhr1 = 0;
+    int EXLen_m_ = 0,EXLen_f_ = 0;
+    int Next_EXlen_m_ = 0,Next_EXlen_f_ = 0;
+    std::vector<float> sp_m,sp_f;
     Eigen::MatrixXi qrsM_all,qrsf_all,qrsM,qrsf;
     Eigen::MatrixXf ar_m,ar_f;
 };

@@ -31,18 +31,18 @@
 // 频率在插值函数中的倍率
 #define INTER (1)
 // 延迟因子
-#define R_DELAY (0)
+#define R_DELAY (1)
 // 在线识别中取母亲的后mother_thre个数据计算心率
 #define MOTHER_THRE (15)
 // 在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (20)
 // 在线识别中计算qrsf的间隔阈值
-#define FETAL_MIN_INTERVAL (50)
+#define FETAL_MIN_INTERVAL (40)
 #define FETAL_REFERENCE_INTERVAL_MIN (64)
 #define FETAL_REFERENCE_INTERVAL_MAX (124)
 #define FETAL_IDEAL_INTERVAL (80)
 // 在线识别中计算qrsM的间隔阈值
-#define MOTHER_MIN_INTERVAL (80)
+#define MOTHER_MIN_INTERVAL (40)
 #define MOTHER_REFERENCE_INTERVAL_MIN (100)
 #define MOTHER_REFERENCE_INTERVAL_MAX (180)
 #define MOTHER_IDEAL_INTERVAL (140)

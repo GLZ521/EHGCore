@@ -75,19 +75,27 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
     Eigen::MatrixXf wm  = trainedParameters_.GetWm() ;
     Eigen::MatrixXf Qf = trainedParameters_.GetQf() ;
     Eigen::MatrixXf Wf  = trainedParameters_.GetWf() ;
-    int offline_on = 0 ;
     float larger = 0;
     double ontime = 0;
+    int Length = 0;
+    int last_offline_on = offline_on ;
     int num_m = trainedParameters_.GetNumM() ;
     int num_f = trainedParameters_.GetNumF() ;
     online(fs, R_DELAY, signals, Qm, wm, Qf, Wf, Semf, Sem, Sef, qrsM, qrsf,offline_on,mhr,fhr,larger,ontime,num_m,num_f,RRm,RRf,ar_m,ar_f);
     online_num_ ++;
-    if(offline_on > 0)
+    if(last_offline_on != offline_on)
     {
         online_wrong_num_ ++;
+    }else{
+        Montage(feature,mhr1,fhr1);
+        feature.SetMotherHeartRate(mhr1);
+        feature.SetFetalHeartRate(fhr1);
+        Length = WINDOW_STEP * (online_wrong_num_ + 1);
+        //rebuild(sp_m,sp_f,Length,EXLen_m_,EXLen_f_,Next_EXlen_m_,Next_EXlen_f_);
+        //EXLen_m_ = Next_EXlen_m_;
+        //EXLen_f_ = Next_EXlen_f_;
+        online_wrong_num_ = 0;
     }
-    feature.SetMotherHeartRate(mhr) ;
-    feature.SetFetalHeartRate(fhr) ;
 
     return offline_on ;
 }
@@ -170,6 +178,8 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     //LOGGER_DEBUG("fhr:{}", fhr);
     printf("mhr:%f\n",mhr);
     printf("fhr:%f\n",fhr);
+   
+    //LOGGER_DEBUG("qrsM_all:{}", qrsM_all);
     //std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     //std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
     qrsM.resize(0, 0);

@@ -212,6 +212,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     ///母亲心率低于36和高于36*5=180报错
     int mECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE));
     int mECGmax = mECGmin*5;
+    
     /*if(qrsM.size()<=MOTHER_THRE){
         LOGGER_DEBUG("qrsM:"<<qrsM);
         LOGGER_DEBUG("qrsM.size():"<<qrsM.size());
@@ -316,6 +317,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
     int fECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(FETAL_THRE));
     int fECGmax = fECGmin*5;
     qrsf=(qrsFcfica*float(fs)).cast<int>();
+    
     /*if(qrsf.size()<FETAL_THRE){
         LOGGER_DEBUG("qrsf:"<<qrsf);
         LOGGER_DEBUG("qrsf.size():"<<qrsf.size());
@@ -452,5 +454,26 @@ if (npp <= 0 || npd <= 0) {  // 理论上不会触发，因有max(10,...)
     ontime += duration;
     LOGGER_DEBUG("online success!") ;
     LOGGER_DEBUG("online time is {} seconds", duration);
+    // 计算胎心率（fhr），以每分钟心跳数（BPM）为单位
+    // 计算母心率（mhr），以每分钟心跳数（BPM）为单位
+    if (qrsM.size() >= 2) {
+        MatrixXf rr_intervals_m = diff(qrsM.cast<float>());
+        float rr_mean_m = rr_intervals_m.mean() / fs; // 单位：秒
+        if (rr_mean_m > 0) {
+            mhr = static_cast<int>(60.0 / rr_mean_m);
+        } else {
+            mhr = 0;
+        }
+    } else {
+        mhr = 0;
+    }
+        MatrixXf rr_intervals_f = diff(qrsf.cast<float>());
+        float rr_mean_f = rr_intervals_f.mean() / fs; // 单位：秒
+        if (rr_mean_f > 0) {
+            fhr = static_cast<int>(60.0 / rr_mean_f); // 60秒除以平均RR间期
+        } else {
+            fhr = 0;
+        }
+    
     
 }
