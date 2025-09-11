@@ -42,14 +42,14 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
 //    LOGGER_DEBUG(win);
     float u=win.array().square().mean()*a;
     MatrixXf X=MatrixXf ::Zero(c,1);
-    fftw_complex* xin = fftw_alloc_complex(c);
+    // fftw_complex* xin = fftw_alloc_complex(c);
     fftw_complex* yout = fftw_alloc_complex(c);
     for(int i=1;i<=k;i++){
 
         MatrixXf xt=MatrixXf ::Zero(c,1);
         xt.topRows(a)=x.middleRows(xstart(i-1,0)-1,xend(i-1,0)-xstart(i-1,0)+1).array()*win.array();
 
-        xin=matrix2fftw(xt);
+        fftw_complex* xin=matrix2fftw(xt);
 
         fftw_plan plan = fftw_plan_dft_1d(c, xin, yout, FFTW_FORWARD, FFTW_ESTIMATE);
         fftw_execute(plan);
@@ -68,10 +68,11 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
 //        LOGGER_DEBUG(X);
         fftw_destroy_plan(plan);
 
-
+        fftw_free(xin);
     }
+    
     fftw_free(yout);
-//    fftw_free(xin);
+    // fftw_free(xin);
     MatrixXi sel(c/2+1,1);
     for(int i=0;i<sel.size();i++){
         sel(i,0)=i;
