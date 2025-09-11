@@ -1,5 +1,6 @@
 
 #include "pwelch.h"
+#include "core/common/logger.h"
 
 fftw_complex *matrix2fftw(MatrixXf a){
     fftw_complex *temp = (fftw_complex *)malloc(a.size() * sizeof(fftw_complex));
@@ -10,7 +11,7 @@ fftw_complex *matrix2fftw(MatrixXf a){
     return temp;
 }
 
-void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
+void pwelch(MatrixXf x,int fs ,MatrixXf &Px,MatrixXf &Fv){
     int Nx=x.rows();
     int a=floor(Nx/4.5);
     int b=a/2;
@@ -18,9 +19,17 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
     int e=pow(2,d);
     int c=std::max(256,e);
     int n=floor(c/2)+1;
+
+    // LOGGER_DEBUG("begin Px.shape is {} * {}",Px.rows(),Px.cols());
+    // LOGGER_DEBUG("Fv.shape is {} * {}",Fv.rows(),Fv.cols());
+
     for(int i=0;i<n;i++){
         Fv(i,0)=float(i)*float(fs)/float(c);
+        // if (i<11) {
+        //     LOGGER_DEBUG(" fs is {},i is {}, c is {}, Fv(i,0) is {}",fs,i,c,Fv(i,0));
+        // }
     }
+    
     int k=floor(float(Nx-b)/(a-b));
     int Lmin=a-b;
 //    LOGGER_DEBUG(a<<" "<<b<<" "<<c<<" "<<n<<" "<<k<<" "<<Lmin<<" ");
@@ -42,37 +51,30 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
 //    LOGGER_DEBUG(win);
     float u=win.array().square().mean()*a;
     MatrixXf X=MatrixXf ::Zero(c,1);
-    // fftw_complex* xin = fftw_alloc_complex(c);
+    fftw_complex* xin = fftw_alloc_complex(c);
     fftw_complex* yout = fftw_alloc_complex(c);
     for(int i=1;i<=k;i++){
-
         MatrixXf xt=MatrixXf ::Zero(c,1);
         xt.topRows(a)=x.middleRows(xstart(i-1,0)-1,xend(i-1,0)-xstart(i-1,0)+1).array()*win.array();
-
-        fftw_complex* xin=matrix2fftw(xt);
-
+        xin=matrix2fftw(xt);
         fftw_plan plan = fftw_plan_dft_1d(c, xin, yout, FFTW_FORWARD, FFTW_ESTIMATE);
         fftw_execute(plan);
-
-
-
 //        MatrixXcf yo=fftw2matrix(yout,c);
         MatrixXf Pxx(c,1);
         for(int i=0;i<c;i++){
             Pxx(i,0)=(yout[i][0]*yout[i][0]+yout[i][1]*yout[i][1])/(float(k)*float(u));
         }
-
 //        Pxx=Pxx.array()/k;
         X=X.array()+Pxx.array();
 //        LOGGER_DEBUG("X::");
 //        LOGGER_DEBUG(X);
         fftw_destroy_plan(plan);
 
-        fftw_free(xin);
+
     }
     
     fftw_free(yout);
-    // fftw_free(xin);
+    fftw_free(xin);
     MatrixXi sel(c/2+1,1);
     for(int i=0;i<sel.size();i++){
         sel(i,0)=i;
@@ -82,4 +84,10 @@ void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv){
     Px.row(0)=Px_unscaled.row(0);
     Px.row(Px.rows()-1)=Px_unscaled.row(Px.rows()-1);
     Px=Px/fs;
+
+    // for(int i=0;i<11;i++){
+    //     LOGGER_DEBUG(" i is {},  Px({},0) is {}",i,i,Px(i,0));
+    // }
+    // LOGGER_DEBUG("end Px.shape is {} * {}",Px.rows(),Px.cols());
+    // LOGGER_DEBUG("Fv.shape is {} * {}",Fv.rows(),Fv.cols());
 }

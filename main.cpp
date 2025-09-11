@@ -486,7 +486,7 @@ void file_input_qrsM(string loadpath, MatrixXf &array) {
   ifstream ifs;
   ifs.open(loadpath, ios::in);
   if (!ifs.is_open()) {
-        SPDLOG_DEBUG( "文件读写失败" << endl;
+        SPDLOG_DEBUG( "文件读写失败" << endl);
         return;
   }
   char buf[1024] = {0};

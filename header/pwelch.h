@@ -11,6 +11,6 @@
 using namespace std;
 using namespace Eigen;
 
-void pwelch(MatrixXf x,int fs ,Ref<MatrixXf> Px,Ref<MatrixXf> Fv) ;
+void pwelch(MatrixXf x,int fs ,MatrixXf &Px,MatrixXf &Fv) ;
 
 #endif //ALGORITHM_PWELCH_H

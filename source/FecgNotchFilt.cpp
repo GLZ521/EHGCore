@@ -75,17 +75,36 @@ MatrixXf FecgNotchFilt(const MatrixXf &x,int fs,float &larger){
     int ndt=x.rows();
     int ns=x.cols();
     MatrixXf Xf =MatrixXf ::Zero(ndt,ns);
-    for(int i=0;i<ns;i++){
-        int Nx=x.rows();
-        int a=floor(Nx/4.5);
-        int b=a/2;
-        int d=ceil(log2(a));
-        int e=pow(2,d);
-        int c=std::max(256,e);
-        MatrixXf Px(c/2+1,1);
-        MatrixXf Fv(c/2+1,1);
-        pwelch(x.col(i),fs,Px,Fv);
+    int Nx=x.rows();
+    int a=floor(Nx/4.5);
+    int b=a/2;
+    int d=ceil(log2(a));
+    int e=pow(2,d);
+    int c=std::max(256,e);
+    MatrixXf Px = MatrixXf::Zero(c/2+1,1);
+    MatrixXf Fv = MatrixXf::Zero(c/2+1,1);
 
+    for(int i=0;i<ns;i++){
+        Px = MatrixXf::Zero(c/2+1,1);
+        Fv = MatrixXf::Zero(c/2+1,1);
+        Eigen::IOFormat fmt(Eigen::StreamPrecision, Eigen::DontAlignCols, ", ", "\n", "[", "]");
+        std::stringstream ss,m,n;
+        if (i==6) {
+            if (x.rows()<=10) {
+                ss << x.col(i).format(fmt);
+            }
+            else {
+                ss << x.col(i).topRows(5).format(fmt);
+            }
+        // LOGGER_DEBUG("x.col({}): \n{}", i,ss.str());
+        }
+        pwelch(x.col(i),fs,Px,Fv);
+                ///Px,Fv都是矩阵
+        m << Px.topRows(15).format(fmt); 
+        n << Fv.topRows(15).format(fmt); 
+        // LOGGER_DEBUG("fs is {} ,Px is {} ,Fv is {} , ns is {}",fs,m.str(),n.str(),ns);
+        // LOGGER_DEBUG("Px.shape is {} * {}",Px.rows(),Px.cols());
+        // LOGGER_DEBUG("Fv.shape is {} * {}",Fv.rows(),Fv.cols());
         MatrixXf bot(1,1);
         MatrixXf top(1,1);
         bot<<49;
