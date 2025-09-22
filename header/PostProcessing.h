@@ -36,6 +36,14 @@ int filterAndAppendQRS(const Eigen::MatrixXi &qrsf,
                        int new_size,
                        int type);
 
+int filterAndAppendQRS1(const Eigen::MatrixXi &qrsf,
+                       Eigen::MatrixXi &qrsf_all,
+                       int last_len,
+                       int online_wrong_num,
+                       int data_step,
+                       int new_size,
+                       int type);
+
 
 Eigen::MatrixXf calculateWindowedRMSColumnStyleFloat(const Eigen::MatrixXf &signals,
                                                      int window_size,

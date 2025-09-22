@@ -334,6 +334,91 @@ int filterAndAppendQRS(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
   }
 }
 
+int filterAndAppendQRS1(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
+                       int last_len, int online_wrong_num, int data_step,
+                       int new_size, int type) {
+
+  // Filter the QRS data based on the specified range
+  std::vector<int> valid_data;
+  int lower_bound = ECG_OUT - WINDOW_STEP * online_wrong_num;
+  int upper_bound = lower_bound + data_step;
+  LOGGER_DEBUG("data_step={}", data_step);
+
+  for (int i = 0; i < qrsf.rows(); ++i) {
+    int val = qrsf(i);
+    if (val > lower_bound && val < upper_bound) {
+      valid_data.push_back(val);
+    }
+  }
+
+  // Convert valid data to Eigen matrix
+  Eigen::MatrixXi filtered_qrsf =
+      Eigen::Map<Eigen::MatrixXi>(valid_data.data(), valid_data.size(), 1);
+
+  // Apply offset and append to the result matrix
+  filtered_qrsf.array() += last_len;
+
+  int old_size = qrsf_all.rows();
+  int new_points_count = filtered_qrsf.rows();
+  if (new_size == 0) {
+    // 简单追加新数据
+    qrsf_all.conservativeResize(old_size + new_points_count, 1);
+    qrsf_all.bottomRows(new_points_count) = filtered_qrsf;
+    return new_points_count;
+  } else {
+    // 2. 提取最后new_size个元素
+    if (qrsf_all.rows() < new_size) {
+      new_size = qrsf_all.rows();
+    }
+    Eigen::MatrixXi last_elements = qrsf_all.bottomRows(new_size);
+
+    // 3. 从qrsf_all中移除这些元素
+    qrsf_all.conservativeResize(old_size - new_size, 1);
+
+    // 4. 合并新旧数据
+    Eigen::MatrixXi combined(new_size + new_points_count, 1);
+    combined << last_elements, filtered_qrsf;
+
+    // 5. 转换为vector并排序
+    std::vector<int> combined_vec(combined.data(),
+                                  combined.data() + combined.size());
+    std::sort(combined_vec.begin(), combined_vec.end());
+
+    // 6. 去除过于接近的点（修改部分）
+    std::vector<int> cleaned_vec;
+    if (!combined_vec.empty()) {
+        cleaned_vec.push_back(combined_vec[0]);
+        for (size_t i = 1; i < combined_vec.size(); ++i) {
+            // 根据类型选择最小间隔
+            int min_interval = MIN_INTERVAL;
+            
+            if (combined_vec[i] - cleaned_vec[i-1] > min_interval) {
+                cleaned_vec.push_back(combined_vec[i]);
+            }
+        }
+    }
+
+    // 7. 转换回Eigen矩阵
+    Eigen::MatrixXi sorted_combined =
+        Eigen::Map<Eigen::MatrixXi>(cleaned_vec.data(), cleaned_vec.size(), 1);
+
+    int count_above_threshold = 0;
+    for (int i = 0; i < sorted_combined.rows(); ++i) {
+      if (sorted_combined(i) > (last_len + lower_bound)) {
+        count_above_threshold++;
+      }
+    }
+    LOGGER_DEBUG("count_above_threshold={}\n", count_above_threshold);
+    // 8. 追加到qrsf_all
+    old_size = qrsf_all.rows();
+    qrsf_all.conservativeResize(old_size + sorted_combined.rows(), 1);
+    new_points_count = sorted_combined.rows();
+    qrsf_all.bottomRows(sorted_combined.rows()) = sorted_combined;
+
+    return (count_above_threshold + 7);
+  }
+}
+
 MatrixXf calculateWindowedRMSColumnStyleFloat(const MatrixXf &signals,
                                                 int window_size,
                                                 float overlap = 0.5f) {
@@ -403,7 +488,7 @@ MatrixXf buildStandardTemplate(const MatrixXf &ar,
 
   const int npt = ar.rows(); // 原始每段点数
   const int nqe = ar.cols(); // QRS事件数
-  const int target_len = static_cast<int>(window_ms * fs / 250.0f); // 目标点数
+  const int target_len = static_cast<int>(window_ms * fs / 200.0f); // 目标点数
 
   // Step 1: 中值滤波获取初始模板
   VectorXf template_raw = VectorXf::Zero(npt);

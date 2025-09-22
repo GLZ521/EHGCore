@@ -236,8 +236,8 @@ void kurtFpDeIca(const MatrixXf X, Ref<MatrixXf> ica, int &cerr) {
     if (1 - absCos >= epsilon)
       cerr = 1;
     if (cerr) {
-      LOGGER_DEBUG("Component=%3d\n", ic + 1);
-      LOGGER_DEBUG("'numIt=%3d,%9.6f\n", iter + 1, 1 - absCos);
+      LOGGER_DEBUG("Component={]\n", ic + 1);
+      LOGGER_DEBUG("'numIt={},{}\n", iter + 1, 1 - absCos);
       LOGGER_DEBUG("  ==> Convergence failure!\n");
     }
   }

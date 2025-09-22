@@ -243,6 +243,9 @@ void offline(int &fs, int R, const MatrixXf &ECG, MatrixXf &Qm, MatrixXf &wm,
       return;
     }
     X1 = X1.transpose().eval();
+    cout << "X1 size: " << X1.rows() << " * " << X1.cols() << endl;
+    std::cout << "X1 :" << X1.topRows(5) << std::endl;
+    
     MatrixXf Re = X1;
 #ifdef OFFLINE_LOG_ON
     LOGGER_DEBUG("this is {} yanchibaihua3 is right", k + 1);

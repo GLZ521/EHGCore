@@ -5,6 +5,10 @@
 #include "core/config/EHGCoreConfig.h"
 #include "EHGFeature.h"
 #include "model/TrainedParametersModel.h"
+#include "qrs_waveform.h"
+#include <vector>
+#include <string>
+#include <fstream>
 #pragma once
 
 namespace FlexMatrix::Earth::Core{
@@ -17,12 +21,18 @@ public:
 
     static EHGCoreHelper &GetInstance() ;
 
+    void file_output(const std::string &savepath, const std::vector<float> &vec, 
+        const std::string &delimiter = " ");
+    void file_output1(const std::string &savepath, const Eigen::MatrixXi &mat, 
+                const std::string &delimiter);
+
     int Training(const Eigen::MatrixXf &signals)  ;
     int Inference(const Eigen::MatrixXf &signals,EHGFeature &feature) ;
     void Montage(EHGFeature &feature,float &mhr,float &fhr);
     void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
     int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags);
-private:
+    int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
+    
     EHGCoreHelper();
 private:
    
@@ -38,9 +48,28 @@ private:
     float mhr1 = 0,fhr1 = 0;
     int EXLen_m_ = 0,EXLen_f_ = 0;
     int Next_EXlen_m_ = 0,Next_EXlen_f_ = 0;
-    std::vector<float> sp_m,sp_f;
+    float M_max = 120,M_min = 50,f_max = 160,f_min = 110;
+    std::vector<double> sp_m,sp_f;
+    // Eigen::MatrixXf accumulated_sp_m_;  // 母亲信号累积结果
+    // Eigen::MatrixXf accumulated_sp_f_; 
+    std::vector<float> accumulated_sp_m_;  // 初始为空向量
+    std::vector<float> accumulated_sp_f_;  // 初始为空向量
+    Eigen::MatrixXf st_qrsf,st_qrsM;
     Eigen::MatrixXi qrsM_all,qrsf_all,qrsM,qrsf;
     Eigen::MatrixXf ar_m,ar_f;
+    WaveformConfig config = {
+        .single_peak_threshold = 0.85,
+        .amplitude_threshold = 0.4,
+        .correlation_threshold = 0.75,
+        .peak_window_ms = 40,
+        .sampling_rate = 200,
+        .min_double_peak_interval = 20,
+        .max_double_peak_interval = 60,
+        .double_peak_similarity = 0.95
+    };
+    Eigen::MatrixXd contraction_events;
+    std::vector<int> warning_flags;
+    int warn_i = 0;
 };
 
 }

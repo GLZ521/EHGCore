@@ -969,6 +969,71 @@ std::vector<int> classifyAccelerationEvents(
     return types;
 }
 
+int scoreFetalMovementAccelerations(
+    const Eigen::MatrixXd& fmove_events,      // 胎动事件矩阵 [时间, 强度]
+    const std::vector<double>& accel_starts,   // 加速事件开始时间
+    const std::vector<double>& accel_durations,// 加速事件持续时间
+    const std::vector<double>& accel_magnitudes,// 加速事件幅度
+    double observation_window = 900.0,         // 胎动后观察窗口（秒），默认15分钟
+    double min_strong_duration = 15.0,        // 强加速最小持续时间
+    double min_strong_magnitude = 15.0         // 强加速最小幅度
+)
+{
+    if (fmove_events.rows() == 0) return -1; // 无胎动事件
+    
+    // 统计各评分档次的数量
+    int count_0 = 0; // 无加速
+    int count_1 = 0; // 弱加速
+    int count_2 = 0; // 强加速
+    
+    // 遍历每个胎动事件
+    for (int i = 0; i < fmove_events.rows(); ++i) {
+        double fmove_time = fmove_events(i, 0); // 胎动发生时间
+        int event_score = 0; // 当前胎动事件的评分
+        
+        // 查找胎动后观察窗口内的加速事件
+        for (size_t j = 0; j < accel_starts.size(); ++j) {
+            double accel_start = accel_starts[j];
+            
+            // 加速发生在胎动之后且在观察窗口内
+            if (accel_start >= fmove_time && accel_start <= fmove_time + observation_window) {
+                double duration = accel_durations[j];
+                double magnitude = accel_magnitudes[j];
+                
+                // 检查是否为强加速
+                if (duration >= min_strong_duration && magnitude >= min_strong_magnitude) {
+                    event_score = 2; // 强加速
+                    break; // 找到强加速即可停止搜索
+                } 
+                // 弱加速（持续时间或幅度不足）
+                else if (duration > 0 && magnitude > 0) {
+                    // 只记录最高评分（弱加速）
+                    event_score = std::max(event_score, 1);
+                }
+            }
+        }
+        
+        // 统计各评分档次的数量
+        if (event_score == 2) {
+            count_2++;
+        } else if (event_score == 1) {
+            count_1++;
+        } else {
+            count_0++;
+        }
+    }
+    
+    // 使用投票法确定最终评分
+    // 优先级：强加速 > 弱加速 > 无加速
+    if (count_2 > 0) {
+        return 2; // 只要有强加速事件就评为2分
+    } else if (count_1 > 0) {
+        return 1; // 没有强加速但有弱加速评为1分
+    } else {
+        return 0; // 完全没有加速评为0分
+    }
+}
+
 std::vector<int> warning_all_vector(
     double fs,
     const Eigen::MatrixXi& r_peaks_matrix,
@@ -1187,7 +1252,7 @@ std::vector<double> index_vector(
     double heart_rate_range;
     double baseline_hr = calculateBaselineHeartRate(heart_rates_per_second, amplitude);//基线
     double frc = calculateOscillationFrequency(heart_rates_per_second,heart_rate_range);//摆动频率
-    std::vector<double> index_vector1(12,0);
+    std::vector<double> index_vector1(13,0);
     index_vector1[0] = baseline_hr;//基线
     index_vector1[1] = amplitude;//摆动幅度
     index_vector1[2] = frc;//摆动频率
@@ -1224,6 +1289,10 @@ std::vector<double> index_vector(
     index_vector1[9] = result;//加速类型
     index_vector1[10] = max_duration;//最长加速持续时间
     index_vector1[11] = max_magnitude;//最大加速幅度
+    int fmove_a = scoreFetalMovementAccelerations(fmove_events,event_start_times_a, event_durations_a, event_magnitudes_a);
+    index_vector1[12] = (double)fmove_a;//胎动后加速评分
+    double move_r = (double)(event_start_times_a.size())/(double)(heart_rates_per_second.size())*20.0*60.0;
+    index_vector1[13] = move_r;//加速频率，单位为每20分钟
     return index_vector1;
 }
 

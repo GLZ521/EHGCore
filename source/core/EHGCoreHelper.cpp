@@ -9,7 +9,12 @@
 #include "core/config/EHGCoreConfig.h"
 #include "online.h"
 #include "PostProcessing.h"
+#include "qrs_waveform.h"
 #include "warning.h"
+#include <fstream>
+#include <iomanip>
+#include <vector>
+#include <string>
 
 
 namespace FlexMatrix::Earth::Core{
@@ -23,7 +28,47 @@ EHGCoreHelper &EHGCoreHelper::GetInstance()
     static EHGCoreHelper instance;
     return instance;
 }
+void EHGCoreHelper::file_output(const std::string &savepath, 
+    const std::vector<float> &vec, 
+    const std::string &delimiter) {
+    std::ofstream ofs(savepath);
+    if (!ofs.is_open()) {  // 注意：原代码 if (ofs.is_open()) 逻辑反了！应判断“是否打开失败”
+    SPDLOG_DEBUG("无法打开输出文件：{}", savepath);
+    return;
+    }
+// 版本2：每行一个元素（取消注释后使用）
+for (size_t i = 0; i < vec.size(); ++i) {
+    ofs << vec[i] << "\n";
+}
 
+ofs.close();
+}
+
+// 新增重载函数：处理 Eigen::MatrixXi
+void EHGCoreHelper::file_output1(const std::string &savepath, 
+                const Eigen::MatrixXi &mat, 
+                const std::string &delimiter) {
+    std::ofstream ofs(savepath);
+    if (!ofs.is_open()) {  
+        SPDLOG_DEBUG("无法打开输出文件：{}", savepath);
+        return;
+    }
+
+    // 遍历矩阵的每一行
+    for (int row = 0; row < mat.rows(); ++row) {
+        // 遍历当前行的每一列
+        for (int col = 0; col < mat.cols(); ++col) {
+            ofs << mat(row, col);  // 写入矩阵元素
+            // 列分隔符：最后一个元素除外
+            if (col != mat.cols() - 1) {
+                ofs << delimiter;
+            }
+        }
+        ofs << "\n";  // 行结束，换行
+    }
+
+    ofs.close();
+}
 
 int EHGCoreHelper::Training(const Eigen::MatrixXf &signals) 
 {
@@ -75,6 +120,8 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
     Eigen::MatrixXf wm  = trainedParameters_.GetWm() ;
     Eigen::MatrixXf Qf = trainedParameters_.GetQf() ;
     Eigen::MatrixXf Wf  = trainedParameters_.GetWf() ;
+    std::vector<float> sp_m;  // 母亲信号片段（时间序列）
+    std::vector<float> sp_f;
     float larger = 0;
     double ontime = 0;
     int Length = 0;
@@ -88,13 +135,54 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
         online_wrong_num_ ++;
     }else{
         Montage(feature,mhr1,fhr1);
+        std::string qrsM_all_path = "/home/gxh/workspace/EHGCore/data/qrsM_all.txt";
+        EHGCoreHelper::file_output1(qrsM_all_path, qrsM_all, "\n");
+        std::string qrsf_all_path = "/home/gxh/workspace/EHGCore/data/qrsf_all.txt";
+        EHGCoreHelper::file_output1(qrsf_all_path, qrsf_all, "\n");
         feature.SetMotherHeartRate(mhr1);
         feature.SetFetalHeartRate(fhr1);
         Length = WINDOW_STEP * (online_wrong_num_ + 1);
-        //rebuild(sp_m,sp_f,Length,EXLen_m_,EXLen_f_,Next_EXlen_m_,Next_EXlen_f_);
-        //EXLen_m_ = Next_EXlen_m_;
-        //EXLen_f_ = Next_EXlen_f_;
-        online_wrong_num_ = 0;
+        rebuild(sp_m,sp_f,Length,EXLen_m_,EXLen_f_,Next_EXlen_m_,Next_EXlen_f_);
+        if (accumulated_sp_m_.empty()) {
+            accumulated_sp_m_ = sp_m;  // 首次拼接：直接赋值（等价于 "空" 状态）
+        } else { 
+            accumulated_sp_m_.insert(
+                accumulated_sp_m_.end(), 
+                sp_m.begin(), 
+                sp_m.end()
+            );
+        }                 
+        if (accumulated_sp_f_.empty()) {
+            accumulated_sp_f_ = sp_f;
+        } else { 
+            accumulated_sp_f_.insert(
+                accumulated_sp_f_.end(), 
+                sp_f.begin(), 
+                sp_f.end()
+            );
+        }
+        EXLen_m_ = Next_EXlen_m_;
+        EXLen_f_ = Next_EXlen_f_;
+        online_wrong_num_ = 0;      
+
+        // 保存母亲累积信号
+        std::string sp_m_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_m.txt";
+        file_output(sp_m_path, accumulated_sp_m_);  // 默认用空格分隔
+
+        // 保存胎儿累积信号（每行一个元素）
+        std::string sp_f_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_f.txt";
+        file_output(sp_f_path, accumulated_sp_f_, "\n");  // 自定义分隔符为换行
+        if(qrsf_all.size() == 0 || qrsM_all.size() == 0){
+        }else{
+            warn_i++;
+            if(warn_i > 10){
+                warn_i = 0;
+                warning_flags.resize(0);
+                int stop_time = 20000;
+                Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events,warning_flags);
+
+            }
+        }
     }
 
     return offline_on ;
@@ -102,21 +190,23 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
 
 void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
 {
-    int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
+    int last_len = (offline_num_+online_num_-2)*config_.GetOnlineStep();
     mhr = 0,fhr = 0;
     int  data_step = WINDOW_STEP * (online_wrong_num_ + 1);
     if(new_size_m == 0){
-        new_size_m = filterAndAppendQRS(qrsM, qrsM_all, last_len, int(ECG_OUT / WINDOW_STEP),ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_m, 1);
+        new_size_m = filterAndAppendQRS1(qrsM, qrsM_all, last_len, int(ECG_OUT / WINDOW_STEP),ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_m, 1);
     }else{
-        new_size_m = filterAndAppendQRS(qrsM, qrsM_all, last_len, online_wrong_num_,data_step + WINDOW_EX, new_size_m, 1);
+        new_size_m = filterAndAppendQRS1(qrsM, qrsM_all, last_len, online_wrong_num_,data_step + WINDOW_EX, new_size_m, 1);
     }
     if (new_size_f == 0) {
-        new_size_f = filterAndAppendQRS(qrsf, qrsf_all, last_len, int(ECG_OUT / WINDOW_STEP),ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_f, 0);
-        new_size_f = filterAndAppendQRS(qrsf, qrsf_all, last_len, int(ECG_OUT / WINDOW_STEP) - 1,ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, int(ECG_OUT / WINDOW_STEP),ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, int(ECG_OUT / WINDOW_STEP) - 1,ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, int(ECG_OUT / WINDOW_STEP) - 2,ECG_OUT + WINDOW_STEP + WINDOW_EX, new_size_f, 0);
         complementRecentRRIntervals(qrsf_all, new_size_f, FETAL_IDEAL_INTERVAL,FETAL_MIN_INTERVAL, 0);
     } else{
-        new_size_f = filterAndAppendQRS(qrsf, qrsf_all, last_len, online_wrong_num_,data_step + WINDOW_EX, new_size_f, 0);
-        new_size_f = filterAndAppendQRS(qrsf, qrsf_all, last_len, online_wrong_num_ - 1,data_step + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, online_wrong_num_,data_step + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, online_wrong_num_ - 1,data_step + WINDOW_EX, new_size_f, 0);
+        new_size_f = filterAndAppendQRS1(qrsf, qrsf_all, last_len, online_wrong_num_ - 2,data_step + WINDOW_EX, new_size_f, 0);
         complementRecentRRIntervals(qrsf_all, new_size_f + 2,FETAL_IDEAL_INTERVAL, FETAL_MIN_INTERVAL,0);
     }
     online_wrong_num_ = 0;
@@ -137,6 +227,9 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
         VectorXi delta_vec = deltas.matrix().cast<int>();
         int idx_small = std::min(min_idx, max_idx);
         int idx_large = std::max(min_idx, max_idx);
+        if (idx_small == idx_large){
+            idx_small = (idx_small + 1) % 12;
+        }
         Eigen::VectorXi new_delta_vec(delta_vec.size() - 2);
         int new_idx = 0;
         for (int i = 0; i < delta_vec.size(); ++i) {
@@ -164,6 +257,9 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
         VectorXi delta_vec = deltas.matrix().cast<int>();
         int idx_small = std::min(min_idx, max_idx);
         int idx_large = std::max(min_idx, max_idx);
+        if (idx_small == idx_large){
+            idx_small = (idx_small + 1) % 12;
+        }
         Eigen::VectorXi new_delta_vec(delta_vec.size() - 2);
         int new_idx = 0;
         for (int i = 0; i < delta_vec.size(); ++i) {
@@ -182,56 +278,100 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     //LOGGER_DEBUG("qrsM_all:{}", qrsM_all);
     //std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     //std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
+    std::cout << "last_len:" << last_len << std::endl;
     qrsM.resize(0, 0);
     qrsf.resize(0, 0);
 }
 
  void EHGCoreHelper::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
  {
-    MatrixXf st_qrsf = buildStandardTemplate(ar_f, FS, 50.0f);
-    MatrixXf st_qrsM = buildStandardTemplate(ar_m, FS, 50.0f);
-    MatrixXf last_x_rows,x_rows;
+    MatrixXf st_qrsf1 = buildStandardTemplate(ar_f, FS, 40.0f);
+    MatrixXf st_qrsM1 = buildStandardTemplate(ar_m, FS, 40.0f);
+    int kk = 0;
+    int should_save1 = should_save_new_waveform(
+        st_qrsf,
+        st_qrsf1,
+        config
+    );
+    int should_save2 = should_save_new_waveform(
+        st_qrsM,
+        st_qrsM1,
+        config
+    );
+    if(should_save1){
+        st_qrsf = st_qrsf1;
+    }
+    if(should_save2){
+        st_qrsM = st_qrsM1;
+    }
+    LOGGER_DEBUG("st_qrsM.size():{}", st_qrsM.size());
+    LOGGER_DEBUG("st_qrsf.size():{}", st_qrsf.size());
+    MatrixXf last_x_rows_m,x_rows_m,last_x_rows_f,x_rows_f;
     MatrixXf sp_m_ = MatrixXf::Zero(Length, 1);
     MatrixXf sp_f_ = MatrixXf::Zero(Length, 1);
-    int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
+    int last_len = (offline_num_+online_num_-3)*config_.GetOnlineStep();
     int data_step = WINDOW_STEP * (online_wrong_num_ + 1);
     int low_ = last_len + ECG_OUT;
     int high_ = low_ + data_step;
-    if(qrsM_all.size()<12)
-    {
+    if(EXLen_m != 0){
+        last_x_rows_m = st_qrsM.bottomRows(EXLen_m);
+        sp_m_.middleRows(0,EXLen_m) = last_x_rows_m;
+    }
+    if(EXLen_f != 0){
+        last_x_rows_f = st_qrsM.bottomRows(EXLen_f);
+        sp_f_.middleRows(0,EXLen_f) = last_x_rows_f;
+    }
+    if(qrsM_all.size()<12){ 
+        // LOGGER_DEBUG("qrsM_all.size():{}", qrsM_all.size());
+        // LOGGER_DEBUG("st_qrsM:\n{}", st_qrsM);
         for(int i=0;i<qrsM_all.size();i++){
-            if(qrsM_all(i,0) >= low_ && qrsM_all(i,0) < high_){
-                if(EXLen_m != 0){
-                    last_x_rows = st_qrsM.bottomRows(EXLen_m);
-                    sp_m_.middleRows(0,EXLen_m) = last_x_rows;
+            if(i != 0 ){
+                if(((qrsM_all(i,0)-qrsM_all(i-1,0))<MOTHER_MIN_INTERVAL) && kk == 1){
+                    kk = 0;
+                    continue;
                 }
+            }
+            kk = 0;
+            if((EXLen_m != 0) && (qrsM_all(i,0)-low_)<20){
+                continue;
+            }
+            if(qrsM_all(i,0) >= low_ && qrsM_all(i,0) < high_){
+                kk = 1;
                 int lo = qrsM_all(i,0) - low_; 
-                if((high_-qrsM_all(i,0))<50){
-                    Next_EXlen_m = qrsM_all(i,0)+50-high_;
+                if((high_-qrsM_all(i,0))<40){
+                    Next_EXlen_m = qrsM_all(i,0)+40-high_;
                     int ll = high_-qrsM_all(i,0);
-                    x_rows = st_qrsM.middleRows(0,ll);
-                    sp_m_.middleRows(lo,ll) = x_rows;
+                    x_rows_m = st_qrsM.middleRows(0,ll);
+                    sp_m_.middleRows(lo,ll) = x_rows_m;
                 }else{
-                    sp_m_.middleRows(lo,50) = st_qrsM;
+                    sp_m_.middleRows(lo,40) = st_qrsM;
                 }
             }
         }
-    }else{
+    }
+    else{
         int sz = qrsM_all.size();
         for(int i=0;i<12;i++){
-            if(qrsM_all(sz-1-i,0) >= low_ && qrsM_all(sz-1-i,0) < high_){
-                if(EXLen_m != 0){
-                    last_x_rows = st_qrsM.bottomRows(EXLen_m);
-                    sp_m_.middleRows(0,EXLen_m) = last_x_rows;
+            if((sz-i-1) != 0){
+                if(((qrsM_all(sz-1-i,0)-qrsM_all(sz-2-i,0))<MOTHER_MIN_INTERVAL) && kk){
+                    kk = 0;
+                    continue;
                 }
+            }
+            kk = 0;
+            if((EXLen_m != 0) && (qrsM_all(sz-1-i,0)-low_)<20){
+                continue;
+            }
+            if(qrsM_all(sz-1-i,0) >= low_ && qrsM_all(sz-1-i,0) < high_){
+                kk = 1;
                 int lo = qrsM_all(sz-1-i,0) - low_; 
-                if((high_-qrsM_all(sz-1-i,0))<50){
-                    Next_EXlen_m = qrsM_all(sz-1-i,0)+50-high_;
+                if((high_-qrsM_all(sz-1-i,0))<40){
+                    Next_EXlen_m = qrsM_all(sz-1-i,0)+40-high_;
                     int ll = high_-qrsM_all(sz-1-i,0);
-                    x_rows = st_qrsM.middleRows(0,ll);
-                    sp_m_.middleRows(lo,ll) = x_rows;
+                    x_rows_m = st_qrsM.middleRows(0,ll);
+                    sp_m_.middleRows(lo,ll) = x_rows_m;
                 }else{
-                    sp_m_.middleRows(lo,50) = st_qrsM;
+                    sp_m_.middleRows(lo,40) = st_qrsM;
                 }
             }
         }
@@ -240,44 +380,64 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     if(qrsf_all.size()<12)
     {
         for(int i=0;i<qrsf_all.size();i++){
-            if(qrsf_all(i,0) >= low_ && qrsf_all(i,0) < high_){
-                if(EXLen_f != 0){
-                    last_x_rows = st_qrsf.bottomRows(EXLen_f);
-                    sp_f_.middleRows(0,EXLen_f) = last_x_rows;
+            if(i != 0 ){
+                if(((qrsf_all(i,0)-qrsf_all(i-1,0))<FETAL_MIN_INTERVAL) && kk == 1){
+                    kk = 0;
+                    continue;
                 }
+            }
+            kk = 0;
+            if((EXLen_f != 0) && (qrsf_all(i,0)-low_)<20){
+                continue;
+            }
+            if(qrsf_all(i,0) >= low_ && qrsf_all(i,0) < high_){
+                kk = 1;
                 int lo = qrsf_all(i,0) - low_; 
-                if((high_-qrsf_all(i,0))<50){
-                    Next_EXlen_f = qrsf_all(i,0)+50-high_;
+                if((high_-qrsf_all(i,0))<40){
+                    Next_EXlen_f = qrsf_all(i,0)+40-high_;
                     int ll = high_-qrsf_all(i,0);
-                    x_rows = st_qrsf.middleRows(0,ll);
-                    sp_f_.middleRows(lo,ll) = x_rows;
+                    x_rows_f = st_qrsM.middleRows(0,ll);
+                    sp_f_.middleRows(lo,ll) = x_rows_f;
                 }else{
-                    sp_f_.middleRows(lo,50) = st_qrsf;
+                    sp_f_.middleRows(lo,40) = st_qrsM;
                 }
             }
         }
     }else{
         int sz = qrsf_all.size();
         for(int i=0;i<12;i++){
-            if(qrsf_all(sz-1-i,0) >= low_ && qrsf_all(sz-1-i,0) < high_){
-                if(EXLen_f != 0){
-                    last_x_rows = st_qrsf.bottomRows(EXLen_f);
-                    sp_f_.middleRows(0,EXLen_f) = last_x_rows;
+            if((sz-i-1) != 0){
+                if(((qrsf_all(sz-1-i,0)-qrsf_all(sz-2-i,0))<FETAL_MIN_INTERVAL) && kk == 1){
+                    kk = 0;
+                    continue;
                 }
+            }
+            kk = 0;
+            if((EXLen_f != 0) && (qrsf_all(sz-i-1,0)-low_)<20){
+                continue;
+            }
+            if(qrsf_all(sz-1-i,0) >= low_ && qrsf_all(sz-1-i,0) < high_){
+                kk = 1;
                 int lo = qrsf_all(sz-1-i,0) - low_; 
-                if((high_-qrsf_all(sz-1-i,0))<50){
-                    Next_EXlen_f = qrsf_all(sz-1-i,0)+50-high_;
+                if((high_-qrsf_all(sz-1-i,0))<40){
+                    Next_EXlen_f = qrsf_all(sz-1-i,0)+40-high_;
                     int ll = high_-qrsf_all(sz-1-i,0);
-                    x_rows = st_qrsf.middleRows(0,ll);
-                    sp_f_.middleRows(lo,ll) = x_rows;
+                    x_rows_f = st_qrsM.middleRows(0,ll);
+                    sp_f_.middleRows(lo,ll) = x_rows_f;
                 }else{
-                    sp_f_.middleRows(lo,50) = st_qrsf;
+                    sp_f_.middleRows(lo,40) = st_qrsM;
                 }
             }
         }
     }
     sp_m.assign(sp_m_.data(), sp_m_.data() + sp_m_.size());
     sp_f.assign(sp_f_.data(), sp_f_.data() + sp_f_.size());
+    if(Next_EXlen_m > 40){
+        Next_EXlen_m = 0;
+    }
+    if(Next_EXlen_f > 40){
+        Next_EXlen_f = 0;
+    }
  }
 
   int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags)
@@ -292,7 +452,58 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
             Warn_max = 1;
         }
     }
-    
+    if(mhr1 > M_max || mhr1 < M_min){
+        warning_flags[1] = 1;
+    }else{
+        warning_flags[1] = 0;
+    }
+    if(fhr1 > f_max || fhr1 < f_min){
+        warning_flags[0] = 1;
+    }else{
+        warning_flags[0] = 0;
+    }
     return Warn_max;
   }
+
+  int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events)
+  {
+      std::vector<double>index_1 = index_vector(FS,qrsf_all,contraction_events,fmove_events);
+      if(mod == 0){//Fischer
+        index_vetor1[0] = index_1[0];//基线
+        index_vetor1[1] = index_1[1];//摆动幅度
+        index_vetor1[2] = index_1[12];//胎动后加速评分
+        index_vetor1[3] = index_1[8];//胎动频率
+        //以下为减速
+        for(int i=0;i<5;i++){
+            index_vetor1[4+i] = index_1[3+i];
+        }
+      }
+    if(mod == 1){//Krebs
+        index_vetor1[0] = index_1[0];//基线
+        index_vetor1[1] = index_1[1];//摆动幅度
+        index_vetor1[2] = index_1[9];//加速类型
+        //以下为减速
+        for(int i=0;i<5;i++){
+        index_vetor1[3+i] = index_1[3+i];
+        }
+    }
+    if(mod == 2){//NST
+        index_vetor1[0] = index_1[0];//基线
+        index_vetor1[1] = index_1[1];//摆动幅度
+        index_vetor1[2] = index_1[10];//加速时间
+        index_vetor1[3] = index_1[11];//加速幅度
+        index_vetor1[4] = index_1[8];//胎动频率
+    }
+    if(mod == 3){//CST
+        index_vetor1[0] = index_1[0];//基线
+        index_vetor1[1] = index_1[1];//摆动幅度
+        index_vetor1[2] = index_1[2];//摆动频率
+        index_vetor1[3] = index_1[13];//加速频率,单位为每20分钟
+        //以下为减速
+        for(int i=0;i<5;i++){
+            index_vetor1[4+i] = index_1[3+i];
+        }
+    }
+    return 0;
+    }
 }

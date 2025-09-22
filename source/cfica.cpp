@@ -290,7 +290,7 @@ void cfica(const MatrixXf &x, const MatrixXf &refer, int fs, MatrixXf &wout,
       }
       double loop1 = clock();
       double loopdu = (double)(loop1 - loop0) / CLOCKS_PER_SEC;
-      LOGGER_DEBUG("loop time is %f seconds\n", loopdu);
+      LOGGER_DEBUG("loop time is {} seconds\n", loopdu);
       gdg2 = float(-2) * sumgd2 / float(IClen);
     }
 #ifdef CFICA_LOG_ON

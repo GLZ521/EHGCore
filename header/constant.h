@@ -11,7 +11,7 @@
 #define START_CHANNEL (10000)
 #define IMU_CHANNEL_ID (11000)
 // 在线窗长数据输出位置，取值范围[0-949]
-#define ECG_OUT (599)
+#define ECG_OUT (2000)
 // 在线窗口大小，可调整
 #define WINDOW_SIZE (1000)
 // 在线步长大小，可调整
@@ -37,19 +37,21 @@
 // 在线识别中取胎儿的后fetal_thre个数据计算心率
 #define FETAL_THRE (20)
 // 在线识别中计算qrsf的间隔阈值
-#define FETAL_MIN_INTERVAL (40)
+#define FETAL_MIN_INTERVAL (50)
 #define FETAL_REFERENCE_INTERVAL_MIN (64)
 #define FETAL_REFERENCE_INTERVAL_MAX (124)
 #define FETAL_IDEAL_INTERVAL (80)
 // 在线识别中计算qrsM的间隔阈值
-#define MOTHER_MIN_INTERVAL (40)
+#define MOTHER_MIN_INTERVAL (50)
 #define MOTHER_REFERENCE_INTERVAL_MIN (100)
 #define MOTHER_REFERENCE_INTERVAL_MAX (180)
 #define MOTHER_IDEAL_INTERVAL (140)
+// 最小间隔阈值，可根据需要调整
+#define MIN_INTERVAL (25)  
 // 最大向前搜索点数
 #define MAX_LOOKBACK (2)
 // 筛选母心通道的阈值
-#define MAX_HEART_RATE (40.0)
+#define MAX_HEART_RATE (1.0)
 ////如果offline中矩阵算错，数据往后移的步长数
 // #define off_wrong_step (1)
 ////日志开关

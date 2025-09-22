@@ -75,6 +75,7 @@ void pwelch(MatrixXf x,int fs ,MatrixXf &Px,MatrixXf &Fv){
     
     fftw_free(yout);
     fftw_free(xin);
+//    fftw_free(xin);
     MatrixXi sel(c/2+1,1);
     for(int i=0;i<sel.size();i++){
         sel(i,0)=i;

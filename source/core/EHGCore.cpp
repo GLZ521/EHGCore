@@ -68,6 +68,12 @@ int EHGCore::Warn(const float &M_max,const float &M_min,const float &f_max,const
     return EHGCoreHelper::GetInstance().Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events,warning_flags);
 }
 
+int EHGCore::score(std::vector<double> &index_vetor1,int mod)
+{
+    Eigen::MatrixXd contraction_events,fmove_events;
+    return EHGCoreHelper::GetInstance().score(index_vetor1,mod,fmove_events,contraction_events);
+}
+
 bool EHGCore::IsCanTraining() 
 {
     auto bufferSize = SignalBufferModel::GetInstance().GetBufferSize() ;
