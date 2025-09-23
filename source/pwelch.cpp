@@ -8,6 +8,7 @@ fftw_complex *matrix2fftw(MatrixXf a){
         temp[i][0]=a(i,0);
         temp[i][1]=0.0;
     }
+    
     return temp;
 }
 
@@ -51,12 +52,18 @@ void pwelch(MatrixXf x,int fs ,MatrixXf &Px,MatrixXf &Fv){
 //    LOGGER_DEBUG(win);
     float u=win.array().square().mean()*a;
     MatrixXf X=MatrixXf ::Zero(c,1);
-    fftw_complex* xin = fftw_alloc_complex(c);
-    fftw_complex* yout = fftw_alloc_complex(c);
+    MatrixXf xt=MatrixXf ::Zero(c,1);
     for(int i=1;i<=k;i++){
-        MatrixXf xt=MatrixXf ::Zero(c,1);
+        // fftw_complex* xin = fftw_alloc_complex(c);
+        fftw_complex* yout = fftw_alloc_complex(c);
+        xt=MatrixXf ::Zero(c,1);
         xt.topRows(a)=x.middleRows(xstart(i-1,0)-1,xend(i-1,0)-xstart(i-1,0)+1).array()*win.array();
-        xin=matrix2fftw(xt);
+        // xin=matrix2fftw(xt);
+        fftw_complex *xin = (fftw_complex *)malloc(xt.size() * sizeof(fftw_complex));
+        for(int i=0;i<xt.rows();i++){
+            xin[i][0]=xt(i,0);
+            xin[i][1]=0.0;
+        }
         fftw_plan plan = fftw_plan_dft_1d(c, xin, yout, FFTW_FORWARD, FFTW_ESTIMATE);
         fftw_execute(plan);
 //        MatrixXcf yo=fftw2matrix(yout,c);
@@ -68,14 +75,15 @@ void pwelch(MatrixXf x,int fs ,MatrixXf &Px,MatrixXf &Fv){
         X=X.array()+Pxx.array();
 //        LOGGER_DEBUG("X::");
 //        LOGGER_DEBUG(X);
+        fftw_free(xin);
+        fftw_free(yout);
         fftw_destroy_plan(plan);
 
 
     }
     
-    fftw_free(yout);
-    fftw_free(xin);
-//    fftw_free(xin);
+    // fftw_free(yout);
+    // fftw_free(xin);
     MatrixXi sel(c/2+1,1);
     for(int i=0;i<sel.size();i++){
         sel(i,0)=i;
