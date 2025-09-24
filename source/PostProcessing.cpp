@@ -342,7 +342,7 @@ int filterAndAppendQRS1(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
   std::vector<int> valid_data;
   int lower_bound = ECG_OUT - WINDOW_STEP * online_wrong_num;
   int upper_bound = lower_bound + data_step;
-  LOGGER_DEBUG("data_step={}", data_step);
+  // LOGGER_DEBUG("data_step={}", data_step);
 
   for (int i = 0; i < qrsf.rows(); ++i) {
     int val = qrsf(i);
@@ -408,7 +408,7 @@ int filterAndAppendQRS1(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
         count_above_threshold++;
       }
     }
-    LOGGER_DEBUG("count_above_threshold={}\n", count_above_threshold);
+    // LOGGER_DEBUG("count_above_threshold={}\n", count_above_threshold);
     // 8. 追加到qrsf_all
     old_size = qrsf_all.rows();
     qrsf_all.conservativeResize(old_size + sorted_combined.rows(), 1);

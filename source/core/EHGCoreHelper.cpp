@@ -135,14 +135,23 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
         online_wrong_num_ ++;
     }else{
         Montage(feature,mhr1,fhr1);
+#if 0
         std::string qrsM_all_path = "/home/gxh/workspace/EHGCore/data/qrsM_all.txt";
         EHGCoreHelper::file_output1(qrsM_all_path, qrsM_all, "\n");
         std::string qrsf_all_path = "/home/gxh/workspace/EHGCore/data/qrsf_all.txt";
         EHGCoreHelper::file_output1(qrsf_all_path, qrsf_all, "\n");
+#endif
         feature.SetMotherHeartRate(mhr1);
         feature.SetFetalHeartRate(fhr1);
         Length = WINDOW_STEP * (online_wrong_num_ + 1);
         rebuild(sp_m,sp_f,Length,EXLen_m_,EXLen_f_,Next_EXlen_m_,Next_EXlen_f_);
+        if(!sp_m.empty()){
+            feature.SetMECG(sp_m);
+        }
+        if(!sp_f.empty()){
+            feature.SetFECG(sp_f);
+        }
+#if 0
         if (accumulated_sp_m_.empty()) {
             accumulated_sp_m_ = sp_m;  // 首次拼接：直接赋值（等价于 "空" 状态）
         } else { 
@@ -161,10 +170,11 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
                 sp_f.end()
             );
         }
+#endif
         EXLen_m_ = Next_EXlen_m_;
         EXLen_f_ = Next_EXlen_f_;
         online_wrong_num_ = 0;      
-
+#if 0
         // 保存母亲累积信号
         std::string sp_m_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_m.txt";
         file_output(sp_m_path, accumulated_sp_m_);  // 默认用空格分隔
@@ -172,6 +182,7 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
         // 保存胎儿累积信号（每行一个元素）
         std::string sp_f_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_f.txt";
         file_output(sp_f_path, accumulated_sp_f_, "\n");  // 自定义分隔符为换行
+#endif
         if(qrsf_all.size() == 0 || qrsM_all.size() == 0){
         }else{
             warn_i++;
@@ -272,13 +283,13 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     }
     //LOGGER_DEBUG("mhr:{}", mhr);
     //LOGGER_DEBUG("fhr:{}", fhr);
-    printf("mhr:%f\n",mhr);
-    printf("fhr:%f\n",fhr);
+    // printf("mhr:%f\n",mhr);
+    // printf("fhr:%f\n",fhr);
    
     //LOGGER_DEBUG("qrsM_all:{}", qrsM_all);
     //std::cout << "qrsM_all:\n" << qrsM_all << std::endl;
     //std::cout << "qrsf_all:\n" << qrsf_all << std::endl;
-    std::cout << "last_len:" << last_len << std::endl;
+    // std::cout << "last_len:" << last_len << std::endl;
     qrsM.resize(0, 0);
     qrsf.resize(0, 0);
 }

@@ -52,8 +52,10 @@ private:
     std::vector<double> sp_m,sp_f;
     // Eigen::MatrixXf accumulated_sp_m_;  // 母亲信号累积结果
     // Eigen::MatrixXf accumulated_sp_f_; 
+#if 0
     std::vector<float> accumulated_sp_m_;  // 初始为空向量
     std::vector<float> accumulated_sp_f_;  // 初始为空向量
+#endif
     Eigen::MatrixXf st_qrsf,st_qrsM;
     Eigen::MatrixXi qrsM_all,qrsf_all,qrsM,qrsf;
     Eigen::MatrixXf ar_m,ar_f;
