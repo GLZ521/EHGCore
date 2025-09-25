@@ -23,6 +23,13 @@ public:
     int GetBufferSize() ;
 
     Eigen::MatrixXf GetBufferedDataIfReady() ;
+
+    // ETOCO 
+    void AddETOCOSignal(const std::vector<ChannelFrame> &matrix) ;
+
+    int GetETOCOBufferSize() ;
+
+    Eigen::MatrixXf GetETOCOBufferedDataIfReady() ;
     
 private:
     SignalBufferModel();
@@ -32,6 +39,12 @@ private:
     int writePosition_;
     int readPosition_ ;
     int bufferRows_ ;
+
+    // 宫缩信号数据
+    Eigen::MatrixXf eTOCOSignalBuffer_ ;
+    int eTOCOWritePosition_;
+    int eTOCOReadPosition_ ;
+    int eTOCOBufferRows_ ;
 };
 
 }

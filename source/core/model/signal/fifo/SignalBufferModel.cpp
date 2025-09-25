@@ -14,6 +14,13 @@ SignalBufferModel::SignalBufferModel()
     signalBuffer_.resize(bufferRows_,channelNumber) ;
     writePosition_ = 0 ;
     readPosition_ = 0 ;
+
+    // ETOCO信号缓冲区初始化
+    int eTOTOWindowsSize = EHGCoreConfig::GetInstance().GetETOCOWindowsSize() ;
+    eTOCOBufferRows_ = eTOTOWindowsSize * 2 ;
+    eTOCOSignalBuffer_.resize(eTOCOBufferRows_,channelNumber) ;
+    eTOCOWritePosition_ = 0 ;
+    eTOCOReadPosition_ = 0 ;    
 }
 
 void SignalBufferModel::AddSignal(const std::vector<ChannelFrame> &matrix)
@@ -40,6 +47,8 @@ void SignalBufferModel::AddSignal(const std::vector<ChannelFrame> &matrix)
         writePosition_ = (writePosition_ + 1) % bufferRows_;
     }
 }
+
+
 
 int SignalBufferModel::GetBufferSize() 
 {
@@ -68,6 +77,55 @@ Eigen::MatrixXf SignalBufferModel::GetBufferedDataIfReady()
     int step = EHGCoreConfig::GetInstance().GetOnlineStep() ;
     // readPosition_ = (readPosition_ + bufferSize) % bufferRows_ ;
     readPosition_ = (readPosition_ + step) % bufferRows_ ;
+    return bufferedData ;
+}
+
+void SignalBufferModel::AddETOCOSignal(const std::vector<ChannelFrame> &matrix) 
+{
+    EHGCoreConfig::GetInstance().CheckIsInit() ;
+    // LOGGER_DEBUG("data size is {}",matrix.size()) ;
+    for (size_t dataIndex = 0; dataIndex < matrix.size(); dataIndex++)
+    {
+        auto ch = matrix.at(dataIndex) ;
+        if (ch.getChannelNumber() != EHGCoreConfig::GetInstance().GetChannelNumber())
+        {
+            LOGGER_ERROR("The channel number is not equal to the config channel number!") ;
+            throw std::runtime_error("The channel number is not equal to the config channel number!") ;
+        }
+        
+        Eigen::Map<Eigen::RowVectorXf> row(ch.getData().data(), ch.getChannelNumber() );
+        eTOCOSignalBuffer_.row(eTOCOWritePosition_) = row ;
+        eTOCOWritePosition_ = (eTOCOWritePosition_ + 1) % eTOCOBufferRows_;
+    }
+}
+
+int SignalBufferModel::GetETOCOBufferSize() 
+{
+    return (eTOCOWritePosition_ - eTOCOReadPosition_ + eTOCOBufferRows_) % eTOCOBufferRows_ ;   
+}
+
+Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady() 
+{
+    Eigen::MatrixXf bufferedData ;
+    if (eTOCOWritePosition_ == eTOCOReadPosition_)
+    {
+        LOGGER_WARN("The buffer is empty!") ;
+        return bufferedData ;
+    }
+    int bufferSize = GetETOCOBufferSize() ;
+    if(eTOCOWritePosition_ > eTOCOReadPosition_)
+    {
+        bufferedData = eTOCOSignalBuffer_.middleRows(eTOCOReadPosition_, bufferSize) ;
+    }
+    else
+    {
+        bufferedData = eTOCOSignalBuffer_.middleRows(eTOCOReadPosition_, eTOCOBufferRows_ - eTOCOReadPosition_) ;
+        bufferedData.conservativeResize(bufferedData.rows() + eTOCOWritePosition_,bufferedData.cols()) ;
+        bufferedData.bottomRows(eTOCOWritePosition_) = eTOCOSignalBuffer_.topRows(eTOCOWritePosition_) ;
+    }
+    int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep() ;
+    // readPosition_ = (readPosition_ + bufferSize) % bufferRows_ ;
+    eTOCOReadPosition_ = (eTOCOReadPosition_ + step) % eTOCOBufferRows_ ;
     return bufferedData ;
 }
 

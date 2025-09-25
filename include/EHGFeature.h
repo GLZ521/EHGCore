@@ -22,11 +22,14 @@ public:
     void SetFECG(const std::vector<float> &fecg) { fecg_ = fecg; }
     const std::vector<float> &GetMECG() const { return mecg_; }
     const std::vector<float> &GetFECG() const { return fecg_; }
+    void SetETOCOSignal(const std::vector<float> &etoco) { etoco_ = etoco; }
+    const std::vector<float> &GetETOCOSignal() const { return etoco_; }
 private:
     int motherHeartRate_;
     int fetalHeartRate_;
     std::vector<float>  mecg_ ;
     std::vector<float> fecg_ ;
+    std::vector<float> etoco_ ;
 } ;
 }
 

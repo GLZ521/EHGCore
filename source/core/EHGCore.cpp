@@ -35,6 +35,7 @@ void OfflineTrainingWorkder(Eigen::MatrixXf &signal){
 size_t EHGCore::AddSignal(const std::vector<ChannelFrame> &matrix)
 {
     SignalBufferModel::GetInstance().AddSignal(matrix) ; 
+    SignalBufferModel::GetInstance().AddETOCOSignal(matrix) ; 
     return SignalBufferModel::GetInstance().GetBufferSize()  ;
 }
 
@@ -86,6 +87,12 @@ bool EHGCore::IsCanInference()
     return bufferSize >= EHGCoreConfig::GetInstance().GetOnlineAnalysisSingleChannelSignalWindowsSize() ;
 }
 
+bool EHGCore::IsCanGetETOCO()
+{
+    auto bufferSize = SignalBufferModel::GetInstance().GetETOCOBufferSize() ;
+    return bufferSize >= EHGCoreConfig::GetInstance().GetETOCOWindowsSize() ;
+}
+
 void EHGCore::Init(int fs, int channelNumber) 
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
@@ -96,6 +103,17 @@ void EHGCore::Init(int fs, int channelNumber)
 void EHGCore::ResetFifo()
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;  
+}
+
+void EHGCore::ResetETOCOFifo() 
+{
+    Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetETOCOBufferedDataIfReady() ;  
+}
+
+int EHGCore::GetETOCO(EHGFeature &feature) 
+{
+    Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetETOCOBufferedDataIfReady() ;  
+    return EHGCoreHelper::GetInstance().GetETOCO(signal,feature) ;
 }
 
 }

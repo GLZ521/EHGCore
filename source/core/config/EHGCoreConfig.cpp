@@ -17,6 +17,9 @@ EHGCoreConfig::EHGCoreConfig()
     referNumber_ = 4 ;
     motherThre_ = 15 ;
     fetalThre_ = 20 ;
+
+    eTOTOWindowsSize_ = 6000 ;
+    eTOCOSingleChannelSignalStepSize_ = 50 ;
 }
 
 EHGCoreConfig &EHGCoreConfig::GetInstance()

@@ -35,9 +35,14 @@ public:
     int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags);
     int score(std::vector<double> &index_vetor1,int mod);
 
+    int GetETOCO(EHGFeature &feature) ;
+
     bool IsCanTraining() ;
     bool IsCanInference() ;
     void ResetFifo() ;
+
+    bool IsCanGetETOCO() ;
+    void ResetETOCOFifo() ;
 
     // ProcessState GetProcessState() ;
 

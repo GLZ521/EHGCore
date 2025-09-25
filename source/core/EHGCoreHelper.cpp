@@ -15,9 +15,12 @@
 #include <iomanip>
 #include <vector>
 #include <string>
+#include "preprocessUC.h"
+#include "extract_etoco.h"
 
 
 namespace FlexMatrix::Earth::Core{
+
 EHGCoreHelper::EHGCoreHelper()
 {
     // isTrainingSuccess_ = false ;
@@ -28,6 +31,8 @@ EHGCoreHelper &EHGCoreHelper::GetInstance()
     static EHGCoreHelper instance;
     return instance;
 }
+
+#if 0
 void EHGCoreHelper::file_output(const std::string &savepath, 
     const std::vector<float> &vec, 
     const std::string &delimiter) {
@@ -69,6 +74,8 @@ void EHGCoreHelper::file_output1(const std::string &savepath,
 
     ofs.close();
 }
+
+#endif
 
 int EHGCoreHelper::Training(const Eigen::MatrixXf &signals) 
 {
@@ -294,8 +301,8 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     qrsf.resize(0, 0);
 }
 
- void EHGCoreHelper::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
- {
+void EHGCoreHelper::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
+{
     MatrixXf st_qrsf1 = buildStandardTemplate(ar_f, FS, 40.0f);
     MatrixXf st_qrsM1 = buildStandardTemplate(ar_m, FS, 40.0f);
     int kk = 0;
@@ -449,10 +456,10 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
     if(Next_EXlen_f > 40){
         Next_EXlen_f = 0;
     }
- }
+}
 
-  int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags)
-  {
+int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags)
+{
     warning_flags = warning_all_vector(FS, qrsf_all,qrsM_all,contraction_events,M_max, M_min, f_max, f_min);
     int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
     int Warn_max = 0;
@@ -474,10 +481,10 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
         warning_flags[0] = 0;
     }
     return Warn_max;
-  }
+}
 
-  int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events)
-  {
+int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events)
+{
       std::vector<double>index_1 = index_vector(FS,qrsf_all,contraction_events,fmove_events);
       if(mod == 0){//Fischer
         index_vetor1[0] = index_1[0];//基线
@@ -516,5 +523,21 @@ void EHGCoreHelper::Montage(EHGFeature &feature,float &mhr,float &fhr)
         }
     }
     return 0;
+}
+
+int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  
+{
+    MatrixXf ehg_filt_final ;
+    
+    preprocessUC(signals,EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehg_filt_final); 
+    MatrixXf RmsCurve ;
+    extract_etoco(ehg_filt_final.row(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
+    std::vector<float> etoco   ;
+    for(int i = 0; i < RmsCurve.rows(); i++) {
+        etoco.push_back(RmsCurve(i,0)) ;
     }
+    feature.SetETOCOSignal(etoco);
+    return 0 ;
+}
+
 }

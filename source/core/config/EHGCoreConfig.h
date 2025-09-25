@@ -57,6 +57,13 @@ public:
     int GetFetalThre(){
         return fetalThre_ ;
     } ;
+
+    int GetETOCOWindowsSize(){
+        return eTOTOWindowsSize_ ;
+    } ;
+    int GetETOCOOnlineStep(){
+        return eTOCOSingleChannelSignalStepSize_ ;
+    } ;
 private:
     EHGCoreConfig() ;
 private:
@@ -72,6 +79,9 @@ private:
     bool isInit_{false} ;
     int motherThre_ ;
     int fetalThre_ ;
+
+    int eTOTOWindowsSize_ ;
+    int eTOCOSingleChannelSignalStepSize_ ;
 };
 
 DEFAULT_NAMESPACE_END
