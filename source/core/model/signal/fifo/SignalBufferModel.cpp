@@ -128,5 +128,4 @@ Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady()
     eTOCOReadPosition_ = (eTOCOReadPosition_ + step) % eTOCOBufferRows_ ;
     return bufferedData ;
 }
-
 }

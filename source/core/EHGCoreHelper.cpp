@@ -528,10 +528,9 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
 int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  
 {
     MatrixXf ehg_filt_final ;
-    
     preprocessUC(signals,EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehg_filt_final); 
     MatrixXf RmsCurve ;
-    extract_etoco(ehg_filt_final.row(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
+    extract_etoco(ehg_filt_final.col(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
     std::vector<float> etoco   ;
     for(int i = 0; i < RmsCurve.rows(); i++) {
         etoco.push_back(RmsCurve(i,0)) ;
@@ -539,5 +538,4 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     feature.SetETOCOSignal(etoco);
     return 0 ;
 }
-
 }
