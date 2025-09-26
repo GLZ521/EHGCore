@@ -3,6 +3,7 @@
 
 #include <vector>
 #include <Eigen/Dense>
+#include "EHGFeature.h"
 
 // 计算心率时使用的参数
 const int RR_INTERVALS_COUNT = 12;   // 用于计算心率的RR间期数量
@@ -33,10 +34,11 @@ enum DecelerationType {
 };
 
 // 函数声明
-std::vector<int> warning_all_vector(double fs, const Eigen::MatrixXi& r_peaks_matrix,
-                                   const Eigen::MatrixXi& r_peaks_matrix_m,
-                                   const Eigen::MatrixXd& contraction_events,
-                                   float M_max, float M_min, float f_max, float f_min);
+std::vector<FlexMatrix::Earth::Core::WaringFeature> warning_all_vector(
+    double fs,
+    const Eigen::MatrixXi& r_peaks_matrix,
+    const Eigen::MatrixXi& r_peaks_matrix_m,
+    const Eigen::MatrixXd& contraction_events,float M_max,float M_min,float f_max,float f_min);
 std::vector<double> index_vector(double fs, const Eigen::MatrixXi& r_peaks_matrix,
                                 const Eigen::MatrixXd& contraction_events,
                                 const Eigen::MatrixXd& fmove_events);

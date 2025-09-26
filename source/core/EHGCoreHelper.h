@@ -31,7 +31,7 @@ public:
     int Inference(const Eigen::MatrixXf &signals,EHGFeature &feature) ;
     void Montage(EHGFeature &feature,float &mhr,float &fhr);
     void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
-    int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags);
+    int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<WaringFeature> &warning_flags);
     int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
 
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
@@ -73,7 +73,7 @@ private:
         .double_peak_similarity = 0.95
     };
     Eigen::MatrixXd contraction_events;
-    std::vector<int> warning_flags;
+    // std::vector<WaringFeature> warning_flags;
     int warn_i = 0;
 };
 

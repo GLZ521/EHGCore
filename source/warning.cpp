@@ -8,6 +8,7 @@
 #include <deque>
 #include "warning.h"
 
+
 // 计算心率时使用的参数
 /*const int RR_INTERVALS_COUNT = 12;   // 用于计算心率的RR间期数量
 const int SKIP_INTERVALS = 1;        // 跳过的最小和最大值数量
@@ -1034,14 +1035,15 @@ int scoreFetalMovementAccelerations(
     }
 }
 
-std::vector<int> warning_all_vector(
+using namespace FlexMatrix::Earth::Core ;
+std::vector<FlexMatrix::Earth::Core::WaringFeature> warning_all_vector(
     double fs,
     const Eigen::MatrixXi& r_peaks_matrix,
     const Eigen::MatrixXi& r_peaks_matrix_m,
     const Eigen::MatrixXd& contraction_events,float M_max,float M_min,float f_max,float f_min)
 {
     // 初始化警告标志向量（全部初始化为0）
-    std::vector<int> warning_flags(11, 0);
+    std::vector<WaringFeature> warning_flags;
     
     // 计算心率相关数据
     std::vector<double> r_peak_times;
@@ -1055,8 +1057,14 @@ std::vector<int> warning_all_vector(
     calculateHeartRatePerSecond(r_peak_times_m, heart_rates_per_second_m);
     
     // 胎心和母心上下限报警
-    warning_flags[FY] = checkHeartRateThresholds(heart_rates_per_second, f_max, f_min);
-    warning_flags[MY] = checkHeartRateThresholds(heart_rates_per_second_m, M_max, M_min);
+    
+    // warning_flags[FY] = checkHeartRateThresholds(heart_rates_per_second, f_max, f_min);
+    bool isWaring = (1 == checkHeartRateThresholds(heart_rates_per_second, f_max, f_min));
+    warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT,isWaring)) ;
+
+    // warning_flags[MY] = checkHeartRateThresholds(heart_rates_per_second_m, M_max, M_min);
+    isWaring = (1 == checkHeartRateThresholds(heart_rates_per_second_m, M_max, M_min));
+    warning_flags.push_back(WaringFeature(WarningType::MOTHER_HRT,isWaring)) ;
     
     // 计算基线心率
     double amplitude;
@@ -1074,7 +1082,9 @@ std::vector<int> warning_all_vector(
             heart_rates_per_second.begin() + start_index,
             heart_rates_per_second.end()
         );
-        warning_flags[LOW_TR] = detectLowVariability(last_20_minutes);
+        // warning_flags[LOW_TR] = detectLowVariability(last_20_minutes);
+        isWaring = (1 == detectLowVariability(last_20_minutes));
+        warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_LOW_VARIABILITY,isWaring)) ;
     }
     
     // 胎心无变异的心动过速
@@ -1086,7 +1096,9 @@ std::vector<int> warning_all_vector(
         );
         
         if (detectTachycardia(last_10_minutes) == 1) {
-            warning_flags[LOW_FA] = detectLowVariability(last_10_minutes, 10, 9, 2);
+            // warning_flags[LOW_FA] = detectLowVariability(last_10_minutes, 10, 9, 2);
+            isWaring = (1 == detectLowVariability(last_10_minutes, 10, 9, 2));
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_LOW_FAST,isWaring)) ;
         }
     }
     
@@ -1104,7 +1116,9 @@ std::vector<int> warning_all_vector(
         );
         
         if (!event_start_times.empty()) {
-            warning_flags[LOW_SL] = detectLowVariability(last_10_minutes, 10, 7, 2);
+            // warning_flags[LOW_SL] = detectLowVariability(last_10_minutes, 10, 7, 2);
+            isWaring = (1 == detectLowVariability(last_10_minutes, 10, 7, 2));
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_VARIABILITY_WITH_DECELERATION,isWaring)) ;
         }
     }
     
@@ -1124,7 +1138,8 @@ std::vector<int> warning_all_vector(
             );
             
             if (!event_start_times.empty()) {
-                warning_flags[FA_SL] = 1;
+                // warning_flags[FA_SL] = 1;
+                warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_SLOW,true)) ;
             }
         }
     }
@@ -1138,7 +1153,9 @@ std::vector<int> warning_all_vector(
         );
         
         if (detectBradycardia(last_10_minutes) == 1) {
-            warning_flags[SL_LOW] = detectLowVariability(last_10_minutes, 10, 9, 2);
+            // warning_flags[SL_LOW] = detectLowVariability(last_10_minutes, 10, 9, 2);
+            isWaring = (1 == detectLowVariability(last_10_minutes, 10, 9, 2));
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_MULTIPLE_DECELERATION,isWaring)) ;
         }
     }
     
@@ -1178,8 +1195,11 @@ std::vector<int> warning_all_vector(
                 has_variable_over_50, has_late_over_50);
             
             // 设置警告标志
-            warning_flags[BJ] = has_variable_over_50 ? 1 : 0;
-            warning_flags[WJ] = has_late_over_50 ? 1 : 0;
+            // warning_flags[BJ] = has_variable_over_50 ? 1 : 0;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_MULTIPLE_DECELERATION,has_variable_over_50)) ;
+
+            // warning_flags[WJ] = has_late_over_50 ? 1 : 0;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_REPEATED_LATE_DECELERATION,has_variable_over_50)) ;
         }
     }
     detectDecelerationEvents(
@@ -1190,13 +1210,15 @@ std::vector<int> warning_all_vector(
     // ===== 新增报警1：延长减速报警 =====
     for (size_t i = 0; i < event_durations.size(); i++) {
         if (event_durations[i] >= 120.0) { // 120秒=2分钟
-            warning_flags[PROLONGED_DECEL] = 1;
+            // warning_flags[PROLONGED_DECEL] = 1;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_PROLONGED_DECELERATION,true)) ;
             break; // 只要检测到一个就触发报警
         }
     }
     for (size_t i = 0; i < event_durations.size(); i++) {
         if (event_durations[i] >= 120.0) { // 120秒=2分钟
-            warning_flags[PROLONGED_DECEL] = 1;
+            // warning_flags[PROLONGED_DECEL] = 1;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_PROLONGED_DECELERATION,true)) ;
             break; // 只要检测到一个就触发报警
         }
     }
@@ -1227,7 +1249,8 @@ std::vector<int> warning_all_vector(
             for (size_t i = 0; i < event_start_times.size(); i++) {
                 if (event_durations[i] >= 120.0 && 
                     event_start_times[i] >= start_index) {
-                    warning_flags[MATERNAL_FETAL_CLOSE_WITH_DECEL] = 1;
+                    // warning_flags[MATERNAL_FETAL_CLOSE_WITH_DECEL] = 1;
+                    warning_flags.push_back(WaringFeature(WarningType::MATERNAL_FETAL_HRT_CLOSE_WITH_PROLONGED_DECELERATION,true)) ;
                     break;
                 }
             }

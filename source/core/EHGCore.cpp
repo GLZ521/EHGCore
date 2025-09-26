@@ -34,8 +34,8 @@ void OfflineTrainingWorkder(Eigen::MatrixXf &signal){
 
 size_t EHGCore::AddSignal(const std::vector<ChannelFrame> &matrix)
 {
-    SignalBufferModel::GetInstance().AddSignal(matrix) ; 
-    SignalBufferModel::GetInstance().AddETOCOSignal(matrix) ; 
+    SignalBufferModel::GetInstance().AddSignal(matrix) ; //胎心，
+    SignalBufferModel::GetInstance().AddETOCOSignal(matrix) ;  // 提取etoco
     return SignalBufferModel::GetInstance().GetBufferSize()  ;
 }
 
@@ -63,11 +63,11 @@ void EHGCore::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Leng
     return EHGCoreHelper::GetInstance().rebuild(sp_m,sp_f,Length,EXLen_m,EXLen_f,Next_EXlen_m,Next_EXlen_f);
 }
 
-int EHGCore::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags)
-{
-    Eigen::MatrixXd contraction_events;//This matrix records the contraction information, which needs to be obtained from other sources later.
-    return EHGCoreHelper::GetInstance().Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events,warning_flags);
-}
+// int EHGCore::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags)
+// {
+//     Eigen::MatrixXd contraction_events;//This matrix records the contraction information, which needs to be obtained from other sources later.
+//     return EHGCoreHelper::GetInstance().Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events);
+// }
 
 int EHGCore::score(std::vector<double> &index_vetor1,int mod)
 {

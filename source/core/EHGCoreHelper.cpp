@@ -1,7 +1,9 @@
 #include "core/EHGCoreHelper.h"
 #include "EHGCore.h"
+#include "EHGFeature.h"
 #include "common/logger.h"
 #include "offline.h"
+#include <memory>
 
 #ifdef __linux__
 #include <unistd.h>
@@ -195,10 +197,10 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
             warn_i++;
             if(warn_i > 10){
                 warn_i = 0;
-                warning_flags.resize(0);
+                std::vector<WaringFeature> warning_flags;
                 int stop_time = 20000;
                 Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events,warning_flags);
-
+                feature.SetWaning(warning_flags) ;
             }
         }
     }
@@ -458,7 +460,7 @@ void EHGCoreHelper::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,in
     }
 }
 
-int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<int> &warning_flags)
+int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<WaringFeature> &warning_flags)
 {
     warning_flags = warning_all_vector(FS, qrsf_all,qrsM_all,contraction_events,M_max, M_min, f_max, f_min);
     int last_len = (offline_num_+online_num_)*config_.GetOnlineStep();
@@ -470,19 +472,48 @@ int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max
             Warn_max = 1;
         }
     }
-    if(mhr1 > M_max || mhr1 < M_min){
-        warning_flags[1] = 1;
-    }else{
-        warning_flags[1] = 0;
+    for(auto &waring : warning_flags){
+        if(WarningType::MOTHER_HRT == waring.GetWaringType()){
+            if(mhr1 > M_max){
+                waring.SetWarningParameter(std::make_shared<WarningMotherHRTParameter>(false)) ;
+            }else if(mhr1 < M_min)
+            {
+                waring.SetWarningParameter(std::make_shared<WarningMotherHRTParameter>(true)) ;
+            }else{
+                waring.SetIsWarning(false) ;
+            }
+        }
+
+        if(WarningType::FETAL_HRT == waring.GetWaringType()){
+            if(fhr1 > f_max){
+                waring.SetWarningParameter(std::make_shared<WarningFetalHRTParameter>(false)) ;
+            }else if(fhr1 < f_min)
+            {
+                waring.SetWarningParameter(std::make_shared<WarningFetalHRTParameter>(true)) ;
+            }else{
+                waring.SetIsWarning(false) ;
+            }
+        }
     }
-    if(fhr1 > f_max || fhr1 < f_min){
-        warning_flags[0] = 1;
-    }else{
-        warning_flags[0] = 0;
-    }
+    // if(mhr1 > M_max || mhr1 < M_min){
+    //     warning_flags[1] = 1;
+    // }else{
+    //     warning_flags[1] = 0;
+    // }
+    // if(fhr1 > f_max || fhr1 < f_min){
+    //     warning_flags[0] = 1;
+    // }else{
+    //     warning_flags[0] = 0;
+    // }
     return Warn_max;
 }
 
+/**
+ @param [out] index_vetor1 参考具体实现
+ @param [in] mod 评分方法  0:是fischer,1:Krebs ,2: 是NST,3: CST
+ @param [in] fmove_events 胎动 2*n
+ @param [in] contraction_events 宫缩信息
+ */
 int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events)
 {
       std::vector<double>index_1 = index_vector(FS,qrsf_all,contraction_events,fmove_events);
