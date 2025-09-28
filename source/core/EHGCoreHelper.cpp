@@ -19,6 +19,11 @@
 #include <string>
 #include "preprocessUC.h"
 #include "extract_etoco.h"
+#include <unistd.h>
+#include <limits.h>
+
+
+
 
 
 namespace FlexMatrix::Earth::Core{
@@ -559,14 +564,32 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
 int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  
 {
     MatrixXf ehg_filt_final ;
-    preprocessUC(signals,EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehg_filt_final); 
+    preprocessUC(signals.col(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehg_filt_final); 
+    //std::cout<<ehg_filt_final.topRows(20)<<endl;
     MatrixXf RmsCurve ;
     extract_etoco(ehg_filt_final.col(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
-    std::vector<float> etoco   ;
-    for(int i = 0; i < RmsCurve.rows(); i++) {
-        etoco.push_back(RmsCurve(i,0)) ;
+    // std::cout << RmsCurve.row(0).head(10)<< std::endl;
+
+    //宫缩强度
+    //宫缩次数和起止时间
+    int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+    int total_cols = RmsCurve.cols();
+    int strat_col = std::max(0,total_cols-step);
+    std::vector<float> etoco;
+    etoco.reserve(step);
+    for(int i = strat_col; i < total_cols; i++) {
+        etoco.push_back(RmsCurve(0,i));
     }
     feature.SetETOCOSignal(etoco);
+    // static std::ofstream ofs("etoco_output.txt", std::ios::app); // 追加模式
+    // for (float v : etoco) {
+    //     ofs << v << "\n";   // 每个值单独一行
+    // }
+    // ofs.flush();
+    // char cwd[PATH_MAX];
+    // if (getcwd(cwd, sizeof(cwd)) != nullptr) {
+    //     std::cout << "Current working dir: " << cwd << std::endl;
+    // }
     return 0 ;
 }
 }
