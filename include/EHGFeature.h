@@ -92,6 +92,9 @@ public:
     const std::vector<float> &GetFECG() const { return fecg_; }
     void SetETOCOSignal(const std::vector<float> &etoco) { etoco_ = etoco; }
     const std::vector<float> &GetETOCOSignal() const { return etoco_; }
+    void SetFilteredSignal(const std::vector<float> &filt_signal) { filt_signal_ = filt_signal; }
+    const std::vector<float> &GetFilteredSignal() const { return filt_signal_; }
+    
 
     void SetWaning(const std::vector<WaringFeature> &waning) { warning_ = waning; }
     const std::vector<WaringFeature> &GetWaning() const { return warning_; }
@@ -101,6 +104,7 @@ private:
     std::vector<float>  mecg_ ;
     std::vector<float> fecg_ ;
     std::vector<float> etoco_ ;
+    std::vector<float> filt_signal_; 
 
     std::vector<WaringFeature> warning_ ;
 } ;

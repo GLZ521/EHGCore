@@ -44,6 +44,7 @@ int EHGCore::Training()
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;   
     return EHGCoreHelper::GetInstance().Training(signal) ;
+    // return -1;
 }
 
 

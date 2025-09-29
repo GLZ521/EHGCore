@@ -15,13 +15,13 @@ void extract_etoco(const MatrixXf & ehg_signal, const int fs, MatrixXf &RmsCurve
     int step_len=TOCO_RMS_STEP_LEN*fs;
 
     int num_win=int(floorf(float(n_samples-win_len)/float(step_len) +1));
-    MatrixXf rms_val(1,num_win);
+    MatrixXf rms_val(num_win,1);
     for(int i = 0; i < num_win; ++i) {
         VectorXf seg = ehg_signal.block(i * step_len,0, win_len, 1);
-        rms_val(0,i) = sqrt(seg.array().square().sum() / win_len);
+        rms_val(i,0) = sqrt(seg.array().square().sum() / win_len);
 //        RmsCurve.block(0, i * step_len, 1, win_len).setConstant(rms_val);
     }
-    MatrixXf temp=MatrixXf::Ones(num_win,n_samples);
-    RmsCurve=rms_val * temp;
+    MatrixXf temp=MatrixXf::Ones(n_samples,num_win);
+    RmsCurve=temp* rms_val ;
     RmsCurve/=n_samples;
 }

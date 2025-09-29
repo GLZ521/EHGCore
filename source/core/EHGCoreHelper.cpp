@@ -570,17 +570,104 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     extract_etoco(ehg_filt_final.col(0),EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
     // std::cout << RmsCurve.row(0).head(10)<< std::endl;
 
-    //宫缩强度
-    //宫缩次数和起止时间
+   
     int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
     int total_cols = RmsCurve.cols();
     int strat_col = std::max(0,total_cols-step);
+    int total_rows = ehg_filt_final.rows();
+    int start_row = std::max(0, total_rows - step);
+    int actual_len = total_rows - start_row;
     std::vector<float> etoco;
     etoco.reserve(step);
-    for(int i = strat_col; i < total_cols; i++) {
-        etoco.push_back(RmsCurve(0,i));
+    for(int i = start_row; i < total_rows; i++) {
+        etoco.push_back(RmsCurve(i,0));
     }
+
     feature.SetETOCOSignal(etoco);
+    //====================
+    //宫缩检测逻辑
+    //====================
+    float th = 0.000021654517f;//阈值，待手动输入
+    int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
+    static bool in_contraction = false;
+    static int contraction_start = 0;   // 宫缩起点 (采样点)
+    static int contraction_end   = 0;   // 宫缩终点 (采样点)
+    static int count_con = 0;           // 宫缩次数
+    static float strength_sum = 0.0f;   // 累计强度
+    static int strength_samples = 0;    // 累计点数
+    static int total_samples = 0;       // 全局计数器（时间戳用）
+    
+    total_samples += step;
+
+    if(etoco[0]>=th)
+    {
+        if(!in_contraction)
+        {
+            //宫缩开始
+            in_contraction = true;
+            contraction_start = total_samples;
+            strength_sum = 0.0f;
+            strength_samples =0;
+        }
+        contraction_end = total_samples;
+        strength_sum+=etoco[0];
+        strength_samples++;
+    }
+    else
+    {
+        // static std::ofstream ofs("contraction_log.txt", std::ios::app); // 追加模式
+        if(in_contraction)
+        {
+            //宫缩结束
+            int duration_samples = contraction_end - contraction_start;
+            double duration_s = (double)duration_samples / fs;
+            if (duration_s >= 30.0) { // 超过30s才算一次宫缩
+                ++count_con;
+                // cout<<"abcdefg"<<contraction_start<<"---"<<contraction_end<<endl;
+                float avg_strength = strength_sum / strength_samples;
+                // ofs << "宫缩 #" << count_con 
+                //     << " 开始:" << contraction_start
+                //     << " 结束:" << contraction_end
+                //     << " 持续(s):" << duration_s
+                //     << " 平均强度:" << avg_strength
+                //     << std::endl;
+                // ofs.flush();
+            }
+        in_contraction=false;
+        }
+    }
+    
+    static int strength_time =0;
+    static float strength =0.0f;
+    strength_time=strength_time+step;
+    std::cout<<strength_time<<endl;
+    if(strength_time<10*(EHGCoreConfig::GetInstance().GetSamlingFrequency()))
+    {
+        strength+=etoco[0];
+    }
+    else
+    {
+        strength=strength/(strength_time/step);//每10秒更新宫缩强度
+        std::cout<<strength<<endl;
+        //保存；
+        strength = 0.0f;
+        strength_time = 0;
+    }
+    
+    // 滤波后的数据输出
+    
+
+    // std::vector<float> filt_signal;
+    // filt_signal.reserve(actual_len);
+    // for (int i = start_row; i < total_rows; i++) {
+    //     filt_signal.push_back(ehg_filt_final(i, 0));  // 列向量取法
+    // }
+    // // std::cout << "ehg_filt_final: " << ehg_filt_final.rows() << " x " << ehg_filt_final.cols() << std::endl;
+    // // std::cout << "filt_signal size: " << filt_signal.size() << std::endl;
+    // // std::cout << "start_row: " << start_row << " total_rows: " << total_rows << std::endl;
+    // feature.SetFilteredSignal(filt_signal); 
+
+    //
     // static std::ofstream ofs("etoco_output.txt", std::ios::app); // 追加模式
     // for (float v : etoco) {
     //     ofs << v << "\n";   // 每个值单独一行
