@@ -64,6 +64,13 @@ public:
     int GetETOCOOnlineStep(){
         return eTOCOSingleChannelSignalStepSize_ ;
     } ;
+
+    int GetFetalMovementWindowsSize(){
+        return fetalMovementWindowsSize_ ;
+    } ;
+    int GetFetalMovementOnlineStepSize(){
+        return fetalMovementSingleChannelSignalStepSize_ ;
+    } ;
 private:
     EHGCoreConfig() ;
 private:
@@ -82,6 +89,9 @@ private:
 
     int eTOTOWindowsSize_ ;
     int eTOCOSingleChannelSignalStepSize_ ;
+    
+    int fetalMovementWindowsSize_ ; 
+    int fetalMovementSingleChannelSignalStepSize_ ;
 };
 
 DEFAULT_NAMESPACE_END

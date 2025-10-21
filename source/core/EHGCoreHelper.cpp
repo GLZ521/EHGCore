@@ -640,15 +640,17 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     static int strength_time =0;
     static float strength =0.0f;
     strength_time=strength_time+step;
-    std::cout<<strength_time<<endl;
+    // std::cout<<strength_time<<endl;
     if(strength_time<10*(EHGCoreConfig::GetInstance().GetSamlingFrequency()))
     {
         strength+=etoco[0];
     }
     else
     {
-        strength=strength/(strength_time/step);//每10秒更新宫缩强度
-        std::cout<<strength<<endl;
+        strength=(0 == strength_time) ? 0:strength/((float)strength_time/step) ;//每10秒更新宫缩强度
+        feature.SetETOCOStrength(strength) ;
+        
+        // std::cout<<strength<<endl;
         //保存；
         strength = 0.0f;
         strength_time = 0;
@@ -657,12 +659,14 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     // 滤波后的数据输出
     
 
-    // std::vector<float> filt_signal;
-    // filt_signal.reserve(actual_len);
-    // for (int i = start_row; i < total_rows; i++) {
-    //     filt_signal.push_back(ehg_filt_final(i, 0));  // 列向量取法
-    // }
-    // // std::cout << "ehg_filt_final: " << ehg_filt_final.rows() << " x " << ehg_filt_final.cols() << std::endl;
+    std::vector<float> filt_signal;
+    filt_signal.reserve(actual_len);
+    for (int i = start_row; i < total_rows; i++) {
+        filt_signal.push_back(ehg_filt_final(i, 0));  // 列向量取法
+    }
+    // LOGGER_DEBUG("filt_signal size: {}",filt_signal.size()) ;
+    feature.SetEHGSignal(filt_signal) ;
+    // std::cout << "ehg_filt_final: " << ehg_filt_final.rows() << " x " << ehg_filt_final.cols() << std::endl;
     // // std::cout << "filt_signal size: " << filt_signal.size() << std::endl;
     // // std::cout << "start_row: " << start_row << " total_rows: " << total_rows << std::endl;
     // feature.SetFilteredSignal(filt_signal); 
@@ -679,4 +683,12 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     // }
     return 0 ;
 }
+
+int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<float> &ax,const std::vector<float> &ay,const std::vector<float> &az,
+                                 const std::vector<float> &gx,const std::vector<float> &gy,const std::vector<float> &gz)
+{
+    // NOTE: ax,ay,az 都是25的窗口，5的步长,调用函数返回是否有胎动，如果有胎动返回1，没有返回0
+    return 0 ;
+}
+
 }

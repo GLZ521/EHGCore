@@ -2,7 +2,9 @@
 #define SIGNALBUFFERMODEL_H
 
 #include <Eigen/Dense>
+#include <memory>
 #include "ChannelFrame.h"
+#include "core/model/signal/fifo/CircularBuffer.h"
 #pragma once
 namespace FlexMatrix::Earth::Core{
     
@@ -17,6 +19,13 @@ public:
         static SignalBufferModel instance;
         return instance;
     } ;
+
+    void AddIMUSignal(const float ax, const float ay, const float az,
+                      const float gx, const float gy, const float gz) ;
+    
+    void GetIMUSignal(const int &step,std::vector<float> &ax,std::vector<float> &ay,std::vector<float> &az,
+                      std::vector<float> &gx,std::vector<float> &gy,std::vector<float> &gz) ;
+    int GetIMUBufferSize() ;
     
     void AddSignal(const std::vector<ChannelFrame> &matrix) ;
 
@@ -45,6 +54,13 @@ private:
     int eTOCOWritePosition_;
     int eTOCOReadPosition_ ;
     int eTOCOBufferRows_ ;
+
+    std::unique_ptr<CircularBuffer<float>> axBuffer_ ;
+    std::unique_ptr<CircularBuffer<float>> ayBuffer_ ;
+    std::unique_ptr<CircularBuffer<float>> azBuffer_ ;
+    std::unique_ptr<CircularBuffer<float>> gxBuffer_ ;
+    std::unique_ptr<CircularBuffer<float>> gyBuffer_ ;
+    std::unique_ptr<CircularBuffer<float>> gzBuffer_ ;
 };
 
 }

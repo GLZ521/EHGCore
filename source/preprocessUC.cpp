@@ -14,8 +14,8 @@ void preprocessUC(const MatrixXf &ehg_raw, const int fs, MatrixXf & ehg_filt_fin
     int n_channels = ehg_raw.cols();
     int n_samples = ehg_raw.rows();
     // cout<<ehg_raw<<endl;
-    cout<<"channel:"<<n_channels<<" samples:"<<n_samples<<endl;
-    cout << "ehg_raw size: " << ehg_raw.rows() << "x" << ehg_raw.cols() << endl;
+    // cout<<"channel:"<<n_channels<<" samples:"<<n_samples<<endl;
+    // cout << "ehg_raw size: " << ehg_raw.rows() << "x" << ehg_raw.cols() << endl;
     ehg_filt_final.resize(n_samples, n_channels);
     for (int i = 0; i < n_channels; i++) {
         //MatrixXf ehg_filter = Medfilt1(ehg_raw.row(i).transpose(), MEDFILT_UC_WIN);

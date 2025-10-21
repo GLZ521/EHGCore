@@ -21,6 +21,14 @@ SignalBufferModel::SignalBufferModel()
     eTOCOSignalBuffer_.resize(eTOCOBufferRows_,channelNumber) ;
     eTOCOWritePosition_ = 0 ;
     eTOCOReadPosition_ = 0 ;    
+
+    int fetalMovementWindowsSize = EHGCoreConfig::GetInstance().GetFetalMovementWindowsSize() ;
+    axBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;
+    ayBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
+    azBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
+    gxBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
+    gyBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
+    gzBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;
 }
 
 void SignalBufferModel::AddSignal(const std::vector<ChannelFrame> &matrix)
@@ -128,4 +136,33 @@ Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady()
     eTOCOReadPosition_ = (eTOCOReadPosition_ + step) % eTOCOBufferRows_ ;
     return bufferedData ;
 }
+
+void SignalBufferModel::AddIMUSignal(const float ax, const float ay, const float az,
+                      const float gx, const float gy, const float gz) 
+{
+    axBuffer_->Add(ax) ;
+    ayBuffer_->Add(ay) ;
+    azBuffer_->Add(az) ;
+    gxBuffer_->Add(gx) ;
+    gyBuffer_->Add(gy) ;
+    gzBuffer_->Add(gz) ;
+}
+
+int SignalBufferModel::GetIMUBufferSize() 
+{
+    int size = axBuffer_->Size() ;
+    return size ;
+}
+
+void SignalBufferModel::GetIMUSignal(const int &step,std::vector<float> &ax,std::vector<float> &ay,std::vector<float> &az,
+                      std::vector<float> &gx,std::vector<float> &gy,std::vector<float> &gz)
+{
+    axBuffer_->GetWindow(step, ax);
+    ayBuffer_->GetWindow(step, ay);
+    azBuffer_->GetWindow(step, az);
+    gxBuffer_->GetWindow(step, gx);
+    gyBuffer_->GetWindow(step, gy);
+    gzBuffer_->GetWindow(step, gz);
+}
+
 }

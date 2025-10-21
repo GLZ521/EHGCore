@@ -82,7 +82,7 @@ void UCResult::UCDetection(MatrixXf &etoco, const int fs, const int start, const
     float mean_dur=0.0f;
     std::vector<std::string> temp_str(2);
     std::string t_str;
-    cout<<endl;
+    // cout<<endl;
     for(int i=0;i<uc_events.size();i++){
         std::string a;
         std::string b;

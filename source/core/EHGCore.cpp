@@ -5,6 +5,7 @@
 #include "core/model/signal/fifo/SignalBufferModel.h"
 #include <atomic>
 #include <thread>
+#include <vector>
 #ifdef __linux__
 #include <unistd.h>
 #endif
@@ -44,7 +45,6 @@ int EHGCore::Training()
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;   
     return EHGCoreHelper::GetInstance().Training(signal) ;
-    // return -1;
 }
 
 
@@ -115,6 +115,32 @@ int EHGCore::GetETOCO(EHGFeature &feature)
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetETOCOBufferedDataIfReady() ;  
     return EHGCoreHelper::GetInstance().GetETOCO(signal,feature) ;
+}
+
+void EHGCore::AddIMUSignal(const float ax, const float ay, const float az,
+                      const float gx, const float gy, const float gz)
+{
+    SignalBufferModel::GetInstance().AddIMUSignal(ax,ay,az,gx,gy,gz) ;
+}
+
+bool EHGCore::IsCanFetalMovementDetect() 
+{
+    auto bufferSize = SignalBufferModel::GetInstance().GetIMUBufferSize() ;
+    return bufferSize >= EHGCoreConfig::GetInstance().GetFetalMovementWindowsSize() ;
+}
+
+bool EHGCore::DetectFetalMovementDetect() 
+{
+    std::vector<float> ax,ay,az,gx,gy,gz ;
+    int step = EHGCoreConfig::GetInstance().GetFetalMovementOnlineStepSize() ;
+    SignalBufferModel::GetInstance().GetIMUSignal(step,ax,ay,az,gx,gy,gz) ;
+    int fetalMovementResult = EHGCoreHelper::GetInstance().DetectFetalMovementDetect(ax,ay,az,gx,gy,gz) ;
+    return fetalMovementResult > 0 ;
+}
+
+void EHGCore::ResetFetalMovementFifo() 
+{
+
 }
 
 }

@@ -11,31 +11,31 @@ struct Segment {
 vector<vector<double>> readCSV(const string &filename) ;
 class MotionDetector {
 private:
-    int fs;             // ²ÉÑùÂÊ
-    int win_size;       // ÄÚ²¿»¬´°´óÐ¡
-    int step;           // ÄÚ²¿»¬´°²½³¤
-    double Th_acc;      // ¼ÓËÙ¶ÈãÐÖµ
-    double Th_gyro;     // ½ÇËÙ¶ÈãÐÖµ
+    int fs;             // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    int win_size;       // ï¿½Ú²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¡
+    int step;           // ï¿½Ú²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    double Th_acc;      // ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½Öµ
+    double Th_gyro;     // ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½Öµ
 
-    // ==== ÀúÊ·Êý¾Ý ====
+    // ==== ï¿½ï¿½Ê·ï¿½ï¿½ï¿½ï¿½ ====
     int history_number ;
     
-    // ==== »¬´°·½²îÀúÊ·ºÍÊ±¼äÖá ====
+    // ==== ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê·ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ ====
     vector<double> history_acc_var;
     vector<double> history_gyro_var;
     vector<double> time_axis;
 
-    // ==== ÊÇ·ñÔË¶¯µÄÀúÊ·±êÖ¾ ====
+    // ==== ï¿½Ç·ï¿½ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½Ê·ï¿½ï¿½Ö¾ ====
     vector<int> history_ismotion;
 
-    // ==== ÒÑÈ·ÈÏµÄÔË¶¯¶Î ====
+    // ==== ï¿½ï¿½È·ï¿½Ïµï¿½ï¿½Ë¶ï¿½ï¿½ï¿½ ====
     vector<Segment> confirmed_segments;
 
 public:
-    // ¹¹Ôìº¯Êý
+    // ï¿½ï¿½ï¿½ìº¯ï¿½ï¿½
     MotionDetector(int fs, int win_size, int step);
 
-    // ºËÐÄ¼ì²âº¯Êý
+    // ï¿½ï¿½ï¿½Ä¼ï¿½âº¯ï¿½ï¿½
     vector<Segment> detect(const vector<double> &ax,
                            const vector<double> &ay,
                            const vector<double> &az,

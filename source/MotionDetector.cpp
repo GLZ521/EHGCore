@@ -12,14 +12,14 @@
 
 using namespace std;
 
-// ====================== ¹¹Ôìº¯Êý ======================
+// ====================== ï¿½ï¿½ï¿½ìº¯ï¿½ï¿½ ======================
 MotionDetector::MotionDetector(int fs, int win_size, int step)
     : fs(fs), win_size(win_size), step(step) {
     // Th_acc = 0.0012;
     // Th_gyro = 26.6655;
 }
 
-// ====================== ¹¤¾ßº¯Êý ======================
+// ====================== ï¿½ï¿½ï¿½ßºï¿½ï¿½ï¿½ ======================
 static double variance(const vector<double> &v) {
     if (v.empty()) return 0.0;
     double mean = accumulate(v.begin(), v.end(), 0.0) / v.size();
@@ -33,7 +33,7 @@ static double mean(const vector<double>& data) {
     return sum / static_cast<double>(data.size());
 }
 
-//Çó±ê×¼²î£¨Ñù±¾±ê×¼²î£¬Óë MATLAB std Ä¬ÈÏÐÐÎªÒ»ÖÂ£©
+//ï¿½ï¿½ï¿½×¼ï¿½î£¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×¼ï¿½î£¬ï¿½ï¿½ MATLAB std Ä¬ï¿½ï¿½ï¿½ï¿½ÎªÒ»ï¿½Â£ï¿½
 static double stddev(const std::vector<double>& data) {
     if (data.size() <= 1) return 0.0;
     double mu = mean(data);
@@ -44,7 +44,7 @@ static double stddev(const std::vector<double>& data) {
     }
     return std::sqrt(accum / static_cast<double>(data.size() - 1));
 }
-// ====================== Ö÷¼ì²âº¯Êý ======================
+// ====================== ï¿½ï¿½ï¿½ï¿½âº¯ï¿½ï¿½ ======================
 vector<Segment> MotionDetector::detect(
     const vector<double> &ax_win,
     const vector<double> &ay_win,
@@ -55,7 +55,7 @@ vector<Segment> MotionDetector::detect(
 {
     vector<Segment> motion_segments;
 
-    // 1?? ÀÛ»ýÀúÊ·Êý¾Ý£¨È¥ÖØÆ´½Ó£©
+    // 1?? ï¿½Û»ï¿½ï¿½ï¿½Ê·ï¿½ï¿½ï¿½Ý£ï¿½È¥ï¿½ï¿½Æ´ï¿½Ó£ï¿½
     if (history_number == 0) {
         history_number = 25;
     } else {
@@ -68,9 +68,9 @@ vector<Segment> MotionDetector::detect(
     //double a = history_ax;
 
     int N = history_number;
-    if (N < win_size) return {}; // Êý¾Ý³¤¶È²»×ã
+    if (N < win_size) return {}; // ï¿½ï¿½ï¿½Ý³ï¿½ï¿½È²ï¿½ï¿½ï¿½
 
-    // 2?? ¼ÆËã¼ÓËÙ¶ÈºÍ½ÇËÙ¶ÈÄ£³¤
+    // 2?? ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ÈºÍ½ï¿½ï¿½Ù¶ï¿½Ä£ï¿½ï¿½
     vector<double> acc_norm(win_size), gyro_norm(win_size);
     for (int i = 0; i < win_size; ++i) {
         acc_norm[i] = sqrt(ax_win[i]*ax_win[i] +
@@ -81,7 +81,7 @@ vector<Segment> MotionDetector::detect(
                            gz_win[i]*gz_win[i]);
     }
 
-    // 3?? ÄÚ²¿»¬´°·½²î¼ÆËã£¨È¡×îºóÒ»¸ö»¬´°£©
+    // 3?? ï¿½Ú²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã£¨È¡ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     int num_win = (N - win_size) / step + 1;
     if (num_win <= 0) return {};
 
@@ -95,13 +95,13 @@ vector<Segment> MotionDetector::detect(
     double t_axis = (start + 21+  win_size / 2.0) / fs;
     time_axis.push_back(t_axis);
     if(N<=520){
-    // ÀÛ»ý·½²îºÍÊ±¼ä
+    // ï¿½Û»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
     history_acc_var.push_back(acc_var);
     history_gyro_var.push_back(gyro_var);
    
 
     
-        Th_acc = mean(history_acc_var) + 0.5*stddev(history_acc_var);  // 1.5±¶±ê×¼²î¸ü¿íËÉ
+        Th_acc = mean(history_acc_var) + 0.5*stddev(history_acc_var);  // 1.5ï¿½ï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         Th_gyro = mean(history_gyro_var) + 0.5*stddev(history_gyro_var);
     }
     else{
@@ -112,8 +112,8 @@ vector<Segment> MotionDetector::detect(
         bool is_motion = 0;
         history_ismotion.push_back(is_motion);
 
-        // 5?? Ê¶±ðÔ­Ê¼ÔË¶¯¶Î
-        vector<int> diff_flag(history_ismotion.size() + 2, 0); // Ç°ºó²¹0
+        // 5?? Ê¶ï¿½ï¿½Ô­Ê¼ï¿½Ë¶ï¿½ï¿½ï¿½
+        vector<int> diff_flag(history_ismotion.size() + 2, 0); // Ç°ï¿½ï¿½0
         for (size_t k = 1; k < diff_flag.size() - 1; ++k)
             diff_flag[k] = history_ismotion[k-1] ? 1 : 0;
 
@@ -127,12 +127,12 @@ vector<Segment> MotionDetector::detect(
 
     }
     else{
-    // 4?? ãÐÖµÅÐ¶Ï
+    // 4?? ï¿½ï¿½Öµï¿½Ð¶ï¿½
     bool is_motion = (acc_var > Th_acc) || (gyro_var > Th_gyro);
     history_ismotion.push_back(is_motion);
 
-    // 5?? Ê¶±ðÔ­Ê¼ÔË¶¯¶Î
-    vector<int> diff_flag(history_ismotion.size() + 2, 0); // Ç°ºó²¹0
+    // 5?? Ê¶ï¿½ï¿½Ô­Ê¼ï¿½Ë¶ï¿½ï¿½ï¿½
+    vector<int> diff_flag(history_ismotion.size() + 2, 0); // Ç°ï¿½ï¿½0
     for (size_t k = 1; k < diff_flag.size() - 1; ++k)
         diff_flag[k] = history_ismotion[k-1] ? 1 : 0;
 
@@ -144,7 +144,7 @@ vector<Segment> MotionDetector::detect(
     }
     if (raw_ends.size() < raw_starts.size()) raw_ends.push_back(history_ismotion.size()-1);
 
-    // 6?? ºÏ²¢ÏàÁÚ¶Î
+    // 6?? ï¿½Ï²ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½
     for (size_t i = 0; i < raw_starts.size(); ++i) {
         double curr_start = time_axis[raw_starts[i]];
         double curr_end   = time_axis[raw_ends[i]];
@@ -165,7 +165,7 @@ vector<Segment> MotionDetector::detect(
         i = j - 1;
     }
 
-    // 7?? ¹ýÂË¶Ì¶Î
+    // 7?? ï¿½ï¿½ï¿½Ë¶Ì¶ï¿½
     if (!motion_segments.empty()) {
         vector<double> durations;
         for (auto &seg : motion_segments) durations.push_back(seg.duration);

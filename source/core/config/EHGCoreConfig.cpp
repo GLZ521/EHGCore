@@ -20,6 +20,9 @@ EHGCoreConfig::EHGCoreConfig()
 
     eTOTOWindowsSize_ = 6000 ;
     eTOCOSingleChannelSignalStepSize_ = 50 ;
+
+    fetalMovementWindowsSize_ = 25 ;
+    fetalMovementSingleChannelSignalStepSize_ = 5 ;
 }
 
 EHGCoreConfig &EHGCoreConfig::GetInstance()

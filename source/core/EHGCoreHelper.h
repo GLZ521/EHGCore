@@ -35,6 +35,9 @@ public:
     int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
 
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
+
+    int DetectFetalMovementDetect(const std::vector<float> &ax,const std::vector<float> &ay,const std::vector<float> &az,
+                                 const std::vector<float> &gx,const std::vector<float> &gy,const std::vector<float> &gz);
     
     EHGCoreHelper();
 private:

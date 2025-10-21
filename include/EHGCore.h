@@ -25,6 +25,8 @@ public:
     static EHGCore &GetInstance() ;
 
     size_t AddSignal(const std::vector<ChannelFrame> &matrix) ;
+    void AddIMUSignal(const float ax, const float ay, const float az,
+                      const float gx, const float gy, const float gz) ;
     // ProcessState ProcessECG(const std::vector<ChannelFrame> &matrix) ;
     void Init(int fs, int channelNumber) ;
 
@@ -43,6 +45,10 @@ public:
 
     bool IsCanGetETOCO() ;
     void ResetETOCOFifo() ;
+
+    bool IsCanFetalMovementDetect() ;
+    bool DetectFetalMovementDetect() ;
+    void ResetFetalMovementFifo() ;
 
     // ProcessState GetProcessState() ;
 
