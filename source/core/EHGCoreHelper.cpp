@@ -21,6 +21,7 @@
 #include "extract_etoco.h"
 #include <unistd.h>
 #include <limits.h>
+#include "MotionDetector.h"
 
 
 
@@ -44,7 +45,7 @@ void EHGCoreHelper::file_output(const std::string &savepath,
     const std::vector<float> &vec, 
     const std::string &delimiter) {
     std::ofstream ofs(savepath);
-    if (!ofs.is_open()) {  // 注意：原代码 if (ofs.is_open()) 逻辑反了！应判断“是否打开失败”
+    if (!ofs.is_open()) {  // 注意：原代码 if (ofs.is_open()) 逻辑反了！应判断“是否打开失败�?
     SPDLOG_DEBUG("无法打开输出文件：{}", savepath);
     return;
     }
@@ -56,7 +57,7 @@ for (size_t i = 0; i < vec.size(); ++i) {
 ofs.close();
 }
 
-// 新增重载函数：处理 Eigen::MatrixXi
+// 新增重载函数：处�? Eigen::MatrixXi
 void EHGCoreHelper::file_output1(const std::string &savepath, 
                 const Eigen::MatrixXi &mat, 
                 const std::string &delimiter) {
@@ -66,12 +67,12 @@ void EHGCoreHelper::file_output1(const std::string &savepath,
         return;
     }
 
-    // 遍历矩阵的每一行
+    // 遍历矩阵的每一�?
     for (int row = 0; row < mat.rows(); ++row) {
-        // 遍历当前行的每一列
+        // 遍历当前行的每一�?
         for (int col = 0; col < mat.cols(); ++col) {
             ofs << mat(row, col);  // 写入矩阵元素
-            // 列分隔符：最后一个元素除外
+            // 列分隔符：最后一个元素除�?
             if (col != mat.cols() - 1) {
                 ofs << delimiter;
             }
@@ -167,7 +168,7 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
         }
 #if 0
         if (accumulated_sp_m_.empty()) {
-            accumulated_sp_m_ = sp_m;  // 首次拼接：直接赋值（等价于 "空" 状态）
+            accumulated_sp_m_ = sp_m;  // 首次拼接：直接赋值（等价�? "�?" 状态）
         } else { 
             accumulated_sp_m_.insert(
                 accumulated_sp_m_.end(), 
@@ -191,11 +192,11 @@ int EHGCoreHelper::Inference(const Eigen::MatrixXf &signals,EHGFeature &feature)
 #if 0
         // 保存母亲累积信号
         std::string sp_m_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_m.txt";
-        file_output(sp_m_path, accumulated_sp_m_);  // 默认用空格分隔
+        file_output(sp_m_path, accumulated_sp_m_);  // 默认用空格分�?
 
         // 保存胎儿累积信号（每行一个元素）
         std::string sp_f_path = "/home/gxh/workspace/EHGCore/data/accumulated_sp_f.txt";
-        file_output(sp_f_path, accumulated_sp_f_, "\n");  // 自定义分隔符为换行
+        file_output(sp_f_path, accumulated_sp_f_, "\n");  // 自定义分隔符为换�?
 #endif
         if(qrsf_all.size() == 0 || qrsM_all.size() == 0){
         }else{
@@ -514,7 +515,7 @@ int EHGCoreHelper::Warn(const float &M_max,const float &M_min,const float &f_max
 }
 
 /**
- @param [out] index_vetor1 参考具体实现
+ @param [out] index_vetor1 参考具体实�?
  @param [in] mod 评分方法  0:是fischer,1:Krebs ,2: 是NST,3: CST
  @param [in] fmove_events 胎动 2*n
  @param [in] contraction_events 宫缩信息
@@ -525,9 +526,9 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
       if(mod == 0){//Fischer
         index_vetor1[0] = index_1[0];//基线
         index_vetor1[1] = index_1[1];//摆动幅度
-        index_vetor1[2] = index_1[12];//胎动后加速评分
+        index_vetor1[2] = index_1[12];//胎动后加速评�?
         index_vetor1[3] = index_1[8];//胎动频率
-        //以下为减速
+        //以下为减�?
         for(int i=0;i<5;i++){
             index_vetor1[4+i] = index_1[3+i];
         }
@@ -535,8 +536,8 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
     if(mod == 1){//Krebs
         index_vetor1[0] = index_1[0];//基线
         index_vetor1[1] = index_1[1];//摆动幅度
-        index_vetor1[2] = index_1[9];//加速类型
-        //以下为减速
+        index_vetor1[2] = index_1[9];//加速类�?
+        //以下为减�?
         for(int i=0;i<5;i++){
         index_vetor1[3+i] = index_1[3+i];
         }
@@ -544,16 +545,16 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
     if(mod == 2){//NST
         index_vetor1[0] = index_1[0];//基线
         index_vetor1[1] = index_1[1];//摆动幅度
-        index_vetor1[2] = index_1[10];//加速时间
-        index_vetor1[3] = index_1[11];//加速幅度
+        index_vetor1[2] = index_1[10];//加速时�?
+        index_vetor1[3] = index_1[11];//加速幅�?
         index_vetor1[4] = index_1[8];//胎动频率
     }
     if(mod == 3){//CST
         index_vetor1[0] = index_1[0];//基线
         index_vetor1[1] = index_1[1];//摆动幅度
         index_vetor1[2] = index_1[2];//摆动频率
-        index_vetor1[3] = index_1[13];//加速频率,单位为每20分钟
-        //以下为减速
+        index_vetor1[3] = index_1[13];//加速频�?,单位为每20分钟
+        //以下为减�?
         for(int i=0;i<5;i++){
             index_vetor1[4+i] = index_1[3+i];
         }
@@ -587,15 +588,15 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     //====================
     //宫缩检测逻辑
     //====================
-    float th = 0.000021654517f;//阈值，待手动输入
+    float th = 0.000021654517f;//阈值，待手动输�?
     int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
     static bool in_contraction = false;
-    static int contraction_start = 0;   // 宫缩起点 (采样点)
-    static int contraction_end   = 0;   // 宫缩终点 (采样点)
+    static int contraction_start = 0;   // 宫缩起点 (采样�?)
+    static int contraction_end   = 0;   // 宫缩终点 (采样�?)
     static int count_con = 0;           // 宫缩次数
     static float strength_sum = 0.0f;   // 累计强度
     static int strength_samples = 0;    // 累计点数
-    static int total_samples = 0;       // 全局计数器（时间戳用）
+    static int total_samples = 0;       // 全局计数器（时间戳用�?
     
     total_samples += step;
 
@@ -603,7 +604,7 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     {
         if(!in_contraction)
         {
-            //宫缩开始
+            //宫缩开�?
             in_contraction = true;
             contraction_start = total_samples;
             strength_sum = 0.0f;
@@ -621,12 +622,12 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
             //宫缩结束
             int duration_samples = contraction_end - contraction_start;
             double duration_s = (double)duration_samples / fs;
-            if (duration_s >= 30.0) { // 超过30s才算一次宫缩
+            if (duration_s >= 30.0) { // 超过30s才算一次宫�?
                 ++count_con;
                 // cout<<"abcdefg"<<contraction_start<<"---"<<contraction_end<<endl;
                 float avg_strength = strength_sum / strength_samples;
                 // ofs << "宫缩 #" << count_con 
-                //     << " 开始:" << contraction_start
+                //     << " 开�?:" << contraction_start
                 //     << " 结束:" << contraction_end
                 //     << " 持续(s):" << duration_s
                 //     << " 平均强度:" << avg_strength
@@ -647,11 +648,11 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     }
     else
     {
-        strength=(0 == strength_time) ? 0:strength/((float)strength_time/step) ;//每10秒更新宫缩强度
+        strength=(0 == strength_time) ? 0:strength/((float)strength_time/step) ;//�?10秒更新宫缩强�?
         feature.SetETOCOStrength(strength) ;
         
         // std::cout<<strength<<endl;
-        //保存；
+        //保存�?
         strength = 0.0f;
         strength_time = 0;
     }
@@ -662,7 +663,7 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     std::vector<float> filt_signal;
     filt_signal.reserve(actual_len);
     for (int i = start_row; i < total_rows; i++) {
-        filt_signal.push_back(ehg_filt_final(i, 0));  // 列向量取法
+        filt_signal.push_back(ehg_filt_final(i, 0));  // 列向量取�?
     }
     // LOGGER_DEBUG("filt_signal size: {}",filt_signal.size()) ;
     feature.SetEHGSignal(filt_signal) ;
@@ -674,7 +675,7 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     //
     // static std::ofstream ofs("etoco_output.txt", std::ios::app); // 追加模式
     // for (float v : etoco) {
-    //     ofs << v << "\n";   // 每个值单独一行
+    //     ofs << v << "\n";   // 每个值单独一�?
     // }
     // ofs.flush();
     // char cwd[PATH_MAX];
@@ -684,11 +685,19 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     return 0 ;
 }
 
-int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<float> &ax,const std::vector<float> &ay,const std::vector<float> &az,
-                                 const std::vector<float> &gx,const std::vector<float> &gy,const std::vector<float> &gz)
+int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
+                                 const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz)
 {
-    // NOTE: ax,ay,az 都是25的窗口，5的步长,调用函数返回是否有胎动，如果有胎动返回1，没有返回0
-    return 0 ;
+    // NOTE: ax,ay,az 都是25的窗口，5的步�?,调用函数返回是否有胎动，如果有胎动返�?1，没有返�?0
+    int fs = 50;
+    int win_size = int(0.5 * fs);
+    int step = int(0.1 * fs);    
+    MotionDetector detector(fs, win_size, step);
+    auto segments = detector.detect(ax, ay, az, gx, gy, gz);
+    if(!segments.empty())
+        return 1;
+    else
+        return 0 ;
 }
 
 }
