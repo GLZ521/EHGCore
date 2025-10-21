@@ -36,8 +36,8 @@ public:
 
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
 
-    int DetectFetalMovementDetect(const std::vector<float> &ax,const std::vector<float> &ay,const std::vector<float> &az,
-                                 const std::vector<float> &gx,const std::vector<float> &gy,const std::vector<float> &gz);
+    int DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
+                                 const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz);
     
     EHGCoreHelper();
 private:

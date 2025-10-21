@@ -1,6 +1,6 @@
- /// @file EHGFeature.h
- /// @brief EHGFeature 
- /// @createtime 2025-05-21
+/// @file EHGFeature.h
+/// @brief EHGFeature 
+/// @createtime 2025-05-21
 
 #ifndef EHGFEATURE_H
 #define EHGFEATURE_H
@@ -9,6 +9,7 @@
 #include <vector>
 #include "TemplateEnumConstant.h"
 #include <unordered_map>
+#include <string>  
 namespace FlexMatrix::Earth::Core{
 
 #define WARNING_TYPE_ENUM(X) \
@@ -16,6 +17,7 @@ X(WarningType,FETAL_HRT)  \
 X(WarningType,MOTHER_HRT) \
 X(WarningType,FETAL_HRT_LOW_VARIABILITY) \
 X(WarningType,FETAL_HRT_LOW_FAST) \
+X(WarningType,FETAL_HRT_LOW_SLOW) \
 X(WarningType,FETAL_HRT_VARIABILITY_WITH_DECELERATION) \
 X(WarningType,FETAL_HRT_SLOW) \
 X(WarningType,FETAL_HRT_MULTIPLE_DECELERATION) \

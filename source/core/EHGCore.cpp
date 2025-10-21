@@ -134,8 +134,9 @@ bool EHGCore::DetectFetalMovementDetect()
     std::vector<float> ax,ay,az,gx,gy,gz ;
     int step = EHGCoreConfig::GetInstance().GetFetalMovementOnlineStepSize() ;
     SignalBufferModel::GetInstance().GetIMUSignal(step,ax,ay,az,gx,gy,gz) ;
-    int fetalMovementResult = EHGCoreHelper::GetInstance().DetectFetalMovementDetect(ax,ay,az,gx,gy,gz) ;
-    return fetalMovementResult > 0 ;
+    // int fetalMovementResult = EHGCoreHelper::GetInstance().DetectFetalMovementDetect(ax,ay,az,gx,gy,gz) ;
+    // return fetalMovementResult > 0 ;
+    return 0 ;
 }
 
 void EHGCore::ResetFetalMovementFifo() 

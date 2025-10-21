@@ -1118,7 +1118,7 @@ std::vector<FlexMatrix::Earth::Core::WaringFeature> warning_all_vector(
         if (!event_start_times.empty()) {
             // warning_flags[LOW_SL] = detectLowVariability(last_10_minutes, 10, 7, 2);
             isWaring = (1 == detectLowVariability(last_10_minutes, 10, 7, 2));
-            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_VARIABILITY_WITH_DECELERATION,isWaring)) ;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_LOW_SLOW,isWaring)) ;
         }
     }
     
@@ -1139,7 +1139,7 @@ std::vector<FlexMatrix::Earth::Core::WaringFeature> warning_all_vector(
             
             if (!event_start_times.empty()) {
                 // warning_flags[FA_SL] = 1;
-                warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_SLOW,true)) ;
+                warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_VARIABILITY_WITH_DECELERATION,true)) ;
             }
         }
     }
@@ -1155,7 +1155,7 @@ std::vector<FlexMatrix::Earth::Core::WaringFeature> warning_all_vector(
         if (detectBradycardia(last_10_minutes) == 1) {
             // warning_flags[SL_LOW] = detectLowVariability(last_10_minutes, 10, 9, 2);
             isWaring = (1 == detectLowVariability(last_10_minutes, 10, 9, 2));
-            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_MULTIPLE_DECELERATION,isWaring)) ;
+            warning_flags.push_back(WaringFeature(WarningType::FETAL_HRT_SLOW,isWaring)) ;
         }
     }
     

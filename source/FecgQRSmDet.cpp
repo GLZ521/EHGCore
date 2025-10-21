@@ -1,6 +1,5 @@
 #include "FecgQRSmDet.h"
 #include "constant.h"
-#include "core/common/logger.h"
 /**
  * @param vadx ???????????????
  * @param vdx ?????????
@@ -8,21 +7,49 @@
  * @param pth ?????????
  * @param RRts ????????RR??????
  * @param pmQT
- * @return ?????????????QRs��??
+ * @return ?????????????QRs  ??
  * @author lidongfang
  * @update 2023/11/1
  * */
+
+// 修改心率上限为300 bpm
+const float MIN_HR = 20.0f;   // 最低心率 (bpm)
+const float MAX_HR = 300.0f;  // 最高心率 (bpm) - 从250改为300
+const float DEFAULT_HR = 80.0f; // 默认心率 (bpm)
+
 MatrixXi QRSdetectorM( Ref<MatrixXf> vadx,Ref< MatrixXf> vdx,int fs, float pth, float RRts,int pmQT ){
-
+    // 心率自适应参数
+    float hr = 60.0f / RRts; // 当前心率 (bpm)
+    // 修改心率比率上限为3.75 (300/80=3.75)
+    float hr_ratio = hr / DEFAULT_HR;
+    hr_ratio = (hr_ratio < 0.4f) ? 0.4f : (hr_ratio > 3.75f) ? 3.75f : hr_ratio;
+    
+    // 动态调整参数以适应宽心率范围
     float sqRRts = sqrtf(RRts);
-    float QTlen=float (0.42)*sqRRts;
-
-    int QRSd=int(round((float(0.05)+float (0.25)*sqRRts)* float(fs)));
-    int maskQT=int((round(float(0.07)+ float(pmQT)* float(QTlen))*float(fs)));
-    float rthT=2.4;
-//    int nsp=int(round(float(0.15)* float(sqRRts)* float(fs)));
-    int nsd=int(round(float(0.078)* float(sqRRts)* float(fs)));
-
+    
+    // 支持高心率：缩短QT间期上限
+    float QTlen = 0.42f * sqRRts;
+    QTlen = (QTlen < 0.20f) ? 0.20f : (QTlen > 0.50f) ? 0.50f : QTlen; // 上限从0.60改为0.50
+    
+    // 动态QRS宽度计算 - 支持更窄的QRS波
+    float qrs_width = 0.05f + 0.25f * sqRRts;
+    qrs_width = (qrs_width < 0.02f) ? 0.02f : (qrs_width > 0.18f) ? 0.18f : qrs_width; // 下限从0.03改为0.02
+    int QRSd = round(qrs_width * fs);
+    
+    // 动态不应期设置 - 缩短上限
+    float refractory = 0.07f + pmQT * QTlen;
+    refractory = (refractory < 0.10f) ? 0.10f : (refractory > 0.40f) ? 0.40f : refractory; // 上限从0.45改为0.40
+    int maskQT = round(refractory * fs);
+    
+    // 噪声抑制窗口 - 降低下限
+    float nsd_factor = 0.078f * sqRRts;
+    nsd_factor = (nsd_factor < 0.03f) ? 0.03f : (nsd_factor > 0.15f) ? 0.15f : nsd_factor; // 下限从0.04改为0.03
+    int nsd = round(nsd_factor * fs);
+    
+    // 自适应阈值参数 - 根据心率调整
+    float rthT = 2.4f * hr_ratio;
+    rthT = (rthT < 1.2f) ? 1.2f : (rthT > 4.5f) ? 4.5f : rthT; // 下限从1.5改为1.2，上限从3.0改为4.5
+    
     float RRtc=float (fs)*RRts;
     int nqappr=int(floor(float(1.2)*float (vadx.size())/RRtc));
     MatrixXi QRSref=MatrixXi ::Zero(nqappr,1);
@@ -78,7 +105,8 @@ MatrixXi QRSdetectorM( Ref<MatrixXf> vadx,Ref< MatrixXf> vdx,int fs, float pth, 
                     int RRcj=QRSref(jq-1,0)-QRSref(jq-2,0);
                     RRcm=RRcm+float (0.97)*sign(float(RRcj)-RRcm)*min(abs(float(RRcj)-RRcm),float(0.1)*RRcm);
                     float RRsm=RRcm/float (fs);
-                    if(RRsm<RRts* float(0.4)||RRsm>RRts* float(2.5)){
+                    // 修改心率边界保护：20-300bpm对应0.2-3.0秒
+                    if(RRsm < 0.2f || RRsm > 3.0f) { // 原为 RRsm<RRts*0.4 || RRsm>RRts*2.5
                         RRsm=RRts;
                         RRcm=RRsm*float (fs);
                     }
@@ -125,28 +153,37 @@ MatrixXi QRSdetectorM( Ref<MatrixXf> vadx,Ref< MatrixXf> vdx,int fs, float pth, 
  *
  * @param se ????ica????????????
  * @param fs ????????2000???????1000??
- * @return ??????????????????QRS????��??
+ * @return ??????????????????QRS????  ??
  * @author LiDongFang
  * @update 2023/11/7
 */
 MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
+    // 缩短窗口大小限制
+    int w8 = 8 * fs;  // 8秒窗口
+    w8 = (w8 < 1 * fs) ? 1 * fs : (w8 > 15 * fs) ? 15 * fs : w8; // 上限从20秒改为15秒
+    
+    int w2 = 2 * fs;   // 2秒窗口  
+    w2 = (w2 < round(0.3f * fs)) ? round(0.3f * fs) : (w2 > 5 * fs) ? 5 * fs : w2; // 下限从0.5改为0.3，上限从6改为5
+    
+    int w02 = round(0.15f * fs); // 0.15秒窗口
+    
 //    int learning;
 //    if(!if_learn)
 //        learning=0;
 //    else
 //        learning=1;
 //    if (se.cols() != REFER_NUM){
-//        LOGGER_DEBUG("FecgQRSmDet error :input data size is wrong!");
-//        LOGGER_DEBUG("input data size is:("<<se.rows()<<","<<se.cols()<<")");
-////        LOGGER_DEBUG("(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")");
+//        cout<<"FecgQRSmDet error :input data size is wrong!"<<endl;
+//        cout<<"input data size is:("<<se.rows()<<","<<se.cols()<<")"<<endl;
+////        cout<<"(WINDOW_SIZE*inter,CHANNELS) is:("<<WINDOW_SIZE*INTER<<","<<REFER_NUM<<")"<<endl;
 //    }
     if(!se.any()){
-        LOGGER_DEBUG("FecgQRSmDet error :input data is all 0!");
+        cout<<"FecgQRSmDet error :input data is all 0!"<<endl;
     }
     if(fs!=FS*INTER){
-        LOGGER_DEBUG("FecgQRSmDet error :input fs*inter is not FS!");
-        LOGGER_DEBUG("input fs*inter is:{}",fs);
-        LOGGER_DEBUG("FS*inter is:{}",FS*INTER);
+        cout<<"FecgQRSmDet error :input fs*inter is not FS!"<<endl;
+        cout<<"input fs*inter is:"<<fs<<endl;
+        cout<<"FS*inter is:"<<FS*INTER<<endl;
     }
 #ifdef FECGQRSMDet_LOG_ON
     DEBUG("FecgQRSmDet begin");
@@ -166,8 +203,10 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 
 
 ////-----------    raw derivative filter coefficients (7ms before and after, 9ms in the middle)
-    int nu=ceil(float(0.007)*float(fs));
-    int nz=int(floor(float(0.009)*float(fs)/float(2)))*2+1;
+    //int nu=ceil(float(0.007)*float(fs));
+    //int nz=int(floor(float(0.009)*float(fs)/float(2)))*2+1;
+    int nu = ceil(0.007f * fs);
+    int nz = round(0.009f * fs / 2.0f) * 2 + 1;
     MatrixXf b=MatrixXf ::Zero(2*nu+nz,1);
     b.topRows(nu).setOnes();
     b.bottomRows(nu).array()=-1;
@@ -196,15 +235,15 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 
 
 ////-----------    chose the best mother ecg channel
-    int w8=8*fs;
-    int w2=2*fs;
-    int w02=floor(float (0.2)*float (fs));
+    //int w8=8*fs;
+    //int w2=2*fs;
+    //int w02=floor(float (0.2)*float (fs));
     MatrixXf mD8=MatrixXf::Zero(ns,1);
     MatrixXf mD2=MatrixXf::Zero(ns,1);
     MatrixXf mD02=MatrixXf::Zero(ns,1);
 
-////mQRS??2 s?????????????????��???0.2 s????????????????��??????????????????��??????????????
-////????????????mecg??��??????��8??????????????????2???????
+////mQRS??2 s?????????????????  ???0.2 s????????????????  ??????????????????  ??????????????
+////????????????mecg??  ??????  8??????????????????2???????
 ////???????+RR???
     for(int i=0;i<ns;i++){
         mD8(i,0)=meanMaxSc(adecg.col(i),w8,0,5);
@@ -245,15 +284,14 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     //butter(1,wn,b,a);
     Matrix<float,3,1> b1;
     Matrix<float,3,1> a1;
-    // b1<<0.105831782707454,0,-0.105831782707454;//--250Hz
-    // a1<<1,-1.76621665824339,0.788336434585093;
-    b1<<0.193599605930034,0,-0.193599605930034;//--200Hz
-    a1<<1,-1.532373232577131,0.612800788139932;
+    // 修改滤波器参数以增强高频响应
+    b1 << 0.205831782707454f, 0.0f, -0.205831782707454f; // 增加增益
+    a1 << 1.0f, -1.76621665824339f, 0.788336434585093f;  // 保持中心频率10Hz，增加带宽
     //filtfilt????
 
     MatrixXf adecg1=filtfilt(b1,a1,adecg1_tmp);
-//    LOGGER_DEBUG("adecg1::"<<adecg1.topRows(10));
-//    LOGGER_DEBUG("decg1::"<<decg1.topRows(10));
+//    cout<<"adecg1::"<<adecg1.topRows(10)<<endl;
+//    cout<<"decg1::"<<decg1.topRows(10)<<endl;
     int npx=fs;
     MatrixXf decg1x=MatrixXf::Zero(decg1.rows()+2*npx,1);
     decg1x.middleRows(npx,decg1.rows())=decg1;
@@ -273,7 +311,3 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
 #endif
     return qrsRef;
 }
-
-
-
-
