@@ -22,7 +22,7 @@
 #include <unistd.h>
 #include <limits.h>
 #include "MotionDetector.h"
-
+#include "Downsample.h"
 
 
 
@@ -692,6 +692,22 @@ int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const
     int fs = 50;
     int win_size = int(0.5 * fs);
     int step = int(0.1 * fs);    
+    // vector<vector<double>> table;
+    // vector<vector<double>> imu;
+    // size_t n = ax.size();  // 假设6个向量长度相同
+    // table.reserve(n);
+
+    // for (size_t i = 0; i < n; ++i) {
+    //     table.push_back({ax[i], ay[i], az[i], gx[i], gy[i], gz[i]});
+    // }
+    // imu = downsample(table, 4);
+    // MotionDetector detector(fs, win_size, step);
+    // auto segments = detector.detect(imu.col(0), imu.col(1), imu.col(2), imu.col(3), imu.col(4), imu.col(5));
+    // if(!segments.empty())
+    //     return 1;
+    // else
+    //     return 0 ;
+    // }
     MotionDetector detector(fs, win_size, step);
     auto segments = detector.detect(ax, ay, az, gx, gy, gz);
     if(!segments.empty())
