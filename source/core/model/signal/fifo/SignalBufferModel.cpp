@@ -23,12 +23,12 @@ SignalBufferModel::SignalBufferModel()
     eTOCOReadPosition_ = 0 ;    
 
     int fetalMovementWindowsSize = EHGCoreConfig::GetInstance().GetFetalMovementWindowsSize() ;
-    axBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;
-    ayBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
-    azBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
-    gxBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
-    gyBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;         
-    gzBuffer_ = std::make_unique<CircularBuffer<float>>(fetalMovementWindowsSize) ;
+    axBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;
+    ayBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;         
+    azBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;         
+    gxBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;         
+    gyBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;         
+    gzBuffer_ = std::make_unique<CircularBuffer<double>>(fetalMovementWindowsSize) ;
 }
 
 void SignalBufferModel::AddSignal(const std::vector<ChannelFrame> &matrix)
@@ -137,8 +137,8 @@ Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady()
     return bufferedData ;
 }
 
-void SignalBufferModel::AddIMUSignal(const float ax, const float ay, const float az,
-                      const float gx, const float gy, const float gz) 
+void SignalBufferModel::AddIMUSignal(const double ax, const double ay, const double az,
+                      const double gx, const double gy, const double gz) 
 {
     axBuffer_->Add(ax) ;
     ayBuffer_->Add(ay) ;
@@ -154,8 +154,8 @@ int SignalBufferModel::GetIMUBufferSize()
     return size ;
 }
 
-void SignalBufferModel::GetIMUSignal(const int &step,std::vector<float> &ax,std::vector<float> &ay,std::vector<float> &az,
-                      std::vector<float> &gx,std::vector<float> &gy,std::vector<float> &gz)
+void SignalBufferModel::GetIMUSignal(const int &step,std::vector<double> &ax,std::vector<double> &ay,std::vector<double> &az,
+                      std::vector<double> &gx,std::vector<double> &gy,std::vector<double> &gz)
 {
     axBuffer_->GetWindow(step, ax);
     ayBuffer_->GetWindow(step, ay);
