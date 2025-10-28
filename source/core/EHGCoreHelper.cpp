@@ -685,8 +685,7 @@ int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     return 0 ;
 }
 
-int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
-                                 const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz)
+int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz)
 {
     // NOTE: ax,ay,az 都是25的窗口，5的步�?,调用函数返回是否有胎动，如果有胎动返�?1，没有返�?0
     int fs = 50;
@@ -708,8 +707,23 @@ int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const
     // else
     //     return 0 ;
     // }
+    int prev_len = 0;  // ѭ�����ʼ��
     MotionDetector detector(fs, win_size, step);
     auto segments = detector.detect(ax, ay, az, gx, gy, gz);
+     
+        int curr_len = segments.size();
+        if (curr_len != prev_len) {
+            if (segments.size() >= 2) {
+            const auto& seg = segments[segments.size() - 2];
+            cout << "Previous motion segment:" << endl;
+            cout << "  start: " << seg.start_time
+                << "s, end: " << seg.end_time
+                << "s, duration: " << seg.duration << "s," 
+                <<"number:"<<curr_len-1<<endl;
+            } 
+            
+            prev_len = curr_len;
+        }
     if(!segments.empty())
         return 1;
     else
