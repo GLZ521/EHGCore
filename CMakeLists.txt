@@ -14,7 +14,7 @@ elseif(WIN32)
 endif ()
 
 if(NOT CMAKE_TOOLCHAIN_FILE)
-  set(CONAN_DIR ${CMAKE_SOURCE_DIR}/.conan/Debug)
+  set(CONAN_DIR ${CMAKE_SOURCE_DIR}/.conan/${CMAKE_BUILD_TYPE})
   include(${CONAN_DIR}/conan_toolchain.cmake)
 endif()
 

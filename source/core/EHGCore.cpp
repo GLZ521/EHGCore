@@ -98,7 +98,7 @@ void EHGCore::Init(int fs, int channelNumber,const std::string &logLevel,const s
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
     config.Init(fs,channelNumber) ;
-    InitSpdlog(logLevel,logPath) ;
+    // InitSpdlog(logLevel,logPath) ;
 }
 
 void EHGCore::ResetFifo()
