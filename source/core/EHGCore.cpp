@@ -94,11 +94,11 @@ bool EHGCore::IsCanGetETOCO()
     return bufferSize >= EHGCoreConfig::GetInstance().GetETOCOWindowsSize() ;
 }
 
-void EHGCore::Init(int fs, int channelNumber) 
+void EHGCore::Init(int fs, int channelNumber,const std::string &logLevel,const std::string &logPath) 
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
     config.Init(fs,channelNumber) ;
-    InitSpdlog() ;
+    InitSpdlog(logLevel,logPath) ;
 }
 
 void EHGCore::ResetFifo()

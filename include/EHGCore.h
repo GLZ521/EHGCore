@@ -28,7 +28,7 @@ public:
     void AddIMUSignal(const float ax, const float ay, const float az,
                       const float gx, const float gy, const float gz) ;
     // ProcessState ProcessECG(const std::vector<ChannelFrame> &matrix) ;
-    void Init(int fs, int channelNumber) ;
+    void Init(int fs, int channelNumber,const std::string &logLevel="debug",const std::string &logPath="") ;
 
     int Training() ;
     int Inference(EHGFeature &feature) ;

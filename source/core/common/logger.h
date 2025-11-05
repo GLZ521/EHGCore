@@ -35,8 +35,6 @@
 
 #define LOG_STUB LOG_INFO(" stub")
 
-
-
 void InitSpdlog(const std::string &logLevel = "debug", const std::string &fileName = "run.log");
 
 
