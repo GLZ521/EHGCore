@@ -13,6 +13,8 @@ if [ -z "$build_dir" ]; then
     build_dir=$script_dir/deploy
 fi
 
+conan_profile_path=$3
+
 setup_script=setup_3588_profile.sh
 generic_build_script=$script_dir/generic_build.sh
-bash $generic_build_script $build_type $setup_script $build_dir
+bash $generic_build_script $build_type $setup_script $build_dir $conan_profile_path

@@ -20,9 +20,10 @@ fi
 
 rm -rf $build_dir
 
+conan_profile_path=$4
 
 
-bash $script_dir/${setup_script} $build_type
+bash $script_dir/${setup_script} $build_type $conan_profile_path
 cmake \
     -DCMAKE_TOOLCHAIN_FILE=${source_dir}/.conan/$build_type/conan_toolchain.cmake \
     -DCMAKE_BUILD_TYPE:STRING=$build_type \
