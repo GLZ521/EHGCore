@@ -114,6 +114,43 @@ int SignalBufferModel::GetETOCOBufferSize()
 
 Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady() 
 {
+#if 1
+    Eigen::MatrixXf bufferedData ;
+    if (eTOCOWritePosition_ == eTOCOReadPosition_)
+    {
+        // LOGGER_WARN("The buffer is empty!") ;
+        return bufferedData ;
+    }
+    int bufferSize = GetETOCOBufferSize() ;
+    if (bufferSize <= 0) return bufferedData;
+    int cols = eTOCOSignalBuffer_.cols();
+
+    bufferedData.resize(bufferSize, cols);
+
+    if(eTOCOWritePosition_ > eTOCOReadPosition_)
+    {
+        bufferedData = eTOCOSignalBuffer_.middleRows(eTOCOReadPosition_, bufferSize) ;
+    }
+    else
+    {
+        int firstPart = eTOCOBufferRows_ - eTOCOReadPosition_;
+        int secondPart = bufferSize - firstPart;
+
+        // 第一段：��? readPos ��? buffer 末尾
+        bufferedData.topRows(firstPart) =
+            eTOCOSignalBuffer_.middleRows(eTOCOReadPosition_, firstPart);
+
+        // 第二段：��? buffer 开��?
+        if (secondPart > 0) {
+            bufferedData.bottomRows(secondPart) =
+                eTOCOSignalBuffer_.topRows(secondPart);
+        }
+    }
+    int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep() ;
+    // readPosition_ = (readPosition_ + bufferSize) % bufferRows_ ;
+    eTOCOReadPosition_ = (eTOCOReadPosition_ + step) % eTOCOBufferRows_ ;
+    return bufferedData ;
+#else
     Eigen::MatrixXf bufferedData ;
     if (eTOCOWritePosition_ == eTOCOReadPosition_)
     {
@@ -128,13 +165,44 @@ Eigen::MatrixXf SignalBufferModel::GetETOCOBufferedDataIfReady()
     else
     {
         bufferedData = eTOCOSignalBuffer_.middleRows(eTOCOReadPosition_, eTOCOBufferRows_ - eTOCOReadPosition_) ;
+		auto bufferedDataRows = bufferedData.rows() ;
+        auto bufferedDataCols = bufferedData.cols() ;
+        auto eTOCOSignalBufferRows = eTOCOSignalBuffer_.rows() ;
+        auto eTOCOSignalBufferCols = eTOCOSignalBuffer_.cols() ;
+        LOGGER_DEBUG("bufferedDataRows:{} bufferedDataCols: {} eTOCOSignalBufferRows: {} eTOCOSignalBufferCols: {}",
+             bufferedDataRows,bufferedDataCols,eTOCOSignalBufferRows,eTOCOSignalBufferCols) ;
         bufferedData.conservativeResize(bufferedData.rows() + eTOCOWritePosition_,bufferedData.cols()) ;
-        bufferedData.bottomRows(eTOCOWritePosition_) = eTOCOSignalBuffer_.topRows(eTOCOWritePosition_) ;
+        bufferedDataRows = bufferedData.rows() ;
+        bufferedDataCols = bufferedData.cols() ;
+        eTOCOSignalBufferRows = eTOCOSignalBuffer_.rows() ;
+        eTOCOSignalBufferCols = eTOCOSignalBuffer_.cols() ;
+        LOGGER_DEBUG("bufferedDataRows:{} bufferedDataCols: {} eTOCOSignalBufferRows: {} eTOCOSignalBufferCols: {}",
+             bufferedDataRows,bufferedDataCols,eTOCOSignalBufferRows,eTOCOSignalBufferCols) ;
+        //bufferedData.bottomRows(eTOCOWritePosition_).noalias() = eTOCOSignalBuffer_.topRows(eTOCOWritePosition_);
+        if (eTOCOWritePosition_ > 0) {
+    // 先进行维度验��?
+    const int rows_to_copy = std::min(static_cast<long int>(eTOCOWritePosition_), 
+                                      std::min(bufferedData.rows(), 
+                                              eTOCOSignalBuffer_.rows()));
+    const int cols_to_copy = std::min(bufferedData.cols(), 
+                                      eTOCOSignalBuffer_.cols());
+    
+    if (rows_to_copy > 0 && cols_to_copy > 0) {
+        // 方法A：使用noalias()避免临时副本
+        bufferedData.bottomRows(rows_to_copy).leftCols(cols_to_copy).noalias() = 
+            eTOCOSignalBuffer_.topRows(rows_to_copy).leftCols(cols_to_copy);
+        
+        // 或者方法B：使用eval()强制求��?
+        // bufferedData.bottomRows(rows_to_copy).leftCols(cols_to_copy) = 
+        //     eTOCOSignalBuffer_.topRows(rows_to_copy).leftCols(cols_to_copy).eval();
+    }
+}
     }
     int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep() ;
     // readPosition_ = (readPosition_ + bufferSize) % bufferRows_ ;
     eTOCOReadPosition_ = (eTOCOReadPosition_ + step) % eTOCOBufferRows_ ;
     return bufferedData ;
+#endif
 }
 
 void SignalBufferModel::AddIMUSignal(const double ax, const double ay, const double az,
@@ -165,4 +233,26 @@ void SignalBufferModel::GetIMUSignal(const int &step,std::vector<double> &ax,std
     gzBuffer_->GetWindow(step, gz);
 }
 
+void SignalBufferModel::Reset()
+{
+    LOGGER_WARN("SignalBufferModel::Reset called, clearing all buffers!");
+
+    // 1. 清空主信号缓��?
+    signalBuffer_.setZero();
+    writePosition_ = 0;
+    readPosition_ = 0;
+
+    // 2. 清空 ETOCO 缓冲��?
+    eTOCOSignalBuffer_.setZero();
+    eTOCOWritePosition_ = 0;
+    eTOCOReadPosition_ = 0;
+
+    // 3. 清空 IMU 加速度/角速度缓存
+    if (axBuffer_) axBuffer_->Clear();
+    if (ayBuffer_) ayBuffer_->Clear();
+    if (azBuffer_) azBuffer_->Clear();
+    if (gxBuffer_) gxBuffer_->Clear();
+    if (gyBuffer_) gyBuffer_->Clear();
+    if (gzBuffer_) gzBuffer_->Clear();
+}
 }

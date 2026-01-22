@@ -11,17 +11,17 @@
 
 using namespace std;
 
-// ==================== CSV¶ÁÈ¡º¯Êý ====================
+// ==================== CSVï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ ====================
 vector<vector<double>> readCSV(const string &filename) {
     vector<vector<double>> data;
     ifstream file(filename);
     if (!file.is_open()) {
-        cerr << " ÎÞ·¨´ò¿ªÎÄ¼þ: " << filename << endl;
+        
         return data;
     }
 
     string line;
-    getline(file, line); // Ìø¹ý±êÌâÐÐ
+    getline(file, line); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     while (getline(file, line)) {
         stringstream ss(line);
         string cell;
@@ -30,7 +30,7 @@ vector<vector<double>> readCSV(const string &filename) {
             try {
                 row.push_back(stod(cell));
             } catch (...) {
-                row.push_back(0.0); // ·ÇÊý×ÖÌî0
+                row.push_back(0.0); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½0
             }
         }
         data.push_back(row);

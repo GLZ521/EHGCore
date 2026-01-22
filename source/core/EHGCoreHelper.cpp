@@ -693,7 +693,7 @@ int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const
     int step = int(0.1 * fs);    
     // vector<vector<double>> table;
     // vector<vector<double>> imu;
-    // size_t n = ax.size();  // ¼ÙÉè6¸öÏòÁ¿³¤¶ÈÏàÍ¬
+    // size_t n = ax.size();  // ï¿½ï¿½ï¿½ï¿½6ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¬
     // table.reserve(n);
 
     // for (size_t i = 0; i < n; ++i) {
@@ -707,7 +707,7 @@ int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const
     // else
     //     return 0 ;
     // }
-    int prev_len = 0;  // Ñ­»·Íâ³õÊ¼»¯
+    int prev_len = 0;  // Ñ­ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
     MotionDetector detector(fs, win_size, step);
     auto segments = detector.detect(ax, ay, az, gx, gy, gz);
      
@@ -729,5 +729,13 @@ int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const
     else
         return 0 ;
 }
+void EHGCoreHelper::reset_for_next_test()
+{
+}
+bool EHGCoreHelper::SetRuntimeFolder(const std::string &runtimeFolder) 
+{
+	return true ;
+}
 
 }
+

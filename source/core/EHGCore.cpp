@@ -5,7 +5,6 @@
 #include "core/model/signal/fifo/SignalBufferModel.h"
 #include <atomic>
 #include <thread>
-#include <vector>
 #ifdef __linux__
 #include <unistd.h>
 #endif
@@ -16,7 +15,7 @@ namespace FlexMatrix::Earth::Core{
 
 EHGCore::EHGCore() 
 {
-    currentState_ = ProcessState::GATHER_DATA ;
+    // currentState_ = ProcessState::GATHER_DATA ;
     // isTrainingSuccess_ = false ;
 }
 
@@ -25,33 +24,50 @@ EHGCore &EHGCore::GetInstance() {
     return instance;
 }
 
-std::atomic<bool> isRunningOfflineWorkder{false} ;
-void OfflineTrainingWorkder(Eigen::MatrixXf &signal){
-    isRunningOfflineWorkder.store(true) ;
-    // offline 
-    
-    isRunningOfflineWorkder.store(false) ;
-}
 
 size_t EHGCore::AddSignal(const std::vector<ChannelFrame> &matrix)
 {
     SignalBufferModel::GetInstance().AddSignal(matrix) ; //胎心，
+    return SignalBufferModel::GetInstance().GetBufferSize()  ;
+}
+
+size_t EHGCore::AddETOCOSignal(const std::vector<ChannelFrame> &matrix)
+{
+    // LOGGER_DEBUG("EHGCore::AddETOCOSignal called") ;
     SignalBufferModel::GetInstance().AddETOCOSignal(matrix) ;  // 提取etoco
     return SignalBufferModel::GetInstance().GetBufferSize()  ;
 }
 
 
-int EHGCore::Training()
+State EHGCore::Training()
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;   
-    return EHGCoreHelper::GetInstance().Training(signal) ;
+    int result = EHGCoreHelper::GetInstance().Training(signal) ; 
+    if (0 == result) 
+    {
+        return State::Success ;
+    }
+    if (-2 == result) 
+    {
+        return State::InvalidData ;
+    }
+    return State::Failed ;
 }
 
 
-int EHGCore::Inference(EHGFeature &feature)
+State EHGCore::Inference(EHGFeature &feature)
 {
     Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;
-    return EHGCoreHelper::GetInstance().Inference(signal,feature) ;
+    int result = EHGCoreHelper::GetInstance().Inference(signal,feature) ;
+    if (0 == result) 
+    {
+        return State::Success ;
+    }
+    if (-2 == result) 
+    {
+        return State::InvalidData ;
+    }
+    return State::Failed ;
 }
 
 void EHGCore::Montage(EHGFeature &feature,float &mhr,float &fhr)
@@ -70,10 +86,10 @@ void EHGCore::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Leng
 //     return EHGCoreHelper::GetInstance().Warn(M_max,M_min,f_max,f_min,stop_time,contraction_events);
 // }
 
-int EHGCore::score(std::vector<double> &index_vetor1,int mod)
+int EHGCore::score(std::vector<double> &index_vetor1,int mod,std::vector<double> fmove_events_1,std::vector<double> fmove_events_2,std::vector<double> contraction_events_1,std::vector<double> contraction_events_2,EHGFeature &feature,std::vector<int> &qrsf_all_)
 {
-    Eigen::MatrixXd contraction_events,fmove_events;
-    return EHGCoreHelper::GetInstance().score(index_vetor1,mod,fmove_events,contraction_events);
+    // return EHGCoreHelper::GetInstance().score(index_vetor1,mod,fmove_events_1,fmove_events_2,contraction_events_1,contraction_events_2,feature,qrsf_all_);
+    return -1 ;
 }
 
 bool EHGCore::IsCanTraining() 
@@ -144,6 +160,27 @@ void EHGCore::ResetFetalMovementFifo()
     std::vector<double> ax,ay,az,gx,gy,gz ;
     int step = EHGCoreConfig::GetInstance().GetFetalMovementOnlineStepSize() ;
     SignalBufferModel::GetInstance().GetIMUSignal(step,ax,ay,az,gx,gy,gz) ;
+}
+
+void EHGCore::SetMotherHRTSafeRange(const float &lower,const float &upper) 
+{
+    EHGCoreHelper::GetInstance().SetMotherHRTSafeRange(lower, upper) ;
+}
+
+void EHGCore::SetFetalHRTSafeRange(const float &lower,const float &upper) 
+{
+    EHGCoreHelper::GetInstance().SetFetalHRTSafeRange(lower, upper) ;
+}
+
+bool EHGCore::SetRuntimeFolder(const std::string &runtimeFolder) 
+{
+    return EHGCoreHelper::GetInstance().SetRuntimeFolder(runtimeFolder) ;
+}
+
+void EHGCore::Reset() 
+{
+    SignalBufferModel::GetInstance().Reset() ;
+    EHGCoreHelper::GetInstance().reset_for_next_test() ;
 }
 
 }

@@ -102,6 +102,16 @@ public:
     // 获取总容量
     size_t Capacity() const { return capacity_; }
 
+    void Clear() {
+        std::lock_guard<std::recursive_mutex> lock(mutex_);
+
+        // 可选：清零数据，避免留下旧数据痕迹
+        std::fill(buffer_.begin(), buffer_.end(), T());
+
+        writePos_ = 0;
+        readPos_ = 0;
+    }
+
 private:
     mutable std::recursive_mutex mutex_;
     std::condition_variable_any notEmpty_;

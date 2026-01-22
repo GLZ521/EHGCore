@@ -6,6 +6,7 @@
 #include "EHGFeature.h"
 #include "model/TrainedParametersModel.h"
 #include "qrs_waveform.h"
+#include <mutex>
 #include <vector>
 #include <string>
 #include <fstream>
@@ -20,12 +21,15 @@ public:
     ~EHGCoreHelper() = default;
 
     static EHGCoreHelper &GetInstance() ;
-#if 0
-    void file_output(const std::string &savepath, const std::vector<float> &vec, 
-        const std::string &delimiter = " ");
-    void file_output1(const std::string &savepath, const Eigen::MatrixXi &mat, 
-                const std::string &delimiter);
-#endif
+
+    void SetMotherHRTSafeRange(const float &lower,const float &upper) {
+        M_max = upper ;
+        M_min = lower ;
+    } 
+    void SetFetalHRTSafeRange(const float &lower,const float &upper) {
+        f_max = upper ;
+        f_min = lower ;
+    } 
 
     int Training(const Eigen::MatrixXf &signals)  ;
     int Inference(const Eigen::MatrixXf &signals,EHGFeature &feature) ;
@@ -33,13 +37,14 @@ public:
     void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
     int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<WaringFeature> &warning_flags);
     int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
-
+	void reset_for_next_test();
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
 
     int DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
                                  const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz);
     
     EHGCoreHelper();
+    bool SetRuntimeFolder(const std::string &runtimeFolder) ;
 private:
    
     EHGCoreConfig &config_ = EHGCoreConfig::GetInstance() ;

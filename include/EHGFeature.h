@@ -13,6 +13,7 @@
 namespace FlexMatrix::Earth::Core{
 
 #define WARNING_TYPE_ENUM(X) \
+X(WarningType,HEARTBEAT_STOP)  \
 X(WarningType,FETAL_HRT)  \
 X(WarningType,MOTHER_HRT) \
 X(WarningType,FETAL_HRT_LOW_VARIABILITY) \
@@ -96,6 +97,9 @@ public:
     void SetIsWarning(const bool &isWarning){
         isWarining_ = isWarning ;
     }
+    bool GetIsWarning(){
+        return isWarining_ ;
+    }
 private:
     WarningType waringType_ ;
     bool isWarining_ ;
@@ -110,6 +114,9 @@ public:
 
     void SetMotherHeartRate(int heartRate) { motherHeartRate_ = heartRate; }
     void SetFetalHeartRate(int heartRate) { fetalHeartRate_ = heartRate; }
+    void SetQrsf(const std::vector<int> &qrsf) { qrsf_ = qrsf; }
+    const std::vector<int> GetQrsf() { return qrsf_ ; }
+    void SetL_B_(int L_B){L_B_ = L_B;}
     int GetMotherHeartRate() const { return motherHeartRate_; }
     int GetFetalHeartRate() const { return fetalHeartRate_; }
     void SetMECG(const std::vector<float> &mecg) { mecg_ = mecg; }
@@ -125,8 +132,8 @@ public:
 
     void SetWaning(const std::vector<WaringFeature> &waning) { warning_ = waning; }
     const std::vector<WaringFeature> &GetWaning() const { return warning_; }
-    
-    void SetETOCOStrength(const float eTOCOStrength){
+	
+	void SetETOCOStrength(const float eTOCOStrength){
         eTOCOStrength_ = eTOCOStrength ;
     }
 
@@ -134,18 +141,119 @@ public:
     {
         return eTOCOStrength_ ;
     }
+    //评分数据
+    // 基础评分指标
+    void SetBaselineHR(double value) { baselineHR_ = value; }
+    double GetBaselineHR() const { return baselineHR_; }
+    
+    void SetAmplitude(double value) { amplitude_ = value; }
+    double GetAmplitude() const { return amplitude_; }
+    
+    void SetOscillationFreq(double value) { oscillationFreq_ = value; }
+    double GetOscillationFreq() const { return oscillationFreq_; }
+    
+    // 减速事件计数
+    void SetEarlyDeceleration(int count) { earlyDeceleration_ = count; }
+    int GetEarlyDeceleration() const { return earlyDeceleration_; }
+    
+    void SetLateDeceleration(int count) { lateDeceleration_ = count; }
+    int GetLateDeceleration() const { return lateDeceleration_; }
+    
+    void SetVariableDeceleration(int count) { variableDeceleration_ = count; }
+    int GetVariableDeceleration() const { return variableDeceleration_; }
+    
+    void SetProlongedDeceleration(int count) { prolongedDeceleration_ = count; }
+    int GetProlongedDeceleration() const { return prolongedDeceleration_; }
+    
+    void SetUnclassifiedDeceleration(int count) { unclassifiedDeceleration_ = count; }
+    int GetUnclassifiedDeceleration() const { return unclassifiedDeceleration_; }
+    
+    // 胎动相关指标
+    void SetFetalMovementFreq(double value) { fetalMovementFreq_ = value; }
+    double GetFetalMovementFreq() const { return fetalMovementFreq_; }
+    
+    void SetFetalMovementAccelerationScore(double value) { fetalMovementAccelerationScore_ = value; }
+    double GetFetalMovementAccelerationScore() const { return fetalMovementAccelerationScore_; }
+    
+    // 加速相关指标
+    void SetAccelerationType(int type) { accelerationType_ = type; }
+    int GetAccelerationType() const { return accelerationType_; }
+    
+    void SetMaxAccelerationDuration(double duration) { maxAccelerationDuration_ = duration; }
+    double GetMaxAccelerationDuration() const { return maxAccelerationDuration_; }
+    
+    void SetMaxAccelerationMagnitude(double magnitude) { maxAccelerationMagnitude_ = magnitude; }
+    double GetMaxAccelerationMagnitude() const { return maxAccelerationMagnitude_; }
+    
+    void SetAccelerationFreq(double freq) { accelerationFreq_ = freq; }
+    double GetAccelerationFreq() const { return accelerationFreq_; }
 
+    void SetToCTime(int ToCo_time) { ToCo_time_ = ToCo_time; }
+    int GetToCTime() const { return ToCo_time_; }
+    
+    // 总分
+    void SetTotalScore(int score) { totalScore_ = score; }
+    int GetTotalScore() const { return totalScore_; }
+
+    void SetMotherHRTAccDel(const int accDel)
+    {
+        motherHRTAccDel_ = accDel ;
+    }
+    int GetMotherHRTAccDel(){
+        return motherHRTAccDel_ ;
+    }
+
+    void SetFetalHRTAccDel(const int accDel)
+    {
+        fetalHRTAccDel_ = accDel ;
+    }
+    int GetFetalHRTAccDel(){
+        return fetalHRTAccDel_ ;
+    }
 private:
-    int motherHeartRate_;
-    int fetalHeartRate_;
+    int motherHeartRate_{-1};
+    int fetalHeartRate_{-1};
     std::vector<float>  mecg_ ;
     std::vector<float> fecg_ ;
     std::vector<float> etoco_ ;
-    std::vector<float> ehgData_; 
-
+    std::vector<float> filt_signal_; 
+	std::vector<float> ehgData_; 
+    std::vector<int>  qrsf_ ;
+	float eTOCOStrength_ = -1 ;
     std::vector<WaringFeature> warning_ ;
+    int L_B_ = 1;
+    int ToCo_time_ = 0 ;
 
-    float eTOCOStrength_ = -1 ;
+    //评分数据
+    // 基础评分指标
+    double baselineHR_ = 0.0;          // 基线心率   -> 心率基线
+    double amplitude_ = 0.0;            // 摆动幅度  -> 变动幅度
+    double oscillationFreq_ = 0.0;      // 摆动频率 -> 摆动和频率
+    
+    // 减速事件计数
+    int earlyDeceleration_ = 0;         // 早期减速次数  -> 早减
+    int lateDeceleration_ = 0;           // 晚期减速次数 -> 晚减
+    int variableDeceleration_ = 0;       // 变异减速次数 ->  变异减速
+    int prolongedDeceleration_ = 0;      // 延长减速次数
+    int unclassifiedDeceleration_ = 0;   // 未分类减速次数
+    
+    // 胎动相关指标
+    double fetalMovementFreq_ = 0.0;    // 胎动频率
+    double fetalMovementAccelerationScore_ = 0.0; // 胎动后加速评分
+    
+    // 加速相关指标
+    int accelerationType_ = 0;          // 加速类型
+    double maxAccelerationDuration_ = 0.0; // 最长加速持续时间
+    double maxAccelerationMagnitude_ = 0.0; // 最大加速幅度
+    double accelerationFreq_ = 0.0;      // 加速频率 -> 加速
+    
+    // 总分
+    int totalScore_ = 0;                 // 总分
+    int motherHRTAccDel_ = 0 ;
+    int fetalHRTAccDel_ = 0 ;
+    
+
+    // --》 减速是根据 早减， 晚减， 变异减速判断的
 } ;
 }
 

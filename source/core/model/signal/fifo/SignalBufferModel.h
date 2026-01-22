@@ -39,6 +39,8 @@ public:
     int GetETOCOBufferSize() ;
 
     Eigen::MatrixXf GetETOCOBufferedDataIfReady() ;
+
+    void Reset() ;
     
 private:
     SignalBufferModel();
