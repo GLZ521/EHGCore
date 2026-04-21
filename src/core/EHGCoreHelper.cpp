@@ -178,46 +178,7 @@ EHGCoreHelper &EHGCoreHelper::GetInstance()
 
 void EHGCoreHelper::Precompute()
 {
-    const int n_channels = EHGCoreConfig::GetInstance().GetChannelNumber();
-    if (n_channels <= 0) {
-        spatial_kernel_.resize(0, 0);
-        return;
-    }
-
-    // 获取所有电极中心坐标（单位：cm）
-    std::vector<float> x_cm(static_cast<size_t>(n_channels));
-    std::vector<float> y_cm(static_cast<size_t>(n_channels));
-    if (n_channels == ElectrodeConfig::TotalCount) {
-        GetAllElectrodeCenters(x_cm.data(), y_cm.data());
-    } else {
-        // 通道数不是 16 时退化为单位阵（不做空间平滑）
-        spatial_kernel_ = Eigen::MatrixXf::Identity(n_channels, n_channels);
-        return;
-    }
-
-    // 高斯核参数：sigma = 2.5 cm（电极间距）
-    const float sigma = 2.0f;
-    const float sigma2 = sigma * sigma;
-    const float two_sigma2 = 2.f * sigma2;
-
-    spatial_kernel_.resize(n_channels, n_channels);
-    for (int i = 0; i < n_channels; ++i) {
-        float sum = 0.f;
-        for (int j = 0; j < n_channels; ++j) {
-            const float dx = x_cm[static_cast<size_t>(i)] - x_cm[static_cast<size_t>(j)];
-            const float dy = y_cm[static_cast<size_t>(i)] - y_cm[static_cast<size_t>(j)];
-            const float dist2 = dx * dx + dy * dy;
-            const float w = std::exp(-dist2 / two_sigma2);
-            spatial_kernel_(i, j) = w;
-            sum += w;
-        }
-        // 行归一化
-        if (sum > 0.f) {
-            spatial_kernel_.row(i) /= sum;
-        } else {
-            spatial_kernel_.row(i).setConstant(1.f / static_cast<float>(n_channels));
-        }
-    }
+    Etoco::EtocoCore::GetInstance().PrecomputeSpatialKernel();
 }
 
 #if 0
@@ -744,400 +705,401 @@ int EHGCoreHelper::score(std::vector<double> &index_vetor1,int mod,const Eigen::
 
 int EHGCoreHelper::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  
 {
-    MatrixXf ehgFiltFinal ;
-    PreprocessUC(signals, EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehgFiltFinal);
-    MatrixXf RmsCurve ;
-    // 16 通道各通道分别提取 eTOCO，RmsCurve 为 (n_samples, n_channels)
-    ExtractEtoco(ehgFiltFinal, EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
-    // std::cout << RmsCurve(0, 0)<< std::endl;
-    // std::cout << "Final PCA Out[last]: " << RmsCurve(0, 0) << std::endl;
-    /*// 利用主循环外预计算的空间权重对多通道做一致性加权与空间处理
-    {
-        const Eigen::MatrixXf &kernel = GetSpatialKernel();
-        if (kernel.rows() == RmsCurve.cols() && kernel.cols() == RmsCurve.cols()) {
-            Eigen::MatrixXf etoco_weighted;
-            spatial_amplitude_consist(RmsCurve, kernel, etoco_weighted);
-            RmsCurve = std::move(etoco_weighted);
-        }
-    }*/
-    // 声明三路输出变量（作用域覆盖到 PCA 调用）
-    std::vector<double>              sac_amp_weight;   // [n_channels] 各通道权重
-    std::vector<int>                 sac_active_idx;   // [K] 优质通道索引(0-based)
-    std::vector<std::vector<double>> sac_etoco_weighted_vec; // [n_channels][n_samples]
+    return Etoco::GetETOCO(signals, feature);
+//     MatrixXf ehgFiltFinal ;
+//     PreprocessUC(signals, EHGCoreConfig::GetInstance().GetSamlingFrequency(), ehgFiltFinal);
+//     MatrixXf RmsCurve ;
+//     // 16 通道各通道分别提取 eTOCO，RmsCurve 为 (n_samples, n_channels)
+//     ExtractEtoco(ehgFiltFinal, EHGCoreConfig::GetInstance().GetSamlingFrequency(), RmsCurve);
+//     // std::cout << RmsCurve(0, 0)<< std::endl;
+//     // std::cout << "Final PCA Out[last]: " << RmsCurve(0, 0) << std::endl;
+//     /*// 利用主循环外预计算的空间权重对多通道做一致性加权与空间处理
+//     {
+//         const Eigen::MatrixXf &kernel = GetSpatialKernel();
+//         if (kernel.rows() == RmsCurve.cols() && kernel.cols() == RmsCurve.cols()) {
+//             Eigen::MatrixXf etoco_weighted;
+//             spatial_amplitude_consist(RmsCurve, kernel, etoco_weighted);
+//             RmsCurve = std::move(etoco_weighted);
+//         }
+//     }*/
+//     // 声明三路输出变量（作用域覆盖到 PCA 调用）
+//     std::vector<double>              sac_amp_weight;   // [n_channels] 各通道权重
+//     std::vector<int>                 sac_active_idx;   // [K] 优质通道索引(0-based)
+//     std::vector<std::vector<double>> sac_etoco_weighted_vec; // [n_channels][n_samples]
 
-    {
-        const int n_ch  = static_cast<int>(RmsCurve.cols());
-        const int n_smp = static_cast<int>(RmsCurve.rows());
-        const Eigen::MatrixXf &kernel = GetSpatialKernel();
+    return Etoco::EtocoCore::GetInstance().GetETOCO(signals, feature);
+//         const int n_ch  = static_cast<int>(RmsCurve.cols());
+//         const int n_smp = static_cast<int>(RmsCurve.rows());
+//         const Eigen::MatrixXf &kernel = GetSpatialKernel();
 
-        // Step A: RmsCurve [n_smp, n_ch] → std::vector<vector<double>> [n_ch][n_smp]
-        std::vector<std::vector<double>> etoco_in(
-            static_cast<size_t>(n_ch),
-            std::vector<double>(static_cast<size_t>(n_smp)));
-        for (int ch = 0; ch < n_ch; ++ch)
-            for (int t = 0; t < n_smp; ++t)
-                etoco_in[static_cast<size_t>(ch)][static_cast<size_t>(t)] =
-                    static_cast<double>(RmsCurve(t, ch));
+//         // Step A: RmsCurve [n_smp, n_ch] → std::vector<vector<double>> [n_ch][n_smp]
+//         std::vector<std::vector<double>> etoco_in(
+//             static_cast<size_t>(n_ch),
+//             std::vector<double>(static_cast<size_t>(n_smp)));
+//         for (int ch = 0; ch < n_ch; ++ch)
+//             for (int t = 0; t < n_smp; ++t)
+//                 etoco_in[static_cast<size_t>(ch)][static_cast<size_t>(t)] =
+//                     static_cast<double>(RmsCurve(t, ch));
 
-        // Step B: kernel [n_ch, n_ch] → std::vector<vector<double>>
-        std::vector<std::vector<double>> kernel_vec(
-            static_cast<size_t>(n_ch),
-            std::vector<double>(static_cast<size_t>(n_ch)));
-        if (kernel.rows() == n_ch && kernel.cols() == n_ch) {
-            for (int i = 0; i < n_ch; ++i)
-                for (int j = 0; j < n_ch; ++j)
-                    kernel_vec[static_cast<size_t>(i)][static_cast<size_t>(j)] =
-                        static_cast<double>(kernel(i, j));
-        } else {
-            // 核维度不匹配时退化为单位阵（不做空间平滑）
-            for (int i = 0; i < n_ch; ++i)
-                kernel_vec[static_cast<size_t>(i)][static_cast<size_t>(i)] = 1.0;
-        }
-
-        // Step C: 调用 spatial_amplitude_consist_2，取全部三路输出
-        const double fs_d = static_cast<double>(
-            EHGCoreConfig::GetInstance().GetSamlingFrequency());
-        SpatialAmpResult sac_result =
-            SpatialAmplitudeConsist2(etoco_in, kernel_vec, fs_d);
-
-        sac_amp_weight        = sac_result.amp_weight_out;  // [n_ch]
-        sac_active_idx        = sac_result.active_ch_idx;   // [K]
-        sac_etoco_weighted_vec = sac_result.etoco_weighted; // [n_ch][n_smp]
-
-        // Step D: 将加权后结果写回 RmsCurve [n_smp, n_ch]
-        for (int ch = 0; ch < n_ch; ++ch)
-            for (int t = 0; t < n_smp; ++t)
-                RmsCurve(t, ch) = static_cast<float>(
-                    sac_etoco_weighted_vec[static_cast<size_t>(ch)]
-                                         [static_cast<size_t>(t)]);
-
-        // 兜底：若输出为空则填均等权重
-        if (sac_amp_weight.empty()) {
-            sac_amp_weight.assign(static_cast<size_t>(n_ch),
-                                  1.0 / static_cast<double>(n_ch));
-        }
-        if (sac_active_idx.empty()) {
-            sac_active_idx.resize(static_cast<size_t>(n_ch));
-            std::iota(sac_active_idx.begin(), sac_active_idx.end(), 0);
-        }
-    }
-#if 0
-    //std::cout << "Final PCA Out[quanzhong]: " << RmsCurve(0, 0) << std::endl;
-    {
-        std::ofstream ofs_pre("/home/zlan/workspace/earth/EHGCore/data/pre_pca_16ch_1.txt", std::ios::app);
-        if (ofs_pre) {
-            // 我们只保存当前步长（最后 50 点）的中间值，避免重复保存窗口重叠部分
-            int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
-            int start = std::max(3000, 3000);
-            for (int i = start; i < 3000+step; ++i) {
-                for (int j = 0; j < RmsCurve.cols(); ++j) {
-                    ofs_pre << RmsCurve(i, j) << (j == RmsCurve.cols() - 1 ? "" : ",");
-                }
-                ofs_pre << "\n";
-            }
-            //  std::cout << "Final PCA Out[last]: " << RmsCurve(0, 0) << std::endl;
-        }
-    }
-#endif
-    
-    /*std::vector<float> fused_amp;
-    if (RmsCurve.rows() > 0 && RmsCurve.cols() > 0) {
-        // PCA 算法期望的输入维度是 [通道数, 采样点数]，即 [n_ch, n_samples]
-        // 因此需要对 [n_samples, n_channels] 的 RmsCurve 进行转置
-        Eigen::MatrixXf RmsCurve_T = RmsCurve.transpose();
-        pca_fusion_strict(RmsCurve_T, fused_amp);
-    }*/
-     // 静态实例和计数器（跨帧持久化，对应 MATLAB persistent）
-    static PcaFusionOptimized pca_processor;
-    static int pca_update_counter  = 0;
-    const  int update_interval     = 10;   // 对应 MATLAB update_interval = 10
-    const  int max_counter_limit   = 1000; // 对应 MATLAB if counter>=1000, reset
-
-    std::vector<float> fused_amp;
-
-    if (RmsCurve.rows() > 0 && RmsCurve.cols() > 0 &&
-        !sac_etoco_weighted_vec.empty()) {
-
-        // 对应 MATLAB: pca_update_counter = pca_update_counter + 1;
-        pca_update_counter++;
-
-        // 对应 MATLAB: update_now = (mod(pca_update_counter, update_interval) == 1);
-        bool should_update = (pca_update_counter % update_interval == 1);
-
-        // 对应 MATLAB: if pca_update_counter >= 1000, pca_update_counter = 0; end
-        if (pca_update_counter >= max_counter_limit) {
-            pca_update_counter = 0;
-        }
-
-        // 调用 PCAFusionOptimized::process（对应 pca_fusion_200HZ）
-        // 输入：sac_etoco_weighted_vec [n_ch][n_smp] (double vector，与接口匹配)
-        //       should_update          bool
-        //       sac_amp_weight         [n_ch] double vector
-        //       sac_active_idx         [K]    int vector
-        std::vector<double> fused_amp_d =
-            pca_processor.ProcessData(sac_etoco_weighted_vec,
-                                  should_update,
-                                  sac_amp_weight,
-                                  sac_active_idx);
-
-        if (fused_amp_d.empty()) {
-            LOGGER_DEBUG("PCA process 返回空向量，本帧跳过");
-            feature.SetETOCOStrength(0.0f);
-            return 0;
-        }
-
-        // double → float 转换
-        fused_amp.resize(fused_amp_d.size());
-        for (size_t i = 0; i < fused_amp_d.size(); ++i)
-            fused_amp[i] = static_cast<float>(fused_amp_d[i]);
-    }
-    //std::cout << "Final PCA Out[pca]: " << fused_amp.back() << std::endl;
-    // --- 【PCA 之后】：保存融合后的单通道数据 ---
-#if 0
-    {
-        std::ofstream ofs_post("/home/zlan/workspace/earth/EHGCore/data/post_pca_fused_1.txt", std::ios::app);
-        if (ofs_post) {
-            int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
-            int start = fused_amp.size() - step;
-            for (size_t i = start; i < fused_amp.size(); ++i) {
-                ofs_post << fused_amp[i] << "\n";
-                // std::cout << "Final PCA Out[last]: " << fused_amp[i] << std::endl;
-            }
-            if (!fused_amp.empty()) {
-            
-        }
-        }
-    }
-#endif
-    
-    /*const int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
-    const int total_rows = fused_amp.size(); // 如果 PCA 函数失败，这里是 0
-    const int start_row = total_rows - step; // 0 - 50 = -50
-    const int actual_len = step;*/
-    const int step       = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
-    const int total_rows = static_cast<int>(fused_amp.size());
-    // std::max(0, ...) 保护：fused_amp 不足 step 长时从头取，不会负数越界
-    const int win_center = 3000;  // win_size/2
-    const int start_row  = win_center; 
-    const int actual_len = step ;// 实际可取长度，≤ step
-
-    std::vector<float> etoco;
-    etoco.reserve(static_cast<size_t>(std::max(0, step)));
-    for (int i = win_center; i < win_center + step; i++) {
-        etoco.push_back(fused_amp[static_cast<size_t>(i)]);
-        // std::cout << "Final PCA Out[fus]: " << fused_amp[static_cast<size_t>(i)] << std::endl;
-    }
-    // std::cout << "Final PCA Out[last]: " << etoco.back() << std::endl;
-
-    // ... 前面的 PCA 融合代码保持不变 ...
-    if (!etoco.empty()) {
-        // 填入你提供的系数 (使用 float 精度)
-        static const std::vector<float> B_COEFF = {
-            9.86522107443758e-08f, 1.97304421488752e-07f, 9.86522107443758e-08f
-        };
-        static const std::vector<float> A_COEFF = {
-            1.0f, -1.99911142347080f, 0.999111818079639f
-        };
-    
-        // 关键：zi_state 必须是 static，才能记录历史状态实现“在线滤波”
-        static std::vector<float> zi_state; 
-        
-        std::vector<float> filtered_output;
-        FilterUtils::CustomOnlineFilter(B_COEFF, A_COEFF, etoco, filtered_output, zi_state);
-        // 【增益补偿】对应 MATLAB: (latest_fused_smooth / gain_loss) * 100
-    // 根据实际滤波器计算 gain_loss
-    const float gain_loss = 0.5572f; //数据集为0.5572,1khz实采数据改为1.0
-    for (float &val : filtered_output) {
-        val = (val / gain_loss)/10.0f; //根据设备实际测试单位调整，毫伏为*100，微伏为/10
-        if (val < 0.0f) val = 0.0f; 
-    }
-    etoco = std::move(filtered_output);       
-    }
-
-    // 【核心改进】：直接调用打包好的宫缩检测逻辑
-    // etoco 是经过 PCA 和滤波后的信号段
-    // const int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
-    const int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
-    
-    ucDetector_.Process(etoco, step, fs, feature);
-//     // ... 后续的宫缩检测逻辑保持不变 ...
-//     feature.SetETOCOSignal(etoco);
-//     if (etoco.empty() || step <= 0) {
-//         feature.SetETOCOStrength(0.0f);
-//         feature.SetEHGSignal({});
-//         return 0;
-//     }
-    
-//     //====================
-//     // 宫缩检测逻辑 (对应MATLAB状态机)
-//     //====================
-//     static int   total_samples_processed = 0;
-//     static bool  learning_done           = false;
-//     static float baseline                = 0.0f;
-//     static float sigma                   = 1.0f;
-//     static std::vector<float> warmup_buffer;
-    
-//     static const float alpha_slow        = 0.0005f;
-//     static const float sigma_update_rate = 0.001f;
-    
-//     static int   uc_state                = 0;
-//     static float cont_start_time         = 0.0f;
-//     static float current_uc_peak         = 0.0f;
-
-//     const float GLOBAL_SKIP_SEC   = 90.0f;
-//     const float WARMUP_PERIOD_SEC = 300.0f;
-//     const float min_uc_duration   = 30.0f;
-//     const float max_uc_duration   = 120.0f;
-//     int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
-
-//     // 更新时间流
-//     total_samples_processed += step;
-//     float current_sim_time = static_cast<float>(total_samples_processed) / fs;
-
-//     // 1. 静默期控制 (输出0)
-//     if (current_sim_time < GLOBAL_SKIP_SEC) {
-//         std::vector<float> zero_etoco(step, 0.0f);
-//         feature.SetETOCOSignal(zero_etoco);
-//         feature.SetETOCOStrength(0.0f);
-//         goto activation_imaging; // 跳过后续所有计算
-//     }
-// {
-//     float effective_time = current_sim_time - GLOBAL_SKIP_SEC;
-
-//     // 2. 基线追踪与切换逻辑
-//     if (effective_time <= WARMUP_PERIOD_SEC) {
-//         // --- 【学习期】：动态生长中值 ---
-//         warmup_buffer.insert(warmup_buffer.end(), etoco.begin(), etoco.end());
-//         baseline = median_copy(warmup_buffer);
-//         sigma    = calculate_mad(warmup_buffer, baseline);
-//     } else {
-//         // --- 【切换与稳定期】 ---
-//         if (!learning_done) {
-//             // 临界点只执行一次：锁定全局基线并释放内存
-//             baseline = median_copy(warmup_buffer);
-//             sigma    = calculate_mad(warmup_buffer, baseline);
-            
-//             std::vector<float>().swap(warmup_buffer); // 彻底释放内存
-//             learning_done = true;
-//             LOGGER_INFO("学习期结束，锁定全局基线: {:.2f}, sigma: {:.2f}", baseline, sigma);
+//         // Step B: kernel [n_ch, n_ch] → std::vector<vector<double>>
+//         std::vector<std::vector<double>> kernel_vec(
+//             static_cast<size_t>(n_ch),
+//             std::vector<double>(static_cast<size_t>(n_ch)));
+//         if (kernel.rows() == n_ch && kernel.cols() == n_ch) {
+//             for (int i = 0; i < n_ch; ++i)
+//                 for (int j = 0; j < n_ch; ++j)
+//                     kernel_vec[static_cast<size_t>(i)][static_cast<size_t>(j)] =
+//                         static_cast<double>(kernel(i, j));
 //         } else {
-//             // 稳定期：EMA 极慢更新
-//             float current_mean = 0.0f;
-//             for (float v : etoco) current_mean += v;
-//             current_mean /= etoco.size();
+//             // 核维度不匹配时退化为单位阵（不做空间平滑）
+//             for (int i = 0; i < n_ch; ++i)
+//                 kernel_vec[static_cast<size_t>(i)][static_cast<size_t>(i)] = 1.0;
+//         }
 
-//             baseline = (1.0f - alpha_slow) * baseline + alpha_slow * current_mean;
-//             sigma    = (1.0f - sigma_update_rate) * sigma + sigma_update_rate * std::fabs(current_mean - baseline);
+//         // Step C: 调用 spatial_amplitude_consist_2，取全部三路输出
+//         const double fs_d = static_cast<double>(
+//             EHGCoreConfig::GetInstance().GetSamlingFrequency());
+//         SpatialAmpResult sac_result =
+//             SpatialAmplitudeConsist2(etoco_in, kernel_vec, fs_d);
+
+//         sac_amp_weight        = sac_result.amp_weight_out;  // [n_ch]
+//         sac_active_idx        = sac_result.active_ch_idx;   // [K]
+//         sac_etoco_weighted_vec = sac_result.etoco_weighted; // [n_ch][n_smp]
+
+//         // Step D: 将加权后结果写回 RmsCurve [n_smp, n_ch]
+//         for (int ch = 0; ch < n_ch; ++ch)
+//             for (int t = 0; t < n_smp; ++t)
+//                 RmsCurve(t, ch) = static_cast<float>(
+//                     sac_etoco_weighted_vec[static_cast<size_t>(ch)]
+//                                          [static_cast<size_t>(t)]);
+
+//         // 兜底：若输出为空则填均等权重
+//         if (sac_amp_weight.empty()) {
+//             sac_amp_weight.assign(static_cast<size_t>(n_ch),
+//                                   1.0 / static_cast<double>(n_ch));
+//         }
+//         if (sac_active_idx.empty()) {
+//             sac_active_idx.resize(static_cast<size_t>(n_ch));
+//             std::iota(sac_active_idx.begin(), sac_active_idx.end(), 0);
 //         }
 //     }
-
-//     // 3. 尺度映射与非线性切除 (核心缺失补全)
-//     float current_scale_factor = 100.0f / std::max(100.0f - baseline, 1.0f);
-//     float mean_output = 0.0f;
-    
-//     for (size_t i = 0; i < etoco.size(); ++i) {
-//         float val = (etoco[i] - baseline) * current_scale_factor;
-//         if (val < 0.0f) val = 0.0f; // 滤除负值
-//         etoco[i] = val;
-//         mean_output += val;
-//     }
-//     mean_output /= etoco.size();
-
-//     // 4. 宫缩状态机
-//     float scaled_sigma = sigma; // 注意：MATLAB中直接使用了 sigma
-//     float thres_enter  = 0.8f * scaled_sigma;
-//     float thres_exit   = 0.6f * scaled_sigma;
-
-//     if (uc_state == 0) {
-//         if (mean_output > thres_enter) {
-//             uc_state = 1;
-//             cont_start_time = current_sim_time;
-//             current_uc_peak = mean_output;
-//         }
-//     } else {
-//         float dur = current_sim_time - cont_start_time;
-//         current_uc_peak = std::max(current_uc_peak, mean_output);
-//         float exit_gate = std::max(thres_exit, current_uc_peak * 0.3f);
-
-//         if (dur > max_uc_duration) {
-//             uc_state = 0; // 超时强制复位
-//         } else if (mean_output < exit_gate) {
-//             if (dur >= min_uc_duration) {
-//                 // 生成宫缩事件
-//                 UCEvent evt;
-//                 evt.startTime = cont_start_time;
-//                 evt.endTime   = current_sim_time;
-//                 evt.duration  = dur;
-//                 feature.AddUCEvent(evt);
-                
-//                 std::string phase_str = learning_done ? "稳定期" : "学习期";
-//                 LOGGER_DEBUG("宫缩检出 [{}] {:.1f}s ~ {:.1f}s (持续: {:.0f}s)", phase_str, cont_start_time, current_sim_time, dur);
+// #if 0
+//     //std::cout << "Final PCA Out[quanzhong]: " << RmsCurve(0, 0) << std::endl;
+//     {
+//         std::ofstream ofs_pre("/home/zlan/workspace/earth/EHGCore/data/pre_pca_16ch_1.txt", std::ios::app);
+//         if (ofs_pre) {
+//             // 我们只保存当前步长（最后 50 点）的中间值，避免重复保存窗口重叠部分
+//             int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+//             int start = std::max(3000, 3000);
+//             for (int i = start; i < 3000+step; ++i) {
+//                 for (int j = 0; j < RmsCurve.cols(); ++j) {
+//                     ofs_pre << RmsCurve(i, j) << (j == RmsCurve.cols() - 1 ? "" : ",");
+//                 }
+//                 ofs_pre << "\n";
 //             }
-//             uc_state = 0;
+//             //  std::cout << "Final PCA Out[last]: " << RmsCurve(0, 0) << std::endl;
 //         }
 //     }
-//     if (current_sim_time > 400.0f && current_sim_time < 401.0f) {
-//     printf("T:%.2f | Base:%.4f | Sig:%.4f | Val:%.4f | State:%d\n", 
-//             current_sim_time, baseline, sigma, mean_output, uc_state);
-// }
+// #endif
+    
+//     /*std::vector<float> fused_amp;
+//     if (RmsCurve.rows() > 0 && RmsCurve.cols() > 0) {
+//         // PCA 算法期望的输入维度是 [通道数, 采样点数]，即 [n_ch, n_samples]
+//         // 因此需要对 [n_samples, n_channels] 的 RmsCurve 进行转置
+//         Eigen::MatrixXf RmsCurve_T = RmsCurve.transpose();
+//         pca_fusion_strict(RmsCurve_T, fused_amp);
+//     }*/
+//      // 静态实例和计数器（跨帧持久化，对应 MATLAB persistent）
+//     static PcaFusionOptimized pca_processor;
+//     static int pca_update_counter  = 0;
+//     const  int update_interval     = 10;   // 对应 MATLAB update_interval = 10
+//     const  int max_counter_limit   = 1000; // 对应 MATLAB if counter>=1000, reset
 
-//     feature.SetInContraction(uc_state == 1);
-//     feature.SetETOCOSignal(etoco); // 将缩放后的 0-100 平滑贴地信号推给前端显示
-// }
-    activation_imaging:
-    //=========================================
-    // 激活成像 (Activation Imaging) 计算逻辑
-    //=========================================
-    activation_imager_.UpdateImage(ehgFiltFinal, fs, GetSpatialKernel(), feature);
+//     std::vector<float> fused_amp;
 
-    //========================================================
-    // 8. 数据输出与 10秒平均强度更新
-    //========================================================
-     // output_packet 即缩放归一化后的 etoco，此时 etoco 已完成基线减除和尺度映射
-     float current_etoco_val = 0.0f;
-     if (!etoco.empty()) {
-         for (float v : etoco) current_etoco_val += v;
-         current_etoco_val /= static_cast<float>(etoco.size());
-     }
- 
-    static int strength_time = 0;
-    static float strength_acc = 0.0f;
-    strength_time += step;
+//     if (RmsCurve.rows() > 0 && RmsCurve.cols() > 0 &&
+//         !sac_etoco_weighted_vec.empty()) {
 
-    if(strength_time < 10 * fs) {
-        strength_acc += current_etoco_val * step; 
-    } else {
-        float final_strength = (strength_time == 0) ? 0.0f : (strength_acc / static_cast<float>(strength_time));
-        feature.SetETOCOStrength(final_strength);
+//         // 对应 MATLAB: pca_update_counter = pca_update_counter + 1;
+//         pca_update_counter++;
+
+//         // 对应 MATLAB: update_now = (mod(pca_update_counter, update_interval) == 1);
+//         bool should_update = (pca_update_counter % update_interval == 1);
+
+//         // 对应 MATLAB: if pca_update_counter >= 1000, pca_update_counter = 0; end
+//         if (pca_update_counter >= max_counter_limit) {
+//             pca_update_counter = 0;
+//         }
+
+//         // 调用 PCAFusionOptimized::process（对应 pca_fusion_200HZ）
+//         // 输入：sac_etoco_weighted_vec [n_ch][n_smp] (double vector，与接口匹配)
+//         //       should_update          bool
+//         //       sac_amp_weight         [n_ch] double vector
+//         //       sac_active_idx         [K]    int vector
+//         std::vector<double> fused_amp_d =
+//             pca_processor.ProcessData(sac_etoco_weighted_vec,
+//                                   should_update,
+//                                   sac_amp_weight,
+//                                   sac_active_idx);
+
+//         if (fused_amp_d.empty()) {
+//             LOGGER_DEBUG("PCA process 返回空向量，本帧跳过");
+//             feature.SetETOCOStrength(0.0f);
+//             return 0;
+//         }
+
+//         // double → float 转换
+//         fused_amp.resize(fused_amp_d.size());
+//         for (size_t i = 0; i < fused_amp_d.size(); ++i)
+//             fused_amp[i] = static_cast<float>(fused_amp_d[i]);
+//     }
+//     //std::cout << "Final PCA Out[pca]: " << fused_amp.back() << std::endl;
+//     // --- 【PCA 之后】：保存融合后的单通道数据 ---
+// #if 0
+//     {
+//         std::ofstream ofs_post("/home/zlan/workspace/earth/EHGCore/data/post_pca_fused_1.txt", std::ios::app);
+//         if (ofs_post) {
+//             int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+//             int start = fused_amp.size() - step;
+//             for (size_t i = start; i < fused_amp.size(); ++i) {
+//                 ofs_post << fused_amp[i] << "\n";
+//                 // std::cout << "Final PCA Out[last]: " << fused_amp[i] << std::endl;
+//             }
+//             if (!fused_amp.empty()) {
+            
+//         }
+//         }
+//     }
+// #endif
+    
+//     /*const int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+//     const int total_rows = fused_amp.size(); // 如果 PCA 函数失败，这里是 0
+//     const int start_row = total_rows - step; // 0 - 50 = -50
+//     const int actual_len = step;*/
+//     const int step       = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+//     const int total_rows = static_cast<int>(fused_amp.size());
+//     // std::max(0, ...) 保护：fused_amp 不足 step 长时从头取，不会负数越界
+//     const int win_center = 3000;  // win_size/2
+//     const int start_row  = win_center; 
+//     const int actual_len = step ;// 实际可取长度，≤ step
+
+//     std::vector<float> etoco;
+//     etoco.reserve(static_cast<size_t>(std::max(0, step)));
+//     for (int i = win_center; i < win_center + step; i++) {
+//         etoco.push_back(fused_amp[static_cast<size_t>(i)]);
+//         // std::cout << "Final PCA Out[fus]: " << fused_amp[static_cast<size_t>(i)] << std::endl;
+//     }
+//     // std::cout << "Final PCA Out[last]: " << etoco.back() << std::endl;
+
+//     // ... 前面的 PCA 融合代码保持不变 ...
+//     if (!etoco.empty()) {
+//         // 填入你提供的系数 (使用 float 精度)
+//         static const std::vector<float> B_COEFF = {
+//             9.86522107443758e-08f, 1.97304421488752e-07f, 9.86522107443758e-08f
+//         };
+//         static const std::vector<float> A_COEFF = {
+//             1.0f, -1.99911142347080f, 0.999111818079639f
+//         };
+    
+//         // 关键：zi_state 必须是 static，才能记录历史状态实现“在线滤波”
+//         static std::vector<float> zi_state; 
         
-        strength_acc = 0.0f;
-        strength_time = 0;
-    }
+//         std::vector<float> filtered_output;
+//         FilterUtils::CustomOnlineFilter(B_COEFF, A_COEFF, etoco, filtered_output, zi_state);
+//         // 【增益补偿】对应 MATLAB: (latest_fused_smooth / gain_loss) * 100
+//     // 根据实际滤波器计算 gain_loss
+//     const float gain_loss = 0.5572f; //数据集为0.5572,1khz实采数据改为1.0
+//     for (float &val : filtered_output) {
+//         val = (val / gain_loss)/10.0f; //根据设备实际测试单位调整，毫伏为*100，微伏为/10
+//         if (val < 0.0f) val = 0.0f; 
+//     }
+//     etoco = std::move(filtered_output);       
+//     }
 
-    // 滤波后的数据输出
-    std::vector<float> filt_signal;
-    filt_signal.reserve(static_cast<size_t>(actual_len));
-    for (int i = win_center; i < win_center + step; i++) {
-        filt_signal.push_back(ehgFiltFinal(i, 0));
-    }
-    // LOGGER_DEBUG("filt_signal size: {}",filt_signal.size()) ;
-    feature.SetEHGSignal(filt_signal) ;
-    // std::cout << "ehgFiltFinal: " << ehgFiltFinal.rows() << " x " << ehgFiltFinal.cols() << std::endl;
-    // // std::cout << "filt_signal size: " << filt_signal.size() << std::endl;
-    // // std::cout << "start_row: " << start_row << " total_rows: " << total_rows << std::endl;
-    // feature.SetFilteredSignal(filt_signal); 
+//     // 【核心改进】：直接调用打包好的宫缩检测逻辑
+//     // etoco 是经过 PCA 和滤波后的信号段
+//     // const int step = EHGCoreConfig::GetInstance().GetETOCOOnlineStep();
+//     const int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
+    
+//     ucDetector_.Process(etoco, step, fs, feature);
+// //     // ... 后续的宫缩检测逻辑保持不变 ...
+// //     feature.SetETOCOSignal(etoco);
+// //     if (etoco.empty() || step <= 0) {
+// //         feature.SetETOCOStrength(0.0f);
+// //         feature.SetEHGSignal({});
+// //         return 0;
+// //     }
+    
+// //     //====================
+// //     // 宫缩检测逻辑 (对应MATLAB状态机)
+// //     //====================
+// //     static int   total_samples_processed = 0;
+// //     static bool  learning_done           = false;
+// //     static float baseline                = 0.0f;
+// //     static float sigma                   = 1.0f;
+// //     static std::vector<float> warmup_buffer;
+    
+// //     static const float alpha_slow        = 0.0005f;
+// //     static const float sigma_update_rate = 0.001f;
+    
+// //     static int   uc_state                = 0;
+// //     static float cont_start_time         = 0.0f;
+// //     static float current_uc_peak         = 0.0f;
 
-    //
-    // static std::ofstream ofs("etoco_output.txt", std::ios::app); // 追加模式
-    // for (float v : etoco) {
-    //     ofs << v << "\n";   // 每个值单独一�?
-    // }
-    // ofs.flush();
-    // char cwd[PATH_MAX];
-    // if (getcwd(cwd, sizeof(cwd)) != nullptr) {
-    //     std::cout << "Current working dir: " << cwd << std::endl;
-    // }
-    return 0 ;
+// //     const float GLOBAL_SKIP_SEC   = 90.0f;
+// //     const float WARMUP_PERIOD_SEC = 300.0f;
+// //     const float min_uc_duration   = 30.0f;
+// //     const float max_uc_duration   = 120.0f;
+// //     int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
+
+// //     // 更新时间流
+// //     total_samples_processed += step;
+// //     float current_sim_time = static_cast<float>(total_samples_processed) / fs;
+
+// //     // 1. 静默期控制 (输出0)
+// //     if (current_sim_time < GLOBAL_SKIP_SEC) {
+// //         std::vector<float> zero_etoco(step, 0.0f);
+// //         feature.SetETOCOSignal(zero_etoco);
+// //         feature.SetETOCOStrength(0.0f);
+// //         goto activation_imaging; // 跳过后续所有计算
+// //     }
+// // {
+// //     float effective_time = current_sim_time - GLOBAL_SKIP_SEC;
+
+// //     // 2. 基线追踪与切换逻辑
+// //     if (effective_time <= WARMUP_PERIOD_SEC) {
+// //         // --- 【学习期】：动态生长中值 ---
+// //         warmup_buffer.insert(warmup_buffer.end(), etoco.begin(), etoco.end());
+// //         baseline = median_copy(warmup_buffer);
+// //         sigma    = calculate_mad(warmup_buffer, baseline);
+// //     } else {
+// //         // --- 【切换与稳定期】 ---
+// //         if (!learning_done) {
+// //             // 临界点只执行一次：锁定全局基线并释放内存
+// //             baseline = median_copy(warmup_buffer);
+// //             sigma    = calculate_mad(warmup_buffer, baseline);
+            
+// //             std::vector<float>().swap(warmup_buffer); // 彻底释放内存
+// //             learning_done = true;
+// //             LOGGER_INFO("学习期结束，锁定全局基线: {:.2f}, sigma: {:.2f}", baseline, sigma);
+// //         } else {
+// //             // 稳定期：EMA 极慢更新
+// //             float current_mean = 0.0f;
+// //             for (float v : etoco) current_mean += v;
+// //             current_mean /= etoco.size();
+
+// //             baseline = (1.0f - alpha_slow) * baseline + alpha_slow * current_mean;
+// //             sigma    = (1.0f - sigma_update_rate) * sigma + sigma_update_rate * std::fabs(current_mean - baseline);
+// //         }
+// //     }
+
+// //     // 3. 尺度映射与非线性切除 (核心缺失补全)
+// //     float current_scale_factor = 100.0f / std::max(100.0f - baseline, 1.0f);
+// //     float mean_output = 0.0f;
+    
+// //     for (size_t i = 0; i < etoco.size(); ++i) {
+// //         float val = (etoco[i] - baseline) * current_scale_factor;
+// //         if (val < 0.0f) val = 0.0f; // 滤除负值
+// //         etoco[i] = val;
+// //         mean_output += val;
+// //     }
+// //     mean_output /= etoco.size();
+
+// //     // 4. 宫缩状态机
+// //     float scaled_sigma = sigma; // 注意：MATLAB中直接使用了 sigma
+// //     float thres_enter  = 0.8f * scaled_sigma;
+// //     float thres_exit   = 0.6f * scaled_sigma;
+
+// //     if (uc_state == 0) {
+// //         if (mean_output > thres_enter) {
+// //             uc_state = 1;
+// //             cont_start_time = current_sim_time;
+// //             current_uc_peak = mean_output;
+// //         }
+// //     } else {
+// //         float dur = current_sim_time - cont_start_time;
+// //         current_uc_peak = std::max(current_uc_peak, mean_output);
+// //         float exit_gate = std::max(thres_exit, current_uc_peak * 0.3f);
+
+// //         if (dur > max_uc_duration) {
+// //             uc_state = 0; // 超时强制复位
+// //         } else if (mean_output < exit_gate) {
+// //             if (dur >= min_uc_duration) {
+// //                 // 生成宫缩事件
+// //                 UCEvent evt;
+// //                 evt.startTime = cont_start_time;
+// //                 evt.endTime   = current_sim_time;
+// //                 evt.duration  = dur;
+// //                 feature.AddUCEvent(evt);
+                
+// //                 std::string phase_str = learning_done ? "稳定期" : "学习期";
+// //                 LOGGER_DEBUG("宫缩检出 [{}] {:.1f}s ~ {:.1f}s (持续: {:.0f}s)", phase_str, cont_start_time, current_sim_time, dur);
+// //             }
+// //             uc_state = 0;
+// //         }
+// //     }
+// //     if (current_sim_time > 400.0f && current_sim_time < 401.0f) {
+// //     printf("T:%.2f | Base:%.4f | Sig:%.4f | Val:%.4f | State:%d\n", 
+// //             current_sim_time, baseline, sigma, mean_output, uc_state);
+// // }
+
+// //     feature.SetInContraction(uc_state == 1);
+// //     feature.SetETOCOSignal(etoco); // 将缩放后的 0-100 平滑贴地信号推给前端显示
+// // }
+//     activation_imaging:
+//     //=========================================
+//     // 激活成像 (Activation Imaging) 计算逻辑
+//     //=========================================
+//     activation_imager_.UpdateImage(ehgFiltFinal, fs, GetSpatialKernel(), feature);
+
+//     //========================================================
+//     // 8. 数据输出与 10秒平均强度更新
+//     //========================================================
+//      // output_packet 即缩放归一化后的 etoco，此时 etoco 已完成基线减除和尺度映射
+//      float current_etoco_val = 0.0f;
+//      if (!etoco.empty()) {
+//          for (float v : etoco) current_etoco_val += v;
+//          current_etoco_val /= static_cast<float>(etoco.size());
+//      }
+ 
+//     static int strength_time = 0;
+//     static float strength_acc = 0.0f;
+//     strength_time += step;
+
+//     if(strength_time < 10 * fs) {
+//         strength_acc += current_etoco_val * step; 
+//     } else {
+//         float final_strength = (strength_time == 0) ? 0.0f : (strength_acc / static_cast<float>(strength_time));
+//         feature.SetETOCOStrength(final_strength);
+        
+//         strength_acc = 0.0f;
+//         strength_time = 0;
+//     }
+
+//     // 滤波后的数据输出
+//     std::vector<float> filt_signal;
+//     filt_signal.reserve(static_cast<size_t>(actual_len));
+//     for (int i = win_center; i < win_center + step; i++) {
+//         filt_signal.push_back(ehgFiltFinal(i, 0));
+//     }
+//     // LOGGER_DEBUG("filt_signal size: {}",filt_signal.size()) ;
+//     feature.SetEHGSignal(filt_signal) ;
+//     // std::cout << "ehgFiltFinal: " << ehgFiltFinal.rows() << " x " << ehgFiltFinal.cols() << std::endl;
+//     // // std::cout << "filt_signal size: " << filt_signal.size() << std::endl;
+//     // // std::cout << "start_row: " << start_row << " total_rows: " << total_rows << std::endl;
+//     // feature.SetFilteredSignal(filt_signal); 
+
+//     //
+//     // static std::ofstream ofs("etoco_output.txt", std::ios::app); // 追加模式
+//     // for (float v : etoco) {
+//     //     ofs << v << "\n";   // 每个值单独一�?
+//     // }
+//     // ofs.flush();
+//     // char cwd[PATH_MAX];
+//     // if (getcwd(cwd, sizeof(cwd)) != nullptr) {
+//     //     std::cout << "Current working dir: " << cwd << std::endl;
+//     // }
+//     return 0 ;
 }
 
 int EHGCoreHelper::DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz)

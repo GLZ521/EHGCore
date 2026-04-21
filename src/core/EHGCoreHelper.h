@@ -42,7 +42,7 @@ public:
 	void reset_for_next_test();
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
     void Precompute();
-    const Eigen::MatrixXf &GetSpatialKernel() const { return spatial_kernel_; }
+    // const Eigen::MatrixXf &GetSpatialKernel() const { return spatial_kernel_; }
 
     int DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
                                  const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz);
@@ -87,9 +87,9 @@ private:
     // std::vector<WaringFeature> warning_flags;
     int warn_i = 0;
 
-    Eigen::MatrixXf spatial_kernel_;
-    ActivationImager activation_imager_;
-    UcDetector ucDetector_;
+    // Eigen::MatrixXf spatial_kernel_;
+    // ActivationImager activation_imager_;
+    // UcDetector ucDetector_;
 };
 
 }

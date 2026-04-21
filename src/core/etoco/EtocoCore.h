@@ -6,7 +6,10 @@
 #define TEST_EIGEN_EXTRACT_ETOCO_H
 
 
+#include "EHGFeature.h"
 #include "Eigen/Dense"
+#include "core/etoco/ActivationImager.h"
+#include "core/etoco/UcDetector.h"
 using namespace Eigen;
 
 struct SpatialAmpResult {
@@ -15,6 +18,27 @@ struct SpatialAmpResult {
     std::vector<int> active_ch_idx;                  // [K x 1] 优质通道索引 (0-based)
 };
 
+namespace FlexMatrix::Earth::Core::Etoco {
+
+class EtocoCore final {
+public:
+    static EtocoCore& GetInstance();
+
+    void PrecomputeSpatialKernel();
+    int GetETOCO(const Eigen::MatrixXf& signals, EHGFeature& feature);
+    const Eigen::MatrixXf& GetSpatialKernel();
+    void SetSpatialKernel(const Eigen::MatrixXf& kernel);
+
+private:
+    EtocoCore() = default;
+    ~EtocoCore() = default;
+    EtocoCore(const EtocoCore&) = delete;
+    EtocoCore& operator=(const EtocoCore&) = delete;
+
+    Eigen::MatrixXf spatial_kernel_;
+    ActivationImager activation_imager_;
+    UcDetector ucDetector_;
+};
 
 void ExtractEtoco(const MatrixXf & ehg_signal, const int fs, MatrixXf &RmsCurve);
 
@@ -32,4 +56,7 @@ SpatialAmpResult SpatialAmplitudeConsist2(
     const std::vector<std::vector<double>>& etoco_win,
     const std::vector<std::vector<double>>& spatial_kernel,
     double fs);
+int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
+
+}
 #endif //TEST_EIGEN_EXTRACT_ETOCO_H
