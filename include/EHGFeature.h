@@ -40,6 +40,13 @@ X(WarningType,MATERNAL_FETAL_HRT_CLOSE_WITH_PROLONGED_DECELERATION) \
 // } ;
 DEFINE_ENUM_WITH_STRINGS(WarningType, WARNING_TYPE_ENUM) ;
 
+struct UCEvent {
+    float startTime;      // 开始时间 (秒)
+    float endTime;        // 结束时间 (秒)
+    float duration;       // 持续时间 (秒)
+    float averageStrength;// 平均强度
+};
+
 class WarningParameter{
 public:
     virtual ~WarningParameter() = 0 ;
@@ -141,6 +148,21 @@ public:
     {
         return eTOCOStrength_ ;
     }
+    void AddUCEvent(const UCEvent& event) { ucEvents_.push_back(event); }
+    const std::vector<UCEvent>& GetUCEvents() const { return ucEvents_; }
+    // 添加实时状态接口（用于 main 函数判断当前是否正在宫缩）
+    void SetInContraction(bool in) { isInContraction_ = in; }
+    bool IsInContraction() const { return isInContraction_; }
+    // 激活成像特征 (Activation Features)
+    // 存储 16 个电极通道的归一化激活度 (0.0 ~ 1.0)
+    // 用于前端进行 2D/3D 插值渲染热力图
+    void SetActivationFeatures(const std::vector<float>& features) { 
+        activationFeatures_ = features; 
+    }
+    
+    const std::vector<float>& GetActivationFeatures() const { 
+        return activationFeatures_; 
+    }
     //评分数据
     // 基础评分指标
     void SetBaselineHR(double value) { baselineHR_ = value; }
@@ -217,13 +239,18 @@ private:
     std::vector<float> fecg_ ;
     std::vector<float> etoco_ ;
     std::vector<float> filt_signal_; 
-	std::vector<float> ehgData_; 
+    std::vector<float> ehgData_; 
     std::vector<int>  qrsf_ ;
-	float eTOCOStrength_ = -1 ;
+    float eTOCOStrength_ = -1 ;
     std::vector<WaringFeature> warning_ ;
     int L_B_ = 1;
     int ToCo_time_ = 0 ;
 
+    // 新增：激活特征数组 (通常 size 为 16)
+    std::vector<float> activationFeatures_;
+    // 是否宫缩
+    std::vector<UCEvent> ucEvents_;
+    bool isInContraction_ = false;
     //评分数据
     // 基础评分指标
     double baselineHR_ = 0.0;          // 基线心率   -> 心率基线

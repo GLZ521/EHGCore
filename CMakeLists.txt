@@ -28,7 +28,11 @@ endif()
 include_directories(${PROJECT_SOURCE_DIR}/header)
 include_directories(${PROJECT_SOURCE_DIR}/source)
 include_directories(${PROJECT_SOURCE_DIR}/header/data)
-file(GLOB_RECURSE EHGCORE_SOURCE ${PROJECT_SOURCE_DIR}/source/*.cpp)
+file(GLOB_RECURSE EHGCORE_SOURCE
+    ${PROJECT_SOURCE_DIR}/source/*.cpp
+    ${PROJECT_SOURCE_DIR}/src/*.cpp)
+
+include_directories(${PROJECT_SOURCE_DIR}/src)
 
 include_directories(${PROJECT_SOURCE_DIR}/include)
 

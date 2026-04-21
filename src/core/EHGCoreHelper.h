@@ -10,6 +10,8 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include "core/etoco/ActivationImager.h"
+#include "core/etoco/UcDetector.h"
 #pragma once
 
 namespace FlexMatrix::Earth::Core{
@@ -39,6 +41,8 @@ public:
     int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
 	void reset_for_next_test();
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
+    void Precompute();
+    const Eigen::MatrixXf &GetSpatialKernel() const { return spatial_kernel_; }
 
     int DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
                                  const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz);
@@ -48,7 +52,6 @@ public:
 private:
    
     EHGCoreConfig &config_ = EHGCoreConfig::GetInstance() ;
-
 
     TrainedParametersModel trainedParameters_ ;
     int offline_num_ = 0;
@@ -83,6 +86,10 @@ private:
     Eigen::MatrixXd contraction_events;
     // std::vector<WaringFeature> warning_flags;
     int warn_i = 0;
+
+    Eigen::MatrixXf spatial_kernel_;
+    ActivationImager activation_imager_;
+    UcDetector ucDetector_;
 };
 
 }

@@ -68,7 +68,7 @@ Eigen::MatrixXf SignalBufferModel::GetBufferedDataIfReady()
     Eigen::MatrixXf bufferedData ;
     if (writePosition_ == readPosition_)
     {
-        LOGGER_WARN("The buffer is empty!") ;
+        // LOGGER_WARN("The buffer is empty!") ;
         return bufferedData ;
     }
     int bufferSize = GetBufferSize() ;

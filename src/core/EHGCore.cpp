@@ -33,7 +33,6 @@ size_t EHGCore::AddSignal(const std::vector<ChannelFrame> &matrix)
 
 size_t EHGCore::AddETOCOSignal(const std::vector<ChannelFrame> &matrix)
 {
-    // LOGGER_DEBUG("EHGCore::AddETOCOSignal called") ;
     SignalBufferModel::GetInstance().AddETOCOSignal(matrix) ;  // 提取etoco
     return SignalBufferModel::GetInstance().GetBufferSize()  ;
 }
@@ -107,6 +106,7 @@ bool EHGCore::IsCanInference()
 bool EHGCore::IsCanGetETOCO()
 {
     auto bufferSize = SignalBufferModel::GetInstance().GetETOCOBufferSize() ;
+    // LOGGER_DEBUG("buffer size: {} windows: {}", bufferSize,  EHGCoreConfig::GetInstance().GetETOCOWindowsSize()) ;
     return bufferSize >= EHGCoreConfig::GetInstance().GetETOCOWindowsSize() ;
 }
 
@@ -114,6 +114,8 @@ void EHGCore::Init(int fs, int channelNumber,const std::string &logLevel,const s
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
     config.Init(fs,channelNumber) ;
+    EHGCoreHelper::GetInstance().Precompute();
+    printf("--- HELP I AM PRECOMPUTING ---\n");
     // InitSpdlog(logLevel,logPath) ;
 }
 
