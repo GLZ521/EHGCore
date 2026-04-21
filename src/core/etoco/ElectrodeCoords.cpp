@@ -5,14 +5,14 @@
  * @brief 内部辅助逻辑：将电极编号映射到网格行列
  * @note 映射规则：1..16 采用列优先 (1, 5, 9, 13 为第一行)
  */
-static void indexToGrid(int electrodeIndex, int &row, int &col) {
+static void IndexToGrid(int electrodeIndex, int &row, int &col) {
     // 逻辑：1->(0,0), 2->(1,0), 3->(2,0), 4->(3,0), 5->(0,1)...
     const int k = electrodeIndex - 1;
     row = k % ElectrodeConfig::GridRows;
     col = k / ElectrodeConfig::GridRows;
 }
 
-void getElectrodeCenter(int electrodeIndex, float *xCm, float *yCm) {
+void GetElectrodeCenter(int electrodeIndex, float *xCm, float *yCm) {
     // 1. 指针安全性检查：如果两个输出指针都为空，则无需计算
     if (!xCm && !yCm) return;
 
@@ -25,7 +25,7 @@ void getElectrodeCenter(int electrodeIndex, float *xCm, float *yCm) {
 
     int row = 0;
     int col = 0;
-    indexToGrid(electrodeIndex, row, col);
+    IndexToGrid(electrodeIndex, row, col);
 
     // 3. 物理坐标计算（数学逻辑保持不变）
     // x 向右为正，y 向上为正；第一行 (row=0) 在上方
@@ -41,15 +41,15 @@ void getElectrodeCenter(int electrodeIndex, float *xCm, float *yCm) {
     if (yCm && std::abs(*yCm) < 1e-6f) *yCm = 0.0f;
 }
 
-void getAllElectrodeCenters(float *xCm, float *yCm) {
+void GetAllElectrodeCenters(float *xCm, float *yCm) {
     // 防御性检查
     if (!xCm && !yCm) return;
 
     for (int k = 1; k <= ElectrodeConfig::TotalCount; ++k) {
         // 调用封装好的单点函数，确保逻辑复用与安全性
         // 即使 xCm 或 yCm 其中一个为 nullptr，内部也能安全处理
-        getElectrodeCenter(k, 
-                           xCm ? &xCm[k - 1] : nullptr, 
+        GetElectrodeCenter(k,
+                           xCm ? &xCm[k - 1] : nullptr,
                            yCm ? &yCm[k - 1] : nullptr);
     }
 }

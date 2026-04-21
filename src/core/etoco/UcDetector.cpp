@@ -39,13 +39,13 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
     if (effectiveTime <= UcConfig::WarmupPeriodSec) {
         // 【学习期】：收集数据计算初始基线
         warmupBuffer.insert(warmupBuffer.end(), etoco.begin(), etoco.end());
-        baseline = calculateMedian(warmupBuffer);
-        sigma = calculateMad(warmupBuffer, baseline);
+        baseline = CalculateMedian(warmupBuffer);
+        sigma = CalculateMad(warmupBuffer, baseline);
     } else {
         // 【稳定期】：切换逻辑
         if (!isLearningDone) {
-            baseline = calculateMedian(warmupBuffer);
-            sigma = calculateMad(warmupBuffer, baseline);
+            baseline = CalculateMedian(warmupBuffer);
+            sigma = CalculateMad(warmupBuffer, baseline);
             std::vector<float>().swap(warmupBuffer); // 强制释放内存，防爆
             isLearningDone = true;
         } else {
@@ -103,21 +103,21 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
 }
 
 // 内部工具实现
-float UcDetector::calculateMedian(std::vector<float> data) {
+float UcDetector::CalculateMedian(std::vector<float> data) {
     if (data.empty()) return 0.0f;
     const size_t n = data.size();
     std::nth_element(data.begin(), data.begin() + n / 2, data.end());
     return data[n / 2];
 }
 
-float UcDetector::calculateMad(const std::vector<float>& data, float currentBaseline) {
+float UcDetector::CalculateMad(const std::vector<float>& data, float currentBaseline) {
     if (data.empty()) return 1.0f;
     std::vector<float> devs(data.size());
     for (size_t i = 0; i < data.size(); ++i) {
         devs[i] = std::abs(data[i] - currentBaseline);
     }
     // 1.4826 是 MAD 转标准差的比例系数
-    return 1.4826f * calculateMedian(devs);
+    return 1.4826f * CalculateMedian(devs);
 }
 
 } // namespace FlexMatrix::Earth::Core

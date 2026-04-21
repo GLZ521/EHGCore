@@ -20,7 +20,7 @@ namespace ElectrodeConfig {
  * @param xCm 输出 X 坐标指针
  * @param yCm 输出 Y 坐标指针
  */
-void getElectrodeCenter(int electrodeIndex, float *xCm, float *yCm);
+void GetElectrodeCenter(int electrodeIndex, float *xCm, float *yCm);
 
 /**
  * @brief 获取所有电极中心坐标
@@ -28,4 +28,4 @@ void getElectrodeCenter(int electrodeIndex, float *xCm, float *yCm);
  * @param yCm Y 坐标数组指针（长度至少为 16）
  * @note 允许 xCm 或 yCm 为空指针，内部会自动跳过赋值
  */
-void getAllElectrodeCenters(float *xCm, float *yCm);
+void GetAllElectrodeCenters(float *xCm, float *yCm);

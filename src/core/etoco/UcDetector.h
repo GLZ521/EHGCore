@@ -51,8 +51,8 @@ private:
     float currentUcPeak;
 
     // 内部数学工具
-    float calculateMedian(std::vector<float> data);
-    float calculateMad(const std::vector<float>& data, float currentBaseline);
+    float CalculateMedian(std::vector<float> data);
+    float CalculateMad(const std::vector<float>& data, float currentBaseline);
 };
 
 } // namespace FlexMatrix::Earth::Core

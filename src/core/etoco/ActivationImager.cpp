@@ -11,7 +11,7 @@ namespace {
 /**
  * @brief 计算截尾RMS，抑制运动伪影尖峰
  */
-static float calculateTrimmedRms(const Eigen::VectorXf& colData, float trimRatio) {
+static float CalculateTrimmedRms(const Eigen::VectorXf& colData, float trimRatio) {
     const int n = static_cast<int>(colData.size());
     if (n <= 0) return 0.0f;
 
@@ -34,11 +34,11 @@ static float calculateTrimmedRms(const Eigen::VectorXf& colData, float trimRatio
 /**
  * @brief 反距离权重插值 (IDW)
  */
-static void idwInterpolate(const std::vector<float>& xCoords,
-                             const std::vector<float>& yCoords,
-                             const Eigen::VectorXf& featNorm,
-                             int resolution,
-                             std::vector<float>& imageGrid) {
+static void IdwInterpolate(const std::vector<float>& xCoords,
+                           const std::vector<float>& yCoords,
+                           const Eigen::VectorXf& featNorm,
+                           int resolution,
+                           std::vector<float>& imageGrid) {
     if (xCoords.empty() || featNorm.size() != static_cast<int>(xCoords.size())) return;
     imageGrid.assign(static_cast<size_t>(resolution * resolution), 0.0f);
 
@@ -108,7 +108,7 @@ void ActivationImager::UpdateImage(const Eigen::MatrixXf& ehgFiltFinal,
     // 2. 计算各通道截尾RMS
     Eigen::VectorXf feat(nChannels);
     for (int c = 0; c < nChannels; ++c) {
-        feat(c) = calculateTrimmedRms(imgData.col(c), ActivationConfig::TrimRatio);
+        feat(c) = CalculateTrimmedRms(imgData.col(c), ActivationConfig::TrimRatio);
     }
 
     // 3. 空间平滑（增加维度一致性检查，防爆炸）

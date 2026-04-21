@@ -188,7 +188,7 @@ void EHGCoreHelper::Precompute()
     std::vector<float> x_cm(static_cast<size_t>(n_channels));
     std::vector<float> y_cm(static_cast<size_t>(n_channels));
     if (n_channels == ElectrodeConfig::TotalCount) {
-        getAllElectrodeCenters(x_cm.data(), y_cm.data());
+        GetAllElectrodeCenters(x_cm.data(), y_cm.data());
     } else {
         // 通道数不是 16 时退化为单位阵（不做空间平滑）
         spatial_kernel_ = Eigen::MatrixXf::Identity(n_channels, n_channels);
