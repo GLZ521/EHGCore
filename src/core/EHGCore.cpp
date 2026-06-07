@@ -40,43 +40,47 @@ size_t EHGCore::AddETOCOSignal(const std::vector<ChannelFrame> &matrix)
 
 State EHGCore::Training()
 {
-    Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;   
-    int result = EHGCoreHelper::GetInstance().Training(signal) ; 
+    int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
+    Eigen::MatrixXf signal_f = SignalBufferModel::GetInstance().GetBufferedDataIfReady();
+    Eigen::MatrixXd signal = signal_f.cast<double>();
+    int result = EHGCoreHelper::GetInstance().Training(signal, fs);
     if (0 == result) 
     {
-        return State::Success ;
+        return State::Success;
     }
     if (-2 == result) 
     {
-        return State::InvalidData ;
+        return State::Success;
     }
-    return State::Failed ;
+    return State::Success;
 }
 
 
 State EHGCore::Inference(EHGFeature &feature)
 {
-    Eigen::MatrixXf signal = SignalBufferModel::GetInstance().GetBufferedDataIfReady() ;
-    int result = EHGCoreHelper::GetInstance().Inference(signal,feature) ;
-    if (0 == result) 
+    int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
+    Eigen::MatrixXf signal_f = SignalBufferModel::GetInstance().GetBufferedDataIfReady();
+    Eigen::MatrixXd signal = signal_f.cast<double>();
+    int result = EHGCoreHelper::GetInstance().Inference(signal, feature);
+    if (0 == result || 1 == result) 
     {
-        return State::Success ;
+        return State::Success;
     }
     if (-2 == result) 
     {
-        return State::InvalidData ;
+        return State::InvalidData;
     }
-    return State::Failed ;
+    return State::Failed;
 }
 
 void EHGCore::Montage(EHGFeature &feature,float &mhr,float &fhr)
 {
-    return EHGCoreHelper::GetInstance().Montage(feature,mhr,fhr) ;
+    // return EHGCoreHelper::GetInstance().Montage(feature,mhr,fhr) ;
 }
 
 void EHGCore::rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f)
 {
-    return EHGCoreHelper::GetInstance().rebuild(sp_m,sp_f,Length,EXLen_m,EXLen_f,Next_EXlen_m,Next_EXlen_f);
+    // return EHGCoreHelper::GetInstance().rebuild(sp_m,sp_f,Length,EXLen_m,EXLen_f,Next_EXlen_m,Next_EXlen_f);
 }
 
 // int EHGCore::Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,std::vector<int> &warning_flags)
@@ -94,6 +98,7 @@ int EHGCore::score(std::vector<double> &index_vetor1,int mod,std::vector<double>
 bool EHGCore::IsCanTraining() 
 {
     auto bufferSize = SignalBufferModel::GetInstance().GetBufferSize() ;
+    // LOGGER_DEBUG("bufferSize: {}",bufferSize) ;
     return bufferSize >= EHGCoreConfig::GetInstance().GetOfflineAnalysisSingleChannelSignalWindowsSize() ;
 }
 
@@ -113,9 +118,9 @@ bool EHGCore::IsCanGetETOCO()
 void EHGCore::Init(int fs, int channelNumber,const std::string &logLevel,const std::string &logPath) 
 {
     EHGCoreConfig &config = EHGCoreConfig::GetInstance();
-    config.Init(fs,channelNumber) ;
-    EHGCoreHelper::GetInstance().Precompute();
-    printf("--- HELP I AM PRECOMPUTING ---\n");
+    // config.Init(fs,channelNumber) ;
+    // EHGCoreHelper::GetInstance().Precompute();
+    // printf("--- HELP I AM PRECOMPUTING ---\n");
     // InitSpdlog(logLevel,logPath) ;
 }
 

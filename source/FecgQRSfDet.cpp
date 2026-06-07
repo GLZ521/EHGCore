@@ -1,6 +1,7 @@
 #include "FecgQRSfDet.h"
 #include "constant.h"
 #include "offline.h"
+#include "core/hr/offline_sliding/NumericTypes.h"
 
 /**
  *matlabһЩ   ú   ת  
@@ -55,93 +56,75 @@ MatrixXi hist(const MatrixXf &x,Ref<MatrixXf> b,int type){
     }
 }
 
-MatrixXf lpc(const MatrixXf &x,int N){
-    float row=float(2*x.rows())-1;
-    int par=int(ceil(log2(row)));
-    par=pow(2,par);
 
-    MatrixXcd y(par, 1);
-    MatrixXcd x1=MatrixXcd ::Zero(par,1);
-    x1.topRows(x.rows())=x.cast<double>();
-    fftw_plan plan = fftw_plan_dft_2d(1,par, (fftw_complex *) x1.data(), (fftw_complex*)y.data(), FFTW_FORWARD, FFTW_ESTIMATE);
+using namespace OfflineSliding;
+
+MatrixXr lpc(const MatrixXr &x, int N) {
+    int row = 2*x.rows() - 1;
+    int par = ceil(log2(row));
+    par = pow(2, par);
+
+    // FFT 输入
+    OfflineSliding::MatrixXc Y = OfflineSliding::MatrixXc::Zero(par,1);
+    OfflineSliding::MatrixXc X1 = OfflineSliding::MatrixXc::Zero(par,1);
+    X1.topRows(x.rows()) = x.template cast<Real>();
+
+    fftw_plan plan = fftw_plan_dft_1d(par, reinterpret_cast<fftw_complex*>(X1.data()),
+                                      reinterpret_cast<fftw_complex*>(Y.data()),
+                                      FFTW_FORWARD, FFTW_ESTIMATE);
     fftw_execute(plan);
-    MatrixXcd y_temp(par,1);
-    y_temp.real()=y.cwiseAbs2().real();
-    y_temp.imag().setZero();
-    MatrixXcd R1(par,1);
-    fftw_plan inv_plan = fftw_plan_dft_2d(1,par,(fftw_complex *)y_temp.data(), (fftw_complex *)R1.data(), FFTW_BACKWARD, FFTW_ESTIMATE);
+
+    // 功率谱（实数）
+    MatrixXr P = Y.array().cwiseAbs2().matrix(); // <- 注意这里是实数
+
+    // IFFT
+    OfflineSliding::MatrixXc R1 = OfflineSliding::MatrixXc::Zero(par,1);
+    fftw_plan inv_plan = fftw_plan_dft_1d(par, reinterpret_cast<fftw_complex*>(Y.data()),
+                                          reinterpret_cast<fftw_complex*>(R1.data()),
+                                          FFTW_BACKWARD, FFTW_ESTIMATE);
     fftw_execute(inv_plan);
 
-#ifdef FecgQRSfDet_LoG_ON
-    cout<<"R1:"<<R1<<endl;
-#endif
     fftw_destroy_plan(plan);
     fftw_destroy_plan(inv_plan);
-    y.resize(0,0);
 
-    ////levinson
-    MatrixXf R=R1.real().cast<float>();
-    R=R/(x.rows()*x.rows());
+    // normalize
+    MatrixXr R = R1.real() / (x.rows() * x.rows()); // <- 使用 real()
 
-    MatrixXf k=MatrixXf ::Zero(N+1,R.cols());
-    MatrixXf temp_a=MatrixXf ::Zero(N,1);
-    MatrixXf temp_E=MatrixXf ::Zero(1,R.cols());
-    MatrixXf temp_A=MatrixXf ::Zero(N,R.cols());
-    MatrixXf temp_auf=MatrixXf ::Zero(1,N);
+    // 后续 Levinson-Durbin 计算，全部使用 MatrixXr
+    MatrixXr k = MatrixXr::Zero(N+1, R.cols());
+    MatrixXr temp_a = MatrixXr::Zero(N,1);
+    MatrixXr temp_E = MatrixXr::Zero(1,R.cols());
+    MatrixXr temp_A = MatrixXr::Zero(N,R.cols());
+    MatrixXr temp_auf = MatrixXr::Zero(1,N);
 
     for(int i=0;i<R.cols();i++){
-        MatrixXf temp_r=R.block(1,i,N,1);
-        temp_a(0,0)=-R(0,i);
-        float temp_k=-R(0,i);
-        k(0,i)=temp_k;
-        float temp_j=R(0,i);
-#ifdef FecgQRSfDet_LoG_ON
-        cout<<"temp_r:"<<temp_r<<endl;
-        cout<<"temp_k:"<<temp_k<<endl;
-        cout<<"temp_j:"<<temp_j<<endl;
-#endif
+        MatrixXr temp_r = R.block(1,i,N,1);
+        temp_a(0,0) = -R(0,i);
+        Real temp_k = -R(0,i);
+        k(0,i) = temp_k;
+        Real temp_j = R(0,i);
+
         for(int l=1;l<=N;l++){
-            float temp_kprod=0;
-            for(int j=1;j<=l-1;j++) {
-                if (l == 1) {
-                    break;
-                } else {
-                    temp_auf(0, j - 1) = temp_a(j - 1, 0);
-                    temp_kprod = temp_kprod + temp_a(j - 1, 0) * temp_r(l - j - 1, 0);
-                }
+            Real temp_kprod = 0;
+            for(int j=1;j<=l-1;j++){
+                temp_auf(0,j-1) = temp_a(j-1,0);
+                temp_kprod += temp_a(j-1,0) * temp_r(l-j-1,0);
             }
-            temp_k =  -(temp_r(l-1)+temp_kprod)/temp_j;
-#ifdef FecgQRSfDet_LoG_ON
-            cout<<"temp_k:"<<temp_k<<endl;
-#endif
+            temp_k = -(temp_r(l-1,0)+temp_kprod)/temp_j;
             temp_j = (1-(temp_k*temp_k))*temp_j;
             for(int idx=1;idx<=l-1;idx++){
-                if (l == 1) {
-                    break;
-                } else {
-                    temp_a(idx-1,0) = temp_auf(idx-1) + (temp_k*temp_auf(l-idx-1));
-#ifdef FecgQRSfDet_LoG_ON
-                    cout<<"temp_a:"<<temp_a<<endl;
-                    cout<<"idx:"<<idx<<endl;
-                    cout<<"l:"<<l<<endl;
-                    cout<<"temp_auf:"<<temp_auf<<endl;
-#endif
-                }
+                temp_a(idx-1,0) = temp_auf(idx-1) + temp_k*temp_auf(l-idx-1);
             }
-
-            temp_a(l-1,0)=temp_k;
-            k(l,i)=temp_k;
+            temp_a(l-1,0) = temp_k;
+            k(l,i) = temp_k;
         }
-        temp_E(i)=temp_j;
-        temp_A.col(i)=temp_a;
+        temp_E(i) = temp_j;
+        temp_A.col(i) = temp_a;
     }
-    //MatrixXf K=k.bottomRows(k.rows()-1);
-    MatrixXf A=MatrixXf ::Ones(1+temp_A.rows(),R.cols());
-    A.bottomRows(temp_A.rows())=temp_A;
-#ifdef FecgQRSfDet_LoG_ON
-    cout<<"temp_A:"<<temp_A<<endl;
-    cout<<"A:"<<A<<endl;
-#endif
+
+    MatrixXr A = MatrixXr::Ones(1+temp_A.rows(), R.cols());
+    A.bottomRows(temp_A.rows()) = temp_A;
+
     return A;
 }
 
@@ -693,12 +676,8 @@ MatrixXf FecgQRSfDet(const MatrixXf &x0,int fs,const MatrixXf &qrsM,int &indexm)
 
     Matrix<float,3,1> b1;
     Matrix<float,3,1> a1;
-    //b1<<0.0542813843322932,0,-0.0542813843322932;
-    //a1<<1,-1.89012920666284,0.891437231335414;
-    //b1<<0.022423309887149,0,-0.022423309887149;
-    //a1<<1,-1.954937224497813,0.955153380225703;
-    b1<<0.193599605930034,0,-0.193599605930034;
-    a1<<1,-1.532373232577131,0.612800788139932;
+    b1<<0.084242959589984,0,-0.084242959589984;
+    a1<<1,-1.828266645240782,0.831514080820032;
 
 //    MatrixXf  decgBp(decgr.rows(),decgr.cols());
 //    for(int i=0;i<decgr.cols();i++){

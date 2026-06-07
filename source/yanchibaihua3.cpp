@@ -1,11 +1,9 @@
 #include "yanchibaihua3.h"
 #include "core/common/logger.h"
+#include "core/hr/offline_sliding/NumericTypes.h"
 
 #include "constant.h"
-/////�����������Ⱦ���
-////��������һά���飬���һ��ά����
-///c��Ϊ��һ�У�r��Ϊ��һ�У�c��r�ĵ�һ��Ԫ�������,lenΪ����ڶ�ά�ĳ���
-///matlab������c��r��һ��Ԫ��ʼ����ȣ������ǲ���������������ȱ���r
+
 void toeplitz(const Eigen::MatrixXf &c,const Eigen::MatrixXf &r,Ref<MatrixXf>y) {
     if (r(0,0) != c(0,0)) {
         LOGGER_DEBUG("error!,r[0]!=c[0]");

@@ -52,61 +52,96 @@ using namespace std;
 //     return wwg;
 // }
 
-MatrixXf weightFun2(int npp, int npd, int fs) {
-    // 1. 参数有效性检查
-    if (npp <= 0 || npd <= 0 || fs <= 0) {
-        cerr << "Error: Invalid parameters - npp:" << npp << " npd:" << npd << " fs:" << fs << endl;
-        return MatrixXf::Zero(1, 1);
+MatrixXf weightFun2(int npp, int npd, int fs)
+{
+    const int npt = npp + npd + 1;
+
+    MatrixXf wwg = MatrixXf::Zero(npt, 1);
+
+    int nppc1 = static_cast<int>(std::floor(0.06f * fs));
+    int npdc1 = static_cast<int>(std::floor(0.06f * fs));
+    int nppc2 = static_cast<int>(std::floor(0.08f * fs));
+    int npdc2 = std::min(static_cast<int>(std::floor(0.2f * fs)), npd - npdc1);
+
+    if (nppc1 <= 0 || npdc1 <= 0 || nppc2 <= 0 || npdc2 <= 0) {
+        LOGGER_DEBUG("weightFun2 invalid segment length: nppc1={}, npdc1={}, nppc2={}, npdc2={}",
+                     nppc1, npdc1, nppc2, npdc2);
+        return wwg;
     }
 
-    // 2. 计算分段参数（强制最小值为1）
-    int nppc1 = max(1, static_cast<int>(floor(0.06 * fs)));
-    int npdc1 = max(1, static_cast<int>(floor(0.06 * fs)));
-    int nppc2 = max(1, static_cast<int>(floor(0.08 * fs)));
-    int npdc2 = max(1, static_cast<int>(min(floor(0.2 * fs), npd - npdc1)));
-    
-    // 3. 初始化权重矩阵
-    const int total_points = npp + npd + 1;
-    MatrixXf wwg(total_points, 1);
+    /*
+     * MATLAB:
+     * ii1=1; ie1=npp-nppc1-nppc2;
+     * ii2=ie1+1; ie2=ie1+nppc2;
+     * ii3=ie2+1; ie3=ie2+nppc1+npdc1+1;
+     * ii4=ie3+1; ie4=ie3+npdc2;
+     * ii5=ie4+1; ie5=npp+npd+1;
+     *
+     * C++ uses 0-based indexes.
+     */
+    int ie1 = npp - nppc1 - nppc2;
+    int ii2 = ie1;
+    int ie2 = ie1 + nppc2 - 1;
+    int ii3 = ie2 + 1;
+    int ie3 = ie2 + nppc1 + npdc1 + 1;
+    int ii4 = ie3 + 1;
+    int ie4 = ie3 + npdc2;
+    int ii5 = ie4 + 1;
+    int ie5 = npt - 1;
 
-    // 4. 安全分段赋值函数
-    auto safe_assign = [&wwg](int start, int end, auto value) {
-        start = max(0, start);                     // 确保不小于0
-        end = min(wwg.rows() - 1, end);            // 确保不超过矩阵范围
-        if (start <= end && end < wwg.rows()) {    // 双重检查
-            wwg.middleRows(start, end - start + 1).array() = value;
-        } else {
-            cerr << "Warning: Invalid segment [" << start << "," << end 
-                 << "] for matrix size " << wwg.rows() << endl;
-        }
+    auto clamp_range = [npt](int& s, int& e) {
+        s = std::max(0, s);
+        e = std::min(npt - 1, e);
     };
 
-    // 5. 分段赋值（修复图片2的错误）
-    // 分段1: 前段固定值0.2
-    int ie1 = npp - nppc1 - nppc2;
-    safe_assign(0, ie1 - 1, 0.2f);
+    int s, e;
 
-    // 分段2: 线性递增 0.2 -> 1.0
-    int ie2 = ie1 + nppc2;
-    VectorXf ramp = VectorXf::LinSpaced(nppc2, 0.2f, 1.0f);
-    safe_assign(ie1, ie2 - 1, ramp.array());
+    // Segment 1: 0.20
+    s = 0;
+    e = ie1 - 1;
+    clamp_range(s, e);
+    if (s <= e) {
+        wwg.middleRows(s, e - s + 1).array() = 0.20f;
+    }
 
-    // 分段3: 平台段固定值1.0（修复越界点）
-    int ii3 = ie2;
-    int ie3 = min(total_points - 1, ie2 + nppc1 + npdc1);
-    safe_assign(ii3, ie3, 1.0f);
+    // Segment 2: 0.20 + 0.8*(1:nppc2)/nppc2
+    s = ii2;
+    e = ie2;
+    clamp_range(s, e);
+    if (s <= e) {
+        for (int k = 0; k <= e - s; ++k) {
+            wwg(s + k, 0) = 0.20f + 0.8f * static_cast<float>(k + 1) / static_cast<float>(nppc2);
+        }
+    }
 
-    // 分段4: 线性递减 1.0 -> 0.2
-    int ie4 = min(total_points - 1, ie3 + npdc2);
-    VectorXf down_ramp = VectorXf::LinSpaced(npdc2, 1.0f, 0.2f);
-    safe_assign(ie3 + 1, ie4, down_ramp.array());
+    // Segment 3: 1
+    s = ii3;
+    e = ie3;
+    clamp_range(s, e);
+    if (s <= e) {
+        wwg.middleRows(s, e - s + 1).array() = 1.0f;
+    }
 
-    // 分段5: 后段固定值0.2
-    safe_assign(ie4 + 1, total_points - 1, 0.2f);
+    // Segment 4: 1 - 0.8*(1:npdc2)/npdc2
+    s = ii4;
+    e = ie4;
+    clamp_range(s, e);
+    if (s <= e) {
+        for (int k = 0; k <= e - s; ++k) {
+            wwg(s + k, 0) = 1.0f - 0.8f * static_cast<float>(k + 1) / static_cast<float>(npdc2);
+        }
+    }
+
+    // Segment 5: 0.20
+    s = ii5;
+    e = ie5;
+    clamp_range(s, e);
+    if (s <= e) {
+        wwg.middleRows(s, e - s + 1).array() = 0.20f;
+    }
 
     return wwg;
 }
-
 
 
 /////////iwq ����
@@ -199,22 +234,28 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int npqp=floor(float(0.12)*float (fs));
     int qi;
     int npxp;
-    if(qrsM(0,0)-npqp<1){
+    if(qrsM(0,0)-npqp<0){
         qi=2;
         npxp=0;
         Xx.topRows(npqp)=Xx.row(npqp).replicate(npqp,1);
     }else{
         qi=1;
-        npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        // npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        npxp = std::max(0, npp - qrsM(0,0));
         Xx.resize(x.rows()+npxp,x.cols());
-        if(npxp>1){
-            Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        // if(npxp>1){
+        //     Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        // }
+        // Xx.bottomRows(x.rows())=x;
+        if (npxp > 0) {
+            Xx.topRows(npxp) = x.row(0).replicate(npxp, 1);
         }
-        Xx.bottomRows(x.rows())=x;
+        Xx.bottomRows(x.rows()) = x;
     }
     int npqd=int (floor(float(0.14)*float (fs)));
     int qf=nqrs;
-    if(qrsM(last,0)+npqd>x.rows()){
+    // if(qrsM(last,0)+npqd>x.rows())
+    if (qrsM(qrsM.rows() - 1, 0) + npqd >= x.rows()) {
         qf-=1;
         Xx.bottomRows(npqd)=Xx.row(Xx.rows()-npqd-2).replicate(npqd,1);////////////-1?-2
     }
@@ -298,8 +339,8 @@ MatrixXf FecgQRSmCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
         LOGGER_DEBUG("S:"<<S);
         LOGGER_DEBUG("V:"<<V);
 #endif
-//        int nds=min(2,S.rows());
-        int nds = 1;
+     int nds = std::min(2, static_cast<int>(S.rows()));
+        // int nds =1;
 //        float pownds=(sv.topRows(nds).array().square().sum())/(sv.topRows(nqe).array().square().sum());
 //        LOGGER_DEBUG("is = "<<i<<","<<"pownds = "<<pownds);
 
@@ -392,22 +433,28 @@ MatrixXf FecgQRSfCanc(const MatrixXf &x,const MatrixXi &qrsM,int fs,MatrixXf &Se
     int npqp=floor(float(0.12)*float (fs));
     int qi;
     int npxp;
-    if(qrsM(0,0)-npqp<1){
+    if(qrsM(0,0)-npqp<0){
         qi=2;
         npxp=0;
         Xx.topRows(npqp)=Xx.row(npqp).replicate(npqp,1);
     }else{
         qi=1;
-        npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        // npxp=int (max(0,float (npp+1-qrsM(0,0))));
+        npxp = std::max(0, npp - qrsM(0,0));
         Xx.resize(x.rows()+npxp,x.cols());
-        if(npxp>1){
-            Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        // if(npxp>1){
+        //     Xx.topRows(npxp)=x.row(0).replicate(npxp,1);
+        // }
+        // Xx.bottomRows(x.rows())=x;
+        if (npxp > 0) {
+            Xx.topRows(npxp) = x.row(0).replicate(npxp, 1);
         }
-        Xx.bottomRows(x.rows())=x;
+        Xx.bottomRows(x.rows()) = x;
     }
     int npqd=int (floor(float(0.14)*float (fs)));
     int qf=nqrs;
-    if(qrsM(last,0)+npqd>x.rows()){
+    // if(qrsM(last,0)+npqd>x.rows())
+    if (qrsM(qrsM.rows() - 1, 0) + npqd >= x.rows()) {
         qf-=1;
         Xx.bottomRows(npqd)=Xx.row(Xx.rows()-npqd-2).replicate(npqd,1);////////////-1?-2
     }

@@ -108,22 +108,11 @@ void InitSpdlog(const std::string &logLevel, const std::string &fileName)
 
     std::vector<spdlog::sink_ptr> sinks{stdout_sink, file_sink};
 
-#ifdef SPDLOG_MULTI_THREAD
-    // spdlog::init_thread_pool(8192, 1);
-    try {
-        // 检查线程池是否存在（通过调用 thread_pool()）
-        (void)spdlog::thread_pool();
-    } catch (const spdlog::spdlog_ex &) {
-        std::cout << "[SPDLOG] Thread pool not found, initializing new one..." << std::endl;
-        spdlog::init_thread_pool(8192, 1);
-    }
-    auto log = std::make_shared<spdlog::async_logger>(
-        "logger", sinks.begin(), sinks.end(),
-        spdlog::thread_pool(), spdlog::async_overflow_policy::block);
-    spdlog::flush_every(std::chrono::seconds(3));
-#else
+    // auto log = std::make_shared<spdlog::async_logger>(
+    //     "logger", sinks.begin(), sinks.end(),
+    //     spdlog::thread_pool(), spdlog::async_overflow_policy::block);
+    // spdlog::flush_every(std::chrono::seconds(3));
     auto log = std::make_shared<spdlog::logger>("logger", sinks.begin(), sinks.end());
-#endif
 
     log->set_level(level);
     log->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] [thread %t] [%!] %v");

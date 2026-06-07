@@ -1,4 +1,6 @@
 #include "FecgQRSmDet.h"
+#include "core/common/logger.h"
+#include "core/hr/offline_sliding/NumericTypes.h"
 #include "constant.h"
 /**
  * @param vadx ???????????????
@@ -285,9 +287,11 @@ MatrixXi FecgQRSmDet(const MatrixXf &se , int fs ,int &indexm){
     Matrix<float,3,1> b1;
     Matrix<float,3,1> a1;
     // 修改滤波器参数以增强高频响应
-    b1 << 0.205831782707454f, 0.0f, -0.205831782707454f; // 增加增益
-    a1 << 1.0f, -1.76621665824339f, 0.788336434585093f;  // 保持中心频率10Hz，增加带宽
-    //filtfilt????
+    // b1 << 0.205831782707454f, 0.0f, -0.205831782707454f; // 增加增益 //200Hz
+    // a1 << 1.0f, -1.76621665824339f, 0.788336434585093f;  // 保持中心频率10Hz，增加带宽
+    b1 << 0.160200350887737f, 0.0f, -0.160200350887737f; // 250Hz
+    a1 << 1.0f, -1.626198300096240f,0.679599298224527f;  // 保持中心频率10Hz，增加带宽
+    
 
     MatrixXf adecg1=filtfilt(b1,a1,adecg1_tmp);
 //    cout<<"adecg1::"<<adecg1.topRows(10)<<endl;

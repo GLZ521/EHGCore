@@ -13,9 +13,9 @@
 // 在线窗长数据输出位置，取值范围[0-949]
 #define ECG_OUT (2000)
 // 在线窗口大小，可调整
-#define WINDOW_SIZE (1000)
+// #define WINDOW_SIZE (1000)
 // 在线步长大小，可调整
-#define WINDOW_STEP (75)
+// #define WINDOW_STEP (75)
 // 提取扩展大小
 #define WINDOW_EX (50)
 // 离线窗口大小，可调整
@@ -23,7 +23,7 @@
 // 离线步长大小，可调整
 #define OFF_WINDOW_STEP_K (120000)
 // 采样率大小，可调整
-#define FS (200)
+#define FS (250)
 // 筛选后refer的个数，可调整
 #define REFER_NUM (4)
 // 延迟白化中的截取长度的剩余比例

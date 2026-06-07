@@ -3,6 +3,7 @@
 
 #pragma once
 #include "core/common/constant.h"
+#include <cmath>
 
 DEFAULT_NAMESPACE_BEGIN
 
@@ -24,6 +25,11 @@ public:
     int GetOfflineAnalysisSingleChannelSignalWindowsSize() const
     {
         return offlineAnalysisSingleChannelSignalWindowsSize_ ;
+    }
+
+    int GetOfflineAnalysisSingleChannelSignalStepSize() const
+    {
+        return offlineAnalysisSingleChannelSignalStepSize_ ;
     }
 
     int GetOnlineAnalysisSingleChannelSignalWindowsSize() const
@@ -71,6 +77,30 @@ public:
     int GetFetalMovementOnlineStepSize(){
         return fetalMovementSingleChannelSignalStepSize_ ;
     } ;
+
+    // -------- offline-sliding 调度参数 --------
+    double GetOfflineSlidingWinSec() const { return offlineSlidingWinSec_; }
+    double GetOfflineSlidingStepSec() const { return offlineSlidingStepSec_; }
+    int GetPartBInterval() const { return partBInterval_; }
+
+    void SetOfflineSlidingWinSec(double v)
+    {
+        offlineSlidingWinSec_ = v;
+        if (samlingFrequency_ > 0) {
+            offlineAnalysisSingleChannelSignalWindowsSize_ =
+                static_cast<int>(std::round(offlineSlidingWinSec_ * samlingFrequency_));
+        }
+    }
+
+    void SetOfflineSlidingStepSec(double v)
+    {
+        offlineSlidingStepSec_ = v;
+        if (samlingFrequency_ > 0) {
+            offlineAnalysisSingleChannelSignalStepSize_ =
+                static_cast<int>(std::round(offlineSlidingStepSec_ * samlingFrequency_));
+        }
+    }
+    void SetPartBInterval(int v)            { partBInterval_ = v; }
 private:
     EHGCoreConfig() ;
 private:
@@ -92,6 +122,11 @@ private:
     
     int fetalMovementWindowsSize_ ; 
     int fetalMovementSingleChannelSignalStepSize_ ;
+
+    // offline-sliding 调度参数
+    double offlineSlidingWinSec_{30.0};    ///< 滑窗窗长 (秒)
+    double offlineSlidingStepSec_{5.0};   ///< 滑窗步长 (秒)
+    int partBInterval_{4};                 ///< 每隔几窗运行一次 Part B
 };
 
 DEFAULT_NAMESPACE_END

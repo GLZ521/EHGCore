@@ -207,9 +207,9 @@ void cfica(const MatrixXf &x, const MatrixXf &refer, int fs, MatrixXf &wout,
   MatrixXf w = w0;
   MatrixXf oldw = w;
 
-  float gamma1 = 10, gamma2 = 10, mu1 = 0, mu2 = 0, OverValue = 0.0001,
-        thr1 = 1;
-  int flag = 1, loop = 1, maxIter = 10, decrease = 1;
+    float gamma1 = 10, gamma2 = 10;
+    float mu1 = 0, mu2 = 0, OverValue = 1e-4, thr1 = 1;
+    int flag = 1, loop = 1, maxIter = 10, decrease = 1;
 
   MatrixXf y = w.transpose() * x;                    // 1*1000
   MatrixXf r = MatrixXf ::Zero(1, 2 * y.size() - 1); // 1*1999
@@ -227,7 +227,7 @@ void cfica(const MatrixXf &x, const MatrixXf &refer, int fs, MatrixXf &wout,
   float thr2 = r0.array().square().mean();
   float scalar = thr2;
 
-  MatrixXf gdg2 = MatrixXf ::Zero(ICnum, 1);
+    MatrixXr gdg2 = MatrixXr::Zero(x.rows(), 1);
 
   int len = y.cols();
   std::vector<float> tkt_a(len);

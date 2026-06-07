@@ -1,7 +1,9 @@
 #include "FecgImpArtCanc.h"
 #include "core/common/logger.h"
+#include "core/hr/offline_sliding/NumericTypes.h"
 #include <stdlib.h>
 #include "constant.h"
+using namespace OfflineSliding;
 //MatrixXf Medfilt1(MatrixXf x,int m){
 //    MatrixXf win=MatrixXf ::Zero(m,1);
 //

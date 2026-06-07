@@ -7,6 +7,7 @@
 #include <fstream>
 #include "PostProcessing.h"
 #include <iostream>
+#include "core/config/EHGCoreConfig.h"
 using namespace Eigen;
 using namespace std;
 
@@ -248,6 +249,7 @@ int filterAndAppendQRS(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
 
   // Filter the QRS data based on the specified range
   std::vector<int> valid_data;
+  auto WINDOW_STEP = FlexMatrix::Earth::Core::EHGCoreConfig::GetInstance().GetOnlineAnalysisSingleChannelSignalWindowsSize() ;
   int lower_bound = ECG_OUT - WINDOW_STEP * online_wrong_num;
   int upper_bound = lower_bound + data_step;
   LOGGER_DEBUG("data_step={}", data_step);
@@ -340,6 +342,7 @@ int filterAndAppendQRS1(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
 
   // Filter the QRS data based on the specified range
   std::vector<int> valid_data;
+  auto WINDOW_STEP = FlexMatrix::Earth::Core::EHGCoreConfig::GetInstance().GetOnlineAnalysisSingleChannelSignalWindowsSize() ;
   int lower_bound = ECG_OUT - WINDOW_STEP * online_wrong_num;
   int upper_bound = lower_bound + data_step;
   // LOGGER_DEBUG("data_step={}", data_step);

@@ -8,3 +8,9 @@ cmake-build-debug/.cmake/api/v1/query/codemodel-v2
 build/
 data/
 .vscode/
+tools/conan
+tools/package/
+tools/conan/
+matlab/
+tools/
+matlab/

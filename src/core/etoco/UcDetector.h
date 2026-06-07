@@ -29,12 +29,12 @@ public:
 
     /**
      * @brief 宫缩曲线处理与逻辑检测主函数
-     * @param etoco 输入的信号段（会被原地修改为归一化后的曲线）
+        * @param etoco 输入的信号段（只读，不会原地修改）
      * @param step 步长（采样点数）
      * @param fs 采样率
      * @param feature 用于写回宫缩事件和状态
      */
-    void Process(std::vector<float>& etoco, int step, int fs, EHGFeature& feature);
+        void Process(const std::vector<float>& etoco, int step, int fs, EHGFeature& feature);
 
     void Reset();
 

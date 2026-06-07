@@ -7,6 +7,7 @@
 #include "emg_data.h"
 #include "offline.h"
 #include "online.h"
+#include "src/core/common/logger.h"
 #include <cstdlib>
 #include <file_utils.h>
 #include <simulation.h>
@@ -358,7 +359,7 @@ int filterAndAppendQRS(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
   }
 }
 
-MatrixXf calculateWindowedRMSColumnStyleFloat(const MatrixXf &signals,
+MatrixXf calculateWindowedRMSColumnStylefloat(const MatrixXf &signals,
                                               int window_size,
                                               float overlap = 0.5f) {
   // 增强参数检查
@@ -547,6 +548,7 @@ Eigen::MatrixXf filter_and_subtract(const Eigen::MatrixXf &mat, float a,
 }
 
 int main() {
+  InitSpdlog("debug");
 
   /**
    * 1. 共享内存：加锁，性能降低
@@ -677,7 +679,7 @@ int main() {
   //    /// 初始化在线操作开始
   //    int online_on = 0;
   /// 总数据长度
-  int data_length = 15000;
+  int data_length = 5000;
   int last_qrsf = 0, last_qrsM = 0, new_qrsf = 0, new_qrsM = 0;
   int M_start = 0, f_start = 0;
   /// 总数据
@@ -697,7 +699,7 @@ int main() {
   /// 数据读取路径
   LOGGER_DEBUG("testing");
   /// 数据读取路径
-  char *loadpath = "F:\\sub5_ECG.txt";
+  char *loadpath = "/home/gxh/workspace/EHGCore/data/filter_200Hz_35000.txt";
 
   // loadpath = "/home/jyy/workspace/EHGCore/data/test_validation.txt";
   /// 读取数据
@@ -852,7 +854,7 @@ int main() {
       // Ecg_m.middleRows(last_len ,data_step) = Sem_step;
       // Ecg_f.middleRows(last_len ,data_step) = Sef_step;
       Ecg_mf.middleRows(last_len, data_step) = Semf_step;
-      RMS = calculateWindowedRMSColumnStyleFloat(ECG1, 10, 0.9f);
+      RMS = calculateWindowedRMSColumnStylefloat(ECG1, 10, 0.9f);
       RMS_step =
           RMS.middleRows(ECG_OUT - WINDOW_STEP * online_wrong_num, data_step)
               .col(1);

@@ -79,32 +79,21 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
 //    LOGGER_DEBUG("iNeq::");
 //    LOGGER_DEBUG(iNeq);
 
-    if(MatrixXiindex(iTemp,iNeq)){
-        ///TODO:改iPk
-        return;
-    }
-    // iTemp=iTemp(iNeq.col(0),0);
+    if(MatrixXiindex(iTemp,iNeq)) return;
 
-//    LOGGER_DEBUG("iTemp::");
-//    LOGGER_DEBUG(iTemp;
+    MatrixXr ytt;
+    if(MatrixXrindex(yTemp,iTemp,ytt)) return;
 
-    MatrixXf ytt;
-    if(MatrixXfindex(yTemp,iTemp,ytt)){
-        ///TODO:改iPk
-        return;
-    }
-    // MatrixXf ytt=yTemp(iTemp.col(0),0);
+    MatrixXr yt = ytt.bottomRows(ytt.rows()-1) - ytt.topRows(ytt.rows()-1);
+    MatrixXr s = yt.array().sign();
 
-    MatrixXf yt=diff(ytt);
-    MatrixXf s=yt.cwiseSign().cast<float>();
-    MatrixXi iMax=1+find_loc(-1*diff(s)).array();
-//    LOGGER_DEBUG("iMax  "<<iMax);
-//    MatrixXi iAny=1+find_loc((s.topRows(s.rows()-1).array()!=s.bottomRows(s.rows()-1).array()).cast<int>()).array();
-    iPk=iTemp(iMax.col(0),0).array()-1;
-//    LOGGER_DEBUG("iPk::");
-//    LOGGER_DEBUG(iPk);
+    MatrixXi iMax = find_loc((-1*(s.bottomRows(s.rows()-1) - s.topRows(s.rows()-1))).cast<Real>());
+
+    // 这里显式 +1 用 array
+    iMax = iMax.array() + 1;
+
+    iPk = iTemp(iMax.col(0),0).array() - 1;
 }
-
 
 void removePeaksBelowMinPeakHeight(const MatrixXf &y,MatrixXi &iPk,float th){
     MatrixXi tmp=iPk;
@@ -115,10 +104,8 @@ void removePeaksBelowMinPeakHeight(const MatrixXf &y,MatrixXi &iPk,float th){
     }
 }
 
-void removePeaksBelowThreshold(const MatrixXf &y,MatrixXi &iPk){
-//    LOGGER_DEBUG("new iPk");
-//    LOGGER_DEBUG(iPk);
-    MatrixXf base=MatrixXf ::Zero(iPk.rows(),1);
+void removePeaksBelowThreshold(const MatrixXr &y, MatrixXi &iPk){
+    MatrixXr base = MatrixXr::Zero(iPk.rows(),1);
     for(int i=0;i<iPk.rows();i++){
         if(y(iPk(i,0)-1,0)>y(iPk(i,0)+1,0))
             base(i,0)=y(iPk(i,0)-1,0);

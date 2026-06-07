@@ -4,7 +4,7 @@
 #include "online.h"
 #include "offline.h"
 #include "core/common/logger.h"
-
+#include "core/config/EHGCoreConfig.h"
 //int fs = 1000;
 //int inter=2;
 //int R = 1;
@@ -210,6 +210,7 @@ void online(int &fs,int R,const MatrixXf &ECG,const MatrixXf &Qm,const MatrixXf 
 #endif
     ///由于步长限制，若为1s，则可能母亲心跳只有1次，则不能计算RR值，因此步长取5s，暂且对母亲取窗口得到的数据的最后3个，约2秒，对胎儿取4个，约2秒
     ///母亲心率低于36和高于36*5=180报错
+    auto WINDOW_SIZE = FlexMatrix::Earth::Core::EHGCoreConfig::GetInstance().GetOnlineAnalysisSingleChannelSignalWindowsSize() ;
     int mECGmin = int(float(60)/(float(WINDOW_SIZE)/float(FS))*float(MOTHER_THRE));
     int mECGmax = mECGmin*5;
     

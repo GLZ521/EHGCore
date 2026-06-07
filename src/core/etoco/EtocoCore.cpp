@@ -568,13 +568,15 @@ int EtocoCore::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
         std::vector<float> filtered_output;
         FilterUtils::CustomOnlineFilter(B_COEFF, A_COEFF, etoco, filtered_output, zi_state);
         // 【增益补偿】对应 MATLAB: (latest_fused_smooth / gain_loss) * 100
-    // 根据实际滤波器计算 gain_loss
-    const float gain_loss = 0.5572f; //数据集为0.5572,1khz实采数据改为1.0
-    for (float &val : filtered_output) {
-        val = (val / gain_loss)/10.0f; //根据设备实际测试单位调整，毫伏为*100，微伏为/10
-        if (val < 0.0f) val = 0.0f; 
-    }
-    etoco = std::move(filtered_output);       
+        // 根据当前设备链路，增益补偿使用 1.0f。
+        const float gain_loss = 1.0f;
+        for (float &val : filtered_output) {
+            val = val / gain_loss;
+            if (val < 0.0f) {
+                val = 0.0f;
+            }
+        }
+        etoco = std::move(filtered_output);
     }
 
     // 【核心改进】：直接调用打包好的宫缩检测逻辑
@@ -583,6 +585,21 @@ int EtocoCore::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     const int fs = EHGCoreConfig::GetInstance().GetSamlingFrequency();
     
     this->ucDetector_.Process(etoco, step, fs, feature);
+
+    // 统一使用 UcDetector 输出作为最终曲线并做前端保护截断。
+    std::vector<float> final_etoco = feature.GetETOCOSignal();
+    if (final_etoco.empty()) {
+        final_etoco = etoco;
+    }
+    for (float &v : final_etoco) {
+        if (v < 0.0f) {
+            v = 0.0f;
+        }
+        if (v > 89.0f) {
+            v = 89.0f;
+        }
+    }
+    feature.SetETOCOSignal(final_etoco);
 //     // ... 后续的宫缩检测逻辑保持不变 ...
 //     feature.SetETOCOSignal(etoco);
 //     if (etoco.empty() || step <= 0) {
@@ -718,9 +735,9 @@ int EtocoCore::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
     //========================================================
      // output_packet 即缩放归一化后的 etoco，此时 etoco 已完成基线减除和尺度映射
      float current_etoco_val = 0.0f;
-     if (!etoco.empty()) {
-         for (float v : etoco) current_etoco_val += v;
-         current_etoco_val /= static_cast<float>(etoco.size());
+     if (!final_etoco.empty()) {
+         for (float v : final_etoco) current_etoco_val += v;
+         current_etoco_val /= static_cast<float>(final_etoco.size());
      }
  
     static int strength_time = 0;
@@ -744,7 +761,7 @@ int EtocoCore::GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)
         filt_signal.push_back(ehgFiltFinal(i, 0));
     }
     // LOGGER_DEBUG("filt_signal size: {}",filt_signal.size()) ;
-    feature.SetEHGSignal(filt_signal) ;
+    feature.SetEHGSignal(final_etoco);
     // std::cout << "ehgFiltFinal: " << ehgFiltFinal.rows() << " x " << ehgFiltFinal.cols() << std::endl;
     // // std::cout << "filt_signal size: " << filt_signal.size() << std::endl;
     // // std::cout << "start_row: " << start_row << " total_rows: " << total_rows << std::endl;

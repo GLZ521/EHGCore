@@ -130,6 +130,22 @@ public:
     void SetFECG(const std::vector<float> &fecg) { fecg_ = fecg; }
     const std::vector<float> &GetMECG() const { return mecg_; }
     const std::vector<float> &GetFECG() const { return fecg_; }
+
+    // -------- offline-sliding 输出字段 --------
+    void SetQrsMaternal(const std::vector<int> &qrsM) { qrsM_ = qrsM; }
+    const std::vector<int> &GetQrsMaternal() const { return qrsM_; }
+
+    void SetFhrCurve(const std::vector<float> &fhr) { fhrCurve_ = fhr; }
+    const std::vector<float> &GetFhrCurve() const { return fhrCurve_; }
+
+    void SetFhrTimeAxis(const std::vector<float> &t) { fhrTimeAxis_ = t; }
+    const std::vector<float> &GetFhrTimeAxis() const { return fhrTimeAxis_; }
+
+    void SetMhrFromQrs(float mhr) { mhrFromQrs_ = mhr; }
+    float GetMhrFromQrs() const { return mhrFromQrs_; }
+
+    void SetFhrFromQrs(float fhr) { fhrFromQrs_ = fhr; }
+    float GetFhrFromQrs() const { return fhrFromQrs_; }
     void SetETOCOSignal(const std::vector<float> &etoco) { etoco_ = etoco; }
     const std::vector<float> &GetETOCOSignal() const { return etoco_; }
     // void SetFilteredSignal(const std::vector<float> &filt_signal) { filt_signal_ = filt_signal; }
@@ -245,6 +261,13 @@ private:
     std::vector<WaringFeature> warning_ ;
     int L_B_ = 1;
     int ToCo_time_ = 0 ;
+
+    // -------- offline-sliding 输出字段 --------
+    std::vector<int> qrsM_;               // 全局母亲QRS位置
+    std::vector<float> fhrCurve_;         // FHR曲线 (4Hz 栅格)
+    std::vector<float> fhrTimeAxis_;      // FHR时间轴 (秒)
+    float mhrFromQrs_ = 0.0f;            // 从母亲QRS计算的中位心率
+    float fhrFromQrs_ = 0.0f;            // 从胎儿QRS计算的中位心率
 
     // 新增：激活特征数组 (通常 size 为 16)
     std::vector<float> activationFeatures_;

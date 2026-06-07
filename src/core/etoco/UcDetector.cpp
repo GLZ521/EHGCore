@@ -19,17 +19,21 @@ void UcDetector::Reset() {
     warmupBuffer.clear();
 }
 
-void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature& feature) {
+void UcDetector::Process(const std::vector<float>& etoco, int step, int fs, EHGFeature& feature) {
     // 防爆：基础有效性检查
     if (etoco.empty() || fs <= 0) return;
+
+    // 在本地副本上进行归一化与状态处理，避免改写调用方输入。
+    std::vector<float> etoco_processed = etoco;
 
     totalSamplesProcessed += step;
     const float currentTime = static_cast<float>(totalSamplesProcessed) / static_cast<float>(fs);
 
     // 1. 静默期屏蔽：输出 0
     if (currentTime < UcConfig::GlobalSkipSec) {
-        std::fill(etoco.begin(), etoco.end(), 0.0f);
+        std::fill(etoco_processed.begin(), etoco_processed.end(), 0.0f);
         feature.SetInContraction(false);
+        feature.SetETOCOSignal(etoco_processed);
         return;
     }
 
@@ -38,7 +42,7 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
     // 2. 基线追踪逻辑
     if (effectiveTime <= UcConfig::WarmupPeriodSec) {
         // 【学习期】：收集数据计算初始基线
-        warmupBuffer.insert(warmupBuffer.end(), etoco.begin(), etoco.end());
+        warmupBuffer.insert(warmupBuffer.end(), etoco_processed.begin(), etoco_processed.end());
         baseline = CalculateMedian(warmupBuffer);
         sigma = CalculateMad(warmupBuffer, baseline);
     } else {
@@ -50,7 +54,7 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
             isLearningDone = true;
         } else {
             // EMA 极慢更新基线，防止基线飘移导致误报
-            float currentMean = std::accumulate(etoco.begin(), etoco.end(), 0.0f) / etoco.size();
+            float currentMean = std::accumulate(etoco_processed.begin(), etoco_processed.end(), 0.0f) / etoco_processed.size();
             baseline = (1.0f - UcConfig::AlphaSlow) * baseline + UcConfig::AlphaSlow * currentMean;
             sigma = (1.0f - UcConfig::SigmaUpdateRate) * sigma + UcConfig::SigmaUpdateRate * std::abs(currentMean - baseline);
         }
@@ -61,12 +65,12 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
     const float scaleFactor = 100.0f / std::max(100.0f - baseline, 1.0f);
     float meanIntensity = 0.0f;
 
-    for (float& val : etoco) {
+    for (float& val : etoco_processed) {
         val = (val - baseline) * scaleFactor;
         if (val < 0.0f) val = 0.0f; // 贴地处理
         meanIntensity += val;
     }
-    meanIntensity /= static_cast<float>(etoco.size());
+    meanIntensity /= static_cast<float>(etoco_processed.size());
 
     // 4. 宫缩状态机检测
     const float enterThres = UcConfig::EnterThresRatio * sigma;
@@ -99,7 +103,7 @@ void UcDetector::Process(std::vector<float>& etoco, int step, int fs, EHGFeature
     }
 
     feature.SetInContraction(ucState == 1);
-    feature.SetETOCOSignal(etoco);
+    feature.SetETOCOSignal(etoco_processed);
 }
 
 // 内部工具实现

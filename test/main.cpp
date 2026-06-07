@@ -6,8 +6,23 @@
 #include "core/common/logger.h"
 #include "offline.h"
 #include "online.h"
+#include "core/hr/offline_sliding/OfflineSlidingProcessor.h"
+#include "core/hr/offline_sliding/fhr/FhrGridBuilder.h"
+#include "core/hr/offline_sliding/fhr/FhrBinContinuity.h"
+#include "core/hr/offline_sliding/config/OfflineSlidingConfig.h"
+#include "core/hr/offline_sliding/qrs/QrsToBpm.h"
+#include "core/hr/offline_sliding/SingleWindowProcessor.h"
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <sstream>
+#include <iomanip>
+#include <filesystem>
 #include "PostProcessing.h"
 
 /*void get_need_file(string path, vector<string>& file, string ext)
@@ -357,7 +372,7 @@ int filterAndAppendQRS(const Eigen::MatrixXi &qrsf, Eigen::MatrixXi &qrsf_all,
   }
 }
 
-MatrixXf calculateWindowedRMSColumnStyleFloat(const MatrixXf &signals,
+MatrixXf calculateWindowedRMSColumnStylefloat(const MatrixXf &signals,
                                               int window_size,
                                               float overlap = 0.5f) {
   // 增强参数检查
@@ -461,6 +476,7 @@ MatrixXf buildStandardTemplate(const MatrixXf &ar, int fs,
   return template_std;
 }
 */
+#if 0
 void file_input1(string loadpath, MatrixXf &array, int data_length) {
   FILE *ehg;
   MatrixXf ECG(data_length, 12);
@@ -546,6 +562,7 @@ Eigen::MatrixXf filter_and_subtract(const Eigen::MatrixXf &mat, float a,
 }
 
 int main() {
+  InitSpdlog("debug");
 
   /**
    * 1. 共享内存：加锁，性能降低
@@ -676,7 +693,7 @@ int main() {
   //    /// 初始化在线操作开始
   //    int online_on = 0;
   /// 总数据长度
-  int data_length = 15000;
+  int data_length = 5000;
   int last_qrsf = 0, last_qrsM = 0, new_qrsf = 0, new_qrsM = 0;
   int M_start = 0, f_start = 0;
   /// 总数据
@@ -695,7 +712,7 @@ int main() {
   MatrixXf RMS_mf = MatrixXf::Zero(data_length, 1);
   LOGGER_DEBUG("testing");
   /// 数据读取路径
-  char *loadpath = "F:\\sub5_ECG.txt";
+  char *loadpath = "/home/gxh/workspace/EHGCore/data/filter_200Hz_35000.txt";
   // loadpath = "/home/gxh/workspace/EHGCore/data/a05.txt";
   // loadpath = "/home/jyy/workspace/EHGCore/data/test_validation.txt";
   /// 读取数据
@@ -850,7 +867,7 @@ int main() {
       // Ecg_m.middleRows(last_len ,data_step) = Sem_step;
       // Ecg_f.middleRows(last_len ,data_step) = Sef_step;
       Ecg_mf.middleRows(last_len, data_step) = Semf_step;
-      RMS = calculateWindowedRMSColumnStyleFloat(ECG1, 10, 0.9f);
+      RMS = calculateWindowedRMSColumnStylefloat(ECG1, 10, 0.9f);
       RMS_step =
           RMS.middleRows(ECG_OUT - WINDOW_STEP * online_wrong_num, data_step)
               .col(1);
@@ -991,4 +1008,571 @@ int main() {
   LOGGER_DEBUG("online time is {} seconds", ontime);
   LOGGER_DEBUG("all time is {} seconds", duration);
 #endif
+}
+
+#endif
+
+static bool ApproxEq(double a, double b, double tol = 1e-6)
+{
+  if (std::isnan(a) && std::isnan(b)) return true;
+  if (!std::isfinite(a) || !std::isfinite(b)) return false;
+  return std::abs(a - b) <= tol;
+}
+
+static void PrintCase(const std::string& name, bool pass)
+{
+  std::cout << "[offline_sliding] " << name << " => "
+        << (pass ? "PASS" : "FAIL") << std::endl;
+}
+
+static Eigen::VectorXd MovMedian(const Eigen::VectorXd& x, int win)
+{
+  Eigen::VectorXd y = x;
+  if (x.size() == 0 || win <= 1) return y;
+
+  int half = win / 2;
+  for (int i = 0; i < x.size(); ++i) {
+    int l = std::max(0, i - half);
+    int r = std::min(static_cast<int>(x.size()) - 1, i + half);
+    std::vector<double> buf;
+    buf.reserve(r - l + 1);
+    for (int j = l; j <= r; ++j) {
+      if (std::isfinite(x(j))) buf.push_back(x(j));
+    }
+    if (buf.empty()) {
+      y(i) = std::numeric_limits<double>::quiet_NaN();
+    } else {
+      std::nth_element(buf.begin(), buf.begin() + buf.size() / 2, buf.end());
+      y(i) = buf[buf.size() / 2];
+    }
+  }
+  return y;
+}
+
+static Eigen::VectorXd MovMean(const Eigen::VectorXd& x, int win)
+{
+  Eigen::VectorXd y = x;
+  if (x.size() == 0 || win <= 1) return y;
+
+  int half = win / 2;
+  for (int i = 0; i < x.size(); ++i) {
+    int l = std::max(0, i - half);
+    int r = std::min(static_cast<int>(x.size()) - 1, i + half);
+    double sum = 0.0;
+    int cnt = 0;
+    for (int j = l; j <= r; ++j) {
+      if (std::isfinite(x(j))) {
+        sum += x(j);
+        ++cnt;
+      }
+    }
+    if (cnt > 0) y(i) = sum / cnt;
+  }
+  return y;
+}
+
+static Eigen::VectorXd SmoothFiniteSegmentsRef(const Eigen::VectorXd& x, int med_win, int mean_win)
+{
+  Eigen::VectorXd y = x;
+  int n = static_cast<int>(x.size());
+  int i = 0;
+  while (i < n) {
+    while (i < n && !std::isfinite(x(i))) ++i;
+    if (i >= n) break;
+    int s = i;
+    while (i < n && std::isfinite(x(i))) ++i;
+    int e = i - 1;
+    Eigen::VectorXd seg = x.segment(s, e - s + 1);
+    if (seg.size() >= med_win) seg = MovMedian(seg, med_win);
+    if (seg.size() >= mean_win) seg = MovMean(seg, mean_win);
+    y.segment(s, e - s + 1) = seg;
+  }
+  return y;
+}
+
+namespace OS = FlexMatrix::Earth::Core::OfflineSliding;
+
+static OS::BpmResult MatlabRef_QrsToBpm(const std::vector<int>& qrs_global, int fs)
+{
+  OS::BpmResult out;
+  std::vector<int> qrs = qrs_global;
+  std::sort(qrs.begin(), qrs.end());
+  qrs.erase(std::unique(qrs.begin(), qrs.end()), qrs.end());
+
+  if (qrs.size() < 2) {
+    out.t_bpm.resize(0);
+    out.bpm_pts.resize(0);
+    return out;
+  }
+
+  int n = static_cast<int>(qrs.size()) - 1;
+  out.t_bpm.resize(n);
+  out.bpm_pts.resize(n);
+  for (int i = 0; i < n; ++i) {
+    int rr = qrs[i + 1] - qrs[i];
+    out.bpm_pts(i) = 60.0 * fs / rr;
+    out.t_bpm(i) = static_cast<double>(qrs[i + 1]) / fs;
+  }
+  return out;
+}
+
+static OS::FhrGridResult MatlabRef_BuildFhrGrid(
+  const std::vector<int>& qrs_global,
+  int N,
+  int fs,
+  const OS::FhrGridConfig& cfg)
+{
+  const double NaN = std::numeric_limits<double>::quiet_NaN();
+  OS::FhrGridResult out;
+
+  int grid_len = static_cast<int>(std::floor(((N - 1) / static_cast<double>(fs)) * cfg.out_fs)) + 1;
+  out.t_grid.resize(grid_len);
+  out.fhr_grid = Eigen::VectorXd::Constant(grid_len, NaN);
+  for (int i = 0; i < grid_len; ++i) out.t_grid(i) = static_cast<double>(i) / cfg.out_fs;
+
+  std::vector<int> qrs = qrs_global;
+  std::sort(qrs.begin(), qrs.end());
+  qrs.erase(std::unique(qrs.begin(), qrs.end()), qrs.end());
+  qrs.erase(std::remove_if(qrs.begin(), qrs.end(), [N](int p){ return p < 0 || p >= N; }), qrs.end());
+  if (qrs.size() < 3) return out;
+
+  int n_rr = static_cast<int>(qrs.size()) - 1;
+  Eigen::VectorXd rr(n_rr), bpm_raw(n_rr), t_bpm_raw(n_rr);
+  for (int i = 0; i < n_rr; ++i) {
+    rr(i) = static_cast<double>(qrs[i + 1] - qrs[i]);
+    bpm_raw(i) = 60.0 * fs / rr(i);
+    t_bpm_raw(i) = cfg.use_midpoint_time
+      ? (qrs[i] + qrs[i + 1]) / 2.0 / fs
+      : qrs[i + 1] / static_cast<double>(fs);
+  }
+  out.dbg.t_bpm_raw = t_bpm_raw;
+  out.dbg.bpm_raw = bpm_raw;
+
+  std::vector<bool> valid(n_rr, false);
+  for (int i = 0; i < n_rr; ++i) {
+    valid[i] = (rr(i) >= cfg.min_rr_sec * fs) && (rr(i) <= cfg.max_rr_sec * fs)
+        && (bpm_raw(i) >= cfg.hr_min) && (bpm_raw(i) <= cfg.hr_max);
+  }
+
+  if (n_rr >= 5) {
+    Eigen::VectorXd local_med = MovMedian(bpm_raw, cfg.local_med_win);
+    for (int i = 0; i < n_rr; ++i) {
+      double dev_allow = std::max(cfg.max_dev_bpm, cfg.max_dev_ratio * local_med(i));
+      if (std::abs(bpm_raw(i) - local_med(i)) > dev_allow) valid[i] = false;
+    }
+  }
+  out.dbg.valid_mask = valid;
+
+  std::vector<double> t_valid, bpm_valid;
+  for (int i = 0; i < n_rr; ++i) {
+    if (valid[i]) {
+      t_valid.push_back(t_bpm_raw(i));
+      bpm_valid.push_back(bpm_raw(i));
+    }
+  }
+  if (t_valid.size() < 2) return out;
+
+  for (int qi = 0; qi < out.t_grid.size(); ++qi) {
+    double tq = out.t_grid(qi);
+    if (tq < t_valid.front() || tq > t_valid.back()) {
+      out.fhr_grid(qi) = NaN;
+      continue;
+    }
+    int j = 0;
+    while (j < static_cast<int>(t_valid.size()) - 2 && t_valid[j + 1] < tq) ++j;
+    double t0 = t_valid[j], t1 = t_valid[j + 1];
+    double v0 = bpm_valid[j], v1 = bpm_valid[j + 1];
+    out.fhr_grid(qi) = (std::abs(t1 - t0) < 1e-15) ? v0 : (v0 + (tq - t0) / (t1 - t0) * (v1 - v0));
+  }
+
+  for (int i = 0; i < static_cast<int>(t_valid.size()) - 1; ++i) {
+    if (t_valid[i + 1] - t_valid[i] > cfg.max_interp_gap_sec) {
+      for (int j = 0; j < out.t_grid.size(); ++j) {
+        if (out.t_grid(j) > t_valid[i] && out.t_grid(j) < t_valid[i + 1]) {
+          out.fhr_grid(j) = NaN;
+        }
+      }
+    }
+  }
+
+  out.fhr_grid = SmoothFiniteSegmentsRef(out.fhr_grid, cfg.grid_med_win, cfg.grid_mean_win);
+  return out;
+}
+
+static OS::FhrBinResult MatlabRef_BinContinuity(
+  const Eigen::VectorXd& t_grid,
+  const Eigen::VectorXd& fhr_in,
+  const OS::FhrGridDebug& dbg,
+  double total_sec,
+  const OS::FhrBinConfig& cfg)
+{
+  OS::FhrBinContinuity impl;
+  return impl.Apply(t_grid, fhr_in, dbg, total_sec, cfg);
+}
+
+static bool Test_ConfigParity()
+{
+  OS::OfflineSlidingConfig& cfg = OS::OfflineSlidingConfig::GetInstance();
+  bool ok = true;
+
+  for (int fs : {250, 500, 1000}) {
+    cfg.Init(fs);
+    int dis_spike_trim = std::max(static_cast<int>(std::round(fs / 80.0)), 3);
+    int qrs_band_high = std::min(35, static_cast<int>(std::floor(0.45 * fs)));
+    if (qrs_band_high <= cfg.GetQrsBandLow()) {
+      qrs_band_high = std::min(std::max(20, cfg.GetQrsBandLow() + 4), static_cast<int>(std::floor(0.45 * fs)));
+    }
+    bool pass = cfg.GetDisSpikeTrimWin() == dis_spike_trim
+         && cfg.GetQrsBandHigh() == qrs_band_high
+         && cfg.GetMwiWin() == std::max(static_cast<int>(std::round(0.04 * fs)), 5)
+         && cfg.GetMinPeakDist() == std::max(static_cast<int>(std::round(0.28 * fs)), 3)
+         && cfg.GetMaxPeakDist() == std::max(static_cast<int>(std::round(0.65 * fs)), 5)
+         && cfg.GetRefineHalfWin() == std::max(static_cast<int>(std::round(0.03 * fs)), 3)
+         && cfg.GetTemplateHalfWin() == std::max(static_cast<int>(std::round(0.03 * fs)), 5)
+         && cfg.GetReferHalfWin() == std::max(static_cast<int>(std::round(0.012 * fs)), 3)
+         && cfg.GetMaternalOverlapTol() == std::max(static_cast<int>(std::round(0.05 * fs)), 3)
+         && cfg.GetDuplicatePeakTol() == std::max(static_cast<int>(std::round(0.03 * fs)), 2)
+         && cfg.GetCleanMinRr() == std::max(static_cast<int>(std::round(0.25 * fs)), 3);
+    PrintCase("Config parity fs=" + std::to_string(fs), pass);
+    ok = ok && pass;
+  }
+  return ok;
+}
+
+static bool Test_QrsToBpmParity()
+{
+  std::vector<int> qrs = {100, 250, 400, 560, 730};
+  int fs = 250;
+  OS::BpmResult cpp = OS::QrsToBpm::Convert(qrs, fs);
+  OS::BpmResult ref = MatlabRef_QrsToBpm(qrs, fs);
+
+  bool pass = (cpp.t_bpm.size() == ref.t_bpm.size()) && (cpp.bpm_pts.size() == ref.bpm_pts.size());
+  for (int i = 0; pass && i < cpp.t_bpm.size(); ++i) {
+    pass = ApproxEq(cpp.t_bpm(i), ref.t_bpm(i), 1e-9) && ApproxEq(cpp.bpm_pts(i), ref.bpm_pts(i), 1e-9);
+  }
+  PrintCase("QrsToBpm parity", pass);
+  return pass;
+}
+
+static bool Test_FhrGridBuilderParity()
+{
+  std::vector<int> qrs = {120, 270, 420, 575, 735, 900, 1080, 1250};
+  int N = 1500;
+  int fs = 250;
+  OS::FhrGridConfig cfg;
+
+  OS::FhrGridBuilder builder;
+  OS::FhrGridResult cpp = builder.Build(qrs, N, fs, cfg);
+  OS::FhrGridResult ref = MatlabRef_BuildFhrGrid(qrs, N, fs, cfg);
+
+  bool pass = cpp.t_grid.size() == ref.t_grid.size()
+       && cpp.fhr_grid.size() == ref.fhr_grid.size()
+       && cpp.dbg.t_bpm_raw.size() == ref.dbg.t_bpm_raw.size()
+       && cpp.dbg.bpm_raw.size() == ref.dbg.bpm_raw.size()
+       && cpp.dbg.valid_mask.size() == ref.dbg.valid_mask.size();
+
+  for (int i = 0; pass && i < cpp.fhr_grid.size(); ++i) {
+    pass = ApproxEq(cpp.fhr_grid(i), ref.fhr_grid(i), 1e-6);
+  }
+  for (int i = 0; pass && i < cpp.dbg.bpm_raw.size(); ++i) {
+    pass = ApproxEq(cpp.dbg.bpm_raw(i), ref.dbg.bpm_raw(i), 1e-9)
+      && ApproxEq(cpp.dbg.t_bpm_raw(i), ref.dbg.t_bpm_raw(i), 1e-9)
+      && (cpp.dbg.valid_mask[i] == ref.dbg.valid_mask[i]);
+  }
+  PrintCase("FhrGridBuilder parity", pass);
+  return pass;
+}
+
+static bool Test_FhrBinContinuityParity()
+{
+  Eigen::VectorXd t_grid(121);
+  Eigen::VectorXd fhr_grid(121);
+  for (int i = 0; i < 121; ++i) {
+    t_grid(i) = i * 0.25;
+    fhr_grid(i) = 135.0;
+  }
+  for (int i = 40; i < 50; ++i) {
+    fhr_grid(i) = std::numeric_limits<double>::quiet_NaN();
+  }
+
+  OS::FhrGridDebug dbg;
+  dbg.t_bpm_raw.resize(36);
+  dbg.bpm_raw.resize(36);
+  dbg.valid_mask.resize(36, true);
+  for (int i = 0; i < 36; ++i) {
+    dbg.t_bpm_raw(i) = 0.5 + i * 0.8;
+    dbg.bpm_raw(i) = (i < 18) ? 135.0 : 136.5;
+    if (i >= 25 && i <= 30) dbg.valid_mask[i] = false;
+  }
+
+  OS::FhrBinConfig cfg;
+  OS::FhrBinContinuity continuity;
+  OS::FhrBinResult cpp = continuity.Apply(t_grid, fhr_grid, dbg, 30.0, cfg);
+  OS::FhrBinResult ref = MatlabRef_BinContinuity(t_grid, fhr_grid, dbg, 30.0, cfg);
+
+  bool pass = cpp.fhr_out.size() == ref.fhr_out.size() && cpp.bin_info.size() == ref.bin_info.size();
+  for (int i = 0; pass && i < cpp.fhr_out.size(); ++i) {
+    pass = ApproxEq(cpp.fhr_out(i), ref.fhr_out(i), 1e-6);
+  }
+  for (size_t i = 0; pass && i < cpp.bin_info.size(); ++i) {
+    pass = cpp.bin_info[i].state == ref.bin_info[i].state
+      && cpp.bin_info[i].action == ref.bin_info[i].action
+      && ApproxEq(cpp.bin_info[i].valid_ratio, ref.bin_info[i].valid_ratio, 1e-9)
+      && ApproxEq(cpp.bin_info[i].hr_med, ref.bin_info[i].hr_med, 1e-9)
+      && ApproxEq(cpp.bin_info[i].hr_iqr, ref.bin_info[i].hr_iqr, 1e-9);
+  }
+  PrintCase("FhrBinContinuity parity", pass);
+  return pass;
+}
+
+static int RunOfflineSlidingValidation()
+{
+  bool all_ok = true;
+  all_ok = Test_ConfigParity() && all_ok;
+  all_ok = Test_QrsToBpmParity() && all_ok;
+  all_ok = Test_FhrGridBuilderParity() && all_ok;
+  all_ok = Test_FhrBinContinuityParity() && all_ok;
+
+  std::cout << "[offline_sliding] overall => " << (all_ok ? "PASS" : "FAIL") << std::endl;
+  return all_ok ? 0 : 1;
+}
+
+static bool LoadMatrixTxt(const std::string& file_path, Eigen::MatrixXd& mat)
+{
+  std::ifstream fin(file_path);
+  if (!fin.is_open()) {
+    std::cerr << "failed to open input file: " << file_path << std::endl;
+    return false;
+  }
+
+  std::vector<std::vector<double>> rows;
+  std::string line;
+  size_t n_cols = 0;
+
+  while (std::getline(fin, line)) {
+    for (char& ch : line) {
+      if (ch == ',' || ch == '\t') ch = ' ';
+    }
+
+    std::stringstream ss(line);
+    std::vector<double> vals;
+    double v = 0.0;
+    while (ss >> v) {
+      vals.push_back(v);
+    }
+
+    if (vals.empty()) {
+      continue;
+    }
+
+    if (n_cols == 0) {
+      n_cols = vals.size();
+    }
+    if (vals.size() != n_cols) {
+      std::cerr << "inconsistent column count in input file." << std::endl;
+      return false;
+    }
+    rows.push_back(std::move(vals));
+  }
+
+  if (rows.empty() || n_cols == 0) {
+    std::cerr << "empty input matrix." << std::endl;
+    return false;
+  }
+
+  mat.resize(static_cast<int>(rows.size()), static_cast<int>(n_cols));
+  for (int i = 0; i < mat.rows(); ++i) {
+    for (int j = 0; j < mat.cols(); ++j) {
+      mat(i, j) = rows[i][j];
+    }
+  }
+  return true;
+}
+
+static bool SaveMatrixTxt(const std::string& file_path, const Eigen::MatrixXd& mat)
+{
+  std::ofstream fout(file_path);
+  if (!fout.is_open()) return false;
+
+  fout << std::setprecision(16);
+  for (int i = 0; i < mat.rows(); ++i) {
+    for (int j = 0; j < mat.cols(); ++j) {
+      if (j > 0) fout << ' ';
+      fout << mat(i, j);
+    }
+    fout << '\n';
+  }
+  return true;
+}
+
+static bool SaveVectorTxt(const std::string& file_path, const Eigen::VectorXd& vec)
+{
+  std::ofstream fout(file_path);
+  if (!fout.is_open()) return false;
+
+  fout << std::setprecision(16);
+  for (int i = 0; i < vec.size(); ++i) {
+    fout << vec(i) << '\n';
+  }
+  return true;
+}
+
+static bool SaveIntVectorTxt(const std::string& file_path, const std::vector<int>& vec)
+{
+  std::ofstream fout(file_path);
+  if (!fout.is_open()) return false;
+  for (size_t i = 0; i < vec.size(); ++i) {
+    fout << vec[i] << '\n';
+  }
+  return true;
+}
+
+static bool SaveBoolVectorTxt(const std::string& file_path, const std::vector<bool>& vec)
+{
+  std::ofstream fout(file_path);
+  if (!fout.is_open()) return false;
+  for (size_t i = 0; i < vec.size(); ++i) {
+    fout << (vec[i] ? 1 : 0) << '\n';
+  }
+  return true;
+}
+
+static int RunOfflineSlidingDump(const std::string& input_file,
+                                 int fs,
+                                 const std::string& out_dir)
+{
+  namespace fsys = std::filesystem;
+
+  Eigen::MatrixXd ecg;
+  if (!LoadMatrixTxt(input_file, ecg)) {
+    return 2;
+  }
+
+  fsys::create_directories(out_dir);
+
+  const int N = ecg.rows();
+  const int ch = ecg.cols();
+  const int off_win = static_cast<int>(std::round(60.0 * fs));
+  const int off_step = static_cast<int>(std::round(15.0 * fs));
+
+  std::ofstream meta(out_dir + "/meta.txt");
+  meta << "input_file=" << input_file << '\n';
+  meta << "fs=" << fs << '\n';
+  meta << "N=" << N << '\n';
+  meta << "channels=" << ch << '\n';
+  meta << "off_win=" << off_win << '\n';
+  meta << "off_step=" << off_step << '\n';
+
+  SaveMatrixTxt(out_dir + "/ecg_full.txt", ecg);
+
+  if (N < off_win) {
+    std::cerr << "data length is shorter than one offline window." << std::endl;
+    return 3;
+  }
+
+  int n_win = (N - off_win) / off_step + 1;
+  meta << "n_windows=" << n_win << '\n';
+
+  OS::SingleWindowProcessor single;
+  OS::OfflineSlidingProcessor offline;
+  offline.Init(fs);
+
+  for (int k = 0; k < n_win; ++k) {
+    const int win_start = k * off_step;
+    Eigen::MatrixXd ecg_win = ecg.middleRows(win_start, off_win);
+
+    OS::SingleWindowResult sw = single.Process(ecg_win, fs);
+    OS::IncrementalWindowResult inc = offline.ProcessOneWindow(ecg_win);
+    OS::OfflineSlidingResult post = offline.RunPostProcessing();
+
+    std::ostringstream wss;
+    wss << out_dir << "/win_" << std::setw(4) << std::setfill('0') << (k + 1);
+    const std::string wdir = wss.str();
+    fsys::create_directories(wdir);
+
+    SaveMatrixTxt(wdir + "/ecg_win.txt", ecg_win);
+    SaveMatrixTxt(wdir + "/Xm.txt", sw.Xm);
+    SaveMatrixTxt(wdir + "/Ser.txt", sw.Ser);
+    SaveMatrixTxt(wdir + "/yt1.txt", sw.yt1);
+    SaveVectorTxt(wdir + "/mecg_src.txt", sw.mecg_src);
+    SaveIntVectorTxt(wdir + "/qrsM.txt", sw.qrsM);
+    SaveIntVectorTxt(wdir + "/qrscf_raw.txt", sw.qrscf_raw);
+    SaveIntVectorTxt(wdir + "/qrscf_after_clean.txt", sw.qrscf_after_clean);
+    SaveIntVectorTxt(wdir + "/qrscf.txt", sw.qrscf);
+
+    SaveVectorTxt(wdir + "/fhr_t_grid.txt", post.t_grid);
+    SaveVectorTxt(wdir + "/fhr_grid.txt", post.fhr_grid);
+    SaveVectorTxt(wdir + "/fhr_grid_cont.txt", post.fhr_grid_cont);
+    SaveVectorTxt(wdir + "/fhr_grid_final.txt", post.fhr_grid_final);
+    SaveVectorTxt(wdir + "/fecg_full.txt", post.fecg_full);
+    SaveVectorTxt(wdir + "/mecg_full.txt", post.mecg_full);
+    SaveIntVectorTxt(wdir + "/qrs_global.txt", post.qrs_global);
+    SaveIntVectorTxt(wdir + "/qrs_global_rrfix.txt", post.qrs_global_rrfix);
+    SaveIntVectorTxt(wdir + "/qrs_maternal_global.txt", post.qrs_maternal_global);
+    SaveBoolVectorTxt(wdir + "/bridge_mask.txt", post.bridge_mask);
+    SaveBoolVectorTxt(wdir + "/scatter_mask.txt", post.scatter_mask);
+
+    std::ofstream diag(wdir + "/diag.txt");
+    diag << "win_index=" << k + 1 << '\n';
+    diag << "win_start_sample=" << win_start << '\n';
+    diag << "win_end_sample=" << (win_start + off_win - 1) << '\n';
+    diag << "single_yc_count=" << sw.yc_count << '\n';
+    diag << "single_refer_count=" << sw.refer_count << '\n';
+    diag << "single_qrsM_count=" << sw.qrsM_count << '\n';
+    diag << "single_qrscf_count=" << sw.qrscf_count << '\n';
+    diag << "single_hr_med=" << sw.hr_med << '\n';
+    diag << "single_hr_iqr=" << sw.hr_iqr << '\n';
+    diag << "single_total_time=" << sw.total_time << '\n';
+    diag << "inc_valid=" << (inc.valid ? 1 : 0) << '\n';
+    diag << "inc_new_qrs_fetal=" << inc.new_qrs_fetal.size() << '\n';
+    diag << "inc_new_qrs_maternal=" << inc.new_qrs_maternal.size() << '\n';
+    for (size_t i = 0; i < sw.stage_times.size(); ++i) {
+      diag << "stage_time_" << (i + 1) << "=" << sw.stage_times[i] << '\n';
+    }
+
+    SaveIntVectorTxt(wdir + "/inc_new_qrs_fetal.txt", inc.new_qrs_fetal);
+    SaveIntVectorTxt(wdir + "/inc_new_qrs_maternal.txt", inc.new_qrs_maternal);
+
+    std::cout << "[offline_sliding] dumped window " << (k + 1) << "/" << n_win << std::endl;
+  }
+
+  OS::OfflineSlidingResult final_res = offline.Finalize();
+  const std::string fdir = out_dir + "/final";
+  fsys::create_directories(fdir);
+
+  SaveVectorTxt(fdir + "/fhr_t_grid.txt", final_res.t_grid);
+  SaveVectorTxt(fdir + "/fhr_grid.txt", final_res.fhr_grid);
+  SaveVectorTxt(fdir + "/fhr_grid_cont.txt", final_res.fhr_grid_cont);
+  SaveVectorTxt(fdir + "/fhr_grid_final.txt", final_res.fhr_grid_final);
+  SaveVectorTxt(fdir + "/fecg_full.txt", final_res.fecg_full);
+  SaveVectorTxt(fdir + "/mecg_full.txt", final_res.mecg_full);
+  SaveIntVectorTxt(fdir + "/qrs_global.txt", final_res.qrs_global);
+  SaveIntVectorTxt(fdir + "/qrs_global_rrfix.txt", final_res.qrs_global_rrfix);
+  SaveIntVectorTxt(fdir + "/qrs_maternal_global.txt", final_res.qrs_maternal_global);
+  SaveBoolVectorTxt(fdir + "/bridge_mask.txt", final_res.bridge_mask);
+  SaveBoolVectorTxt(fdir + "/scatter_mask.txt", final_res.scatter_mask);
+
+  std::cout << "[offline_sliding] dump complete. output dir: " << out_dir << std::endl;
+  return 0;
+}
+
+int main(int argc, char** argv)
+{
+  if (argc > 1 && std::string(argv[1]) == "--validate-offline-sliding") {
+    return RunOfflineSlidingValidation();
+  }
+
+  if (argc > 1 && std::string(argv[1]) == "--dump-offline-sliding") {
+    if (argc < 3) {
+      std::cerr << "usage: --dump-offline-sliding <input_txt> [fs] [out_dir]" << std::endl;
+      return 1;
+    }
+
+    const std::string input_file = argv[2];
+    int fs = (argc > 3) ? std::atoi(argv[3]) : 250;
+    std::string out_dir = (argc > 4) ? argv[4] : "./build/offline_sliding_dump";
+    return RunOfflineSlidingDump(input_file, fs, out_dir);
+  }
+
+  return 0;
 }

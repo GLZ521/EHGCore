@@ -6,12 +6,14 @@
 #include "EHGFeature.h"
 #include "model/TrainedParametersModel.h"
 #include "qrs_waveform.h"
+#include "core/hr/offline_sliding/qrs/SourceDeduplicator.h"
 #include <mutex>
 #include <vector>
 #include <string>
 #include <fstream>
 #include "core/etoco/ActivationImager.h"
 #include "core/etoco/UcDetector.h"
+#include "core/hr/offline_sliding/OfflineSlidingProcessor.h"
 #pragma once
 
 namespace FlexMatrix::Earth::Core{
@@ -33,22 +35,45 @@ public:
         f_min = lower ;
     } 
 
-    int Training(const Eigen::MatrixXf &signals)  ;
-    int Inference(const Eigen::MatrixXf &signals,EHGFeature &feature) ;
-    void Montage(EHGFeature &feature,float &mhr,float &fhr);
-    void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
+    int Training(const Eigen::MatrixXd &signals, int fs)  ;
+
+    /// 增量模式: 初始化 + 处理第一个窗口 (流式, 无需预知总长度)
+    int InitAndProcessFirstWindow(const Eigen::MatrixXd& first_window, int fs);
+
+    /// 增量模式: 逐窗推理（每4窗自动运行 Part B 并填充 feature）
+    int Inference(const Eigen::MatrixXd& ecg_win, EHGFeature& feature);
+
+    /// 增量模式: 最终输出
+    int Finalize(EHGFeature& feature);
+    // int Inference(const Eigen::MatrixXf &signals,EHGFeature &feature) ;
+    // void Montage(EHGFeature &feature,float &mhr,float &fhr);
+    // void rebuild(std::vector<float> &sp_m,std::vector<float> &sp_f,int Length,int EXLen_m,int EXLen_f,int &Next_EXlen_m,int &Next_EXlen_f);
     int Warn(const float &M_max,const float &M_min,const float &f_max,const float &f_min,int &stop_time,Eigen::MatrixXd& contraction_events,std::vector<WaringFeature> &warning_flags);
     int score(std::vector<double> &index_vetor1,int mod,const Eigen::MatrixXd& fmove_events,Eigen::MatrixXd& contraction_events);
 	void reset_for_next_test();
     int GetETOCO(const Eigen::MatrixXf &signals,EHGFeature &feature)  ;
     void Precompute();
+
+    /**
+     * @brief 将 offline-sliding 结果填充到 EHGFeature 中
+     *        替代原有 Montage + rebuild 的输出路径
+     */
+    void PopulateFeatureFromOfflineResult(EHGFeature &feature, int fs);
     // const Eigen::MatrixXf &GetSpatialKernel() const { return spatial_kernel_; }
 
     int DetectFetalMovementDetect(const std::vector<double> &ax,const std::vector<double> &ay,const std::vector<double> &az,
                                  const std::vector<double> &gx,const std::vector<double> &gy,const std::vector<double> &gz);
+
+    using DeduplicateResult = OfflineSliding::DeduplicateResult;
+    DeduplicateResult DeduplicateSources(const Eigen::MatrixXd& sources,
+                                         double corr_th,
+                                         int fs);
     
     EHGCoreHelper();
     bool SetRuntimeFolder(const std::string &runtimeFolder) ;
+
+    // 新增：获取离线处理结果
+    const OfflineSliding::OfflineSlidingResult& GetOfflineResult() const { return offline_result_; }
 private:
    
     EHGCoreConfig &config_ = EHGCoreConfig::GetInstance() ;
@@ -90,6 +115,12 @@ private:
     // Eigen::MatrixXf spatial_kernel_;
     // ActivationImager activation_imager_;
     // UcDetector ucDetector_;
+
+    // 新增成员
+    OfflineSliding::OfflineSlidingProcessor processor_;
+    OfflineSliding::OfflineSlidingResult offline_result_;
+    int inference_count_ = 0;    ///< 已完成的 Inference 窗口计数
+    int incremental_fs_ = 0;    ///< 增量模式下的采样率缓存
 };
 
 }
