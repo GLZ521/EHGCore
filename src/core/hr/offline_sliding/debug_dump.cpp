@@ -1,6 +1,7 @@
 #include "debug_dump.h"
 
 #include <cstdlib>
+#include <string>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -12,20 +13,27 @@ namespace fs = std::filesystem;
 
 namespace DebugDump {
 
-bool Enabled()
-{
-    const char* v = std::getenv("EHG_DUMP");
-    return v != nullptr && v[0] != '\0' && v[0] != '0';
-}
-
-std::string Root()
-{
-    const char* p = std::getenv("EHG_DUMP_ROOT");
-    if (p == nullptr || p[0] == '\0') {
-        return "/tmp/ehg_dump";
+    bool Enabled()
+    {
+        const char* v = std::getenv("OFFLINE_DUMP_DISABLE");
+    
+        if (v != nullptr && v[0] != '\0' && std::string(v) != "0") {
+            return false;
+        }
+    
+        return true;
     }
-    return std::string(p);
-}
+    
+    std::string Root()
+    {
+        const char* p = std::getenv("OFFLINE_DUMP_ROOT");
+    
+        if (p != nullptr && p[0] != '\0') {
+            return std::string(p);
+        }
+    
+        return "./build/offline_sliding_dump/debug";
+    }
 
 void EnsureDir(const std::string& dir)
 {

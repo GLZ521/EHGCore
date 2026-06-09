@@ -15,6 +15,7 @@
 #include "core/hr/offline_sliding/qrs/SourceDeduplicator.h"
 #include "core/hr/offline_sliding/qrs/QrsRrTracker.h"
 #include "core/hr/offline_sliding/qrs/QrsToBpm.h"
+#include "core/hr/offline_sliding/WindowDebugContext.h"
 
 #include <Eigen/Dense>
 
@@ -122,7 +123,16 @@ public:
      * @param fs   Sampling rate (Hz)
      * @return SingleWindowResult
      */
+    
     SingleWindowResult Process(const Eigen::MatrixXd& ecg, int fs);
+    SingleWindowResult Process(const Eigen::MatrixXd& ecg,
+                           int fs,
+                           const WindowDebugContext& debug_ctx);
+    // SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, int fs)
+    // {
+    //     WindowDebugContext ctx;
+    //     return Process(ecg, fs, ctx);
+    // }
 
 private:
     // ============================================================

@@ -14,6 +14,8 @@
 #include "constant.h"
 #include "core/common/logger.h"
 #include "core/hr/offline_sliding/debug_dump.h"
+#include "core/hr/offline_sliding/DebugDumpControl.h"
+
 
 #include <algorithm>
 #include <atomic>
@@ -25,6 +27,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cstdlib>
 
 // NOTE: header/mean.h reuses the same include guard as header/FecgICAf.h,
 // so FecgICAf declaration can be hidden depending on include order.
@@ -89,9 +92,11 @@ auto TimeCall(const std::string& name,
     return ret;
 }
 
+thread_local bool g_single_window_dump_enabled = false;
+thread_local WindowDebugContext g_single_window_debug_ctx;
 bool SingleWindowDumpEnabled()
 {
-    return false;
+    return g_single_window_dump_enabled;
 }
 
 std::vector<int> ToSortedUnique(const std::vector<int>& in)
@@ -524,12 +529,19 @@ std::vector<ReferenceCandidate> PruneGlobalCandidatesWithDebug(
         return x.cast<double>();
     }
 
-std::string LegacyDumpRoot(int fs)
-{
-    std::ostringstream oss;
-    oss << DebugDump::Root() << "/single_window_fs" << fs;
-    return oss.str();
-}
+    std::string LegacyDumpRoot(int fs)
+    {
+        std::ostringstream oss;
+        oss << DebugDump::Root() << "/single_window_fs" << fs;
+    
+        if (g_single_window_debug_ctx.win_id > 0) {
+            oss << "/win_"
+                << std::setw(6) << std::setfill('0')
+                << g_single_window_debug_ctx.win_id;
+        }
+    
+        return oss.str();
+    }
 
 std::vector<int> MatrixXiToVectorInt(const Eigen::MatrixXi& m)
 {
@@ -671,7 +683,21 @@ void DumpMatrixIfEnabled(const std::string& dir,
 
 SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, int fs)
 {
+    WindowDebugContext empty_ctx;
+    return Process(ecg, fs, empty_ctx);
+}
+SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg,int fs,const WindowDebugContext& debug_ctx)
+{
     using clock = std::chrono::steady_clock;
+
+    g_single_window_debug_ctx = debug_ctx;
+
+    if (debug_ctx.win_id > 0) {
+        g_single_window_dump_enabled =
+            DebugDumpControl::ShouldDump(debug_ctx.win_id);
+    } else {
+        g_single_window_dump_enabled = false;
+    }
 
     SingleWindowResult out;
     out.fs = fs;
@@ -681,7 +707,6 @@ SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, in
     if (ecg.size() == 0 || fs <= 0) {
         return out;
     }
-
     OfflineSlidingConfig::GetInstance().Init(fs);
 
     // Normalize to legacy pipeline layout: [N x n_ch].
@@ -698,8 +723,20 @@ SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, in
         return out;
     }
 
+    static std::atomic<unsigned long long> g_call_id{0};
+    const unsigned long long call_id = ++g_call_id;
+    LOGGER_INFO("[SW_DUMP_CTRL] call={} win_id={} t=[{:.3f},{:.3f}) "
+        "sample=[{}, {}) dump_enabled={}",
+        call_id,
+        g_single_window_debug_ctx.win_id,
+        g_single_window_debug_ctx.t_start_sec,
+        g_single_window_debug_ctx.t_end_sec,
+        g_single_window_debug_ctx.start_sample,
+        g_single_window_debug_ctx.end_sample,
+        SingleWindowDumpEnabled() ? 1 : 0);
+    
     const std::string dump_root = LegacyDumpRoot(fs);
-
+    
     if (SingleWindowDumpEnabled()) {
         DebugDump::EnsureDir(dump_root);
         DebugDump::SaveMatrixDouble(ecg_nxc,
@@ -712,25 +749,22 @@ SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, in
         DebugDump::SaveScalarInt(dump_root + "/00_input", "N", N);
         DebugDump::SaveScalarInt(dump_root + "/00_input", "n_ch", n_ch);
     }
-
+    
     Eigen::MatrixXf Xf;
     Eigen::MatrixXf Se;
     Eigen::MatrixXf Xr;
     Eigen::MatrixXf Xm;
     Eigen::MatrixXf z_nxc;
     Eigen::MatrixXf ser_nxs;
-
+    
     Eigen::MatrixXf Qf_f;
     Eigen::MatrixXf wf_f;
-
+    
     Eigen::MatrixXi qrsM_raw;
     int indexm = 0;
-
+    
     std::vector<double> stage_times;
     std::vector<std::string> stage_names;
-
-    static std::atomic<unsigned long long> g_call_id{0};
-    const unsigned long long call_id = ++g_call_id;
 
     const auto finalize = [&](const char* reason) {
         out.stage_names = stage_names;
@@ -782,8 +816,9 @@ SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, in
 
         if (SingleWindowDumpEnabled()) {
             std::ostringstream oss;
-            oss << DebugDump::Root() << "/single_window/call_"
-                << std::setw(6) << std::setfill('0') << call_id;
+            oss << DebugDump::Root() << "/single_window/win_"
+                << std::setw(6) << std::setfill('0')
+                << g_single_window_debug_ctx.win_id;
 
             const std::string dir = oss.str();
 
@@ -791,6 +826,11 @@ SingleWindowResult SingleWindowProcessor::Process(const Eigen::MatrixXd& ecg, in
             DebugDump::SaveScalarInt(dir, "fs", out.fs);
             DebugDump::SaveScalarDouble(dir, "total_time", out.total_time);
             DebugDump::SaveText(dir, "finalize_reason", reason);
+            DebugDump::SaveScalarInt(dir, "win_id", g_single_window_debug_ctx.win_id);
+            DebugDump::SaveScalarInt(dir, "start_sample", g_single_window_debug_ctx.start_sample);
+            DebugDump::SaveScalarInt(dir, "end_sample", g_single_window_debug_ctx.end_sample);
+            DebugDump::SaveScalarDouble(dir, "t_start_sec", g_single_window_debug_ctx.t_start_sec);
+            DebugDump::SaveScalarDouble(dir, "t_end_sec", g_single_window_debug_ctx.t_end_sec);
 
             std::ostringstream ts;
             ts << std::setprecision(16);

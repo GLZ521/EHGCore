@@ -63,8 +63,8 @@ void xcorr(const MatrixXf &x0, const MatrixXf &y0, MatrixXf &out, int option) {
                                       FFTW_ESTIMATE);
     fftw_execute(plan);
     fftw_destroy_plan(plan);
-    MatrixXcd y_temp(m2, 1);
-    y_temp.real() = y11.cwiseAbs2().real();
+    MatrixXcd y_temp = MatrixXcd::Zero(m2, 1);
+    y_temp.real() = y11.cwiseAbs2();
     y_temp.imag().setZero();
     //        LOGGER_DEBUG("ytemp:: "<<y_temp);
     MatrixXcd R1(m2, 1);
@@ -227,7 +227,7 @@ void cfica(const MatrixXf &x, const MatrixXf &refer, int fs, MatrixXf &wout,
   float thr2 = r0.array().square().mean();
   float scalar = thr2;
 
-    MatrixXr gdg2 = MatrixXr::Zero(x.rows(), 1);
+    MatrixXf gdg2 = MatrixXf::Zero(x.rows(), 1);
 
   int len = y.cols();
   std::vector<float> tkt_a(len);

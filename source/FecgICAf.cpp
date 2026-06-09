@@ -1,6 +1,6 @@
 #include "FecgICAf.h"
 #include "core/common/logger.h"
-#include "core/hr/offline_sliding/NumericTypes.h"
+
 
 #include <Eigen/Dense>
 #include <cmath>
@@ -14,28 +14,32 @@
 #include <vector>
 
 using Eigen::Ref;
-using namespace OfflineSliding; // Real, MatrixXr, VectorXr
+
 
 // 来自 FecgICAm.cpp，公共头声明
 void SetFpDeIcaDumpContextForDebug(const std::string& context);
 
 // cosh/kurt ICA 接口扩展
-void coshFpDeIca(const MatrixXr X,
-                  Ref<MatrixXr> ica,
+void coshFpDeIca(const MatrixXf X,
+                  Ref<MatrixXf> ica,
                   int& cerr,
-                  MatrixXr* W_columns_out,
-                  MatrixXr* W_transpose_out,
-                  MatrixXr* w_init_out);
+                  MatrixXf* W_columns_out,
+                  MatrixXf* W_transpose_out,
+                  MatrixXf* w_init_out);
 
-void kurtFpDeIca(const MatrixXr X,
-                  Ref<MatrixXr> ica,
+void kurtFpDeIca(const MatrixXf X,
+                  Ref<MatrixXf> ica,
                   int& cerr,
-                  MatrixXr* W_columns_out,
-                  MatrixXr* W_transpose_out,
-                  MatrixXr* w_init_out);
+                  MatrixXf* W_columns_out,
+                  MatrixXf* W_transpose_out,
+                  MatrixXf* w_init_out);
 
 namespace {
-
+    static bool IsIcaDumpPrintEnabled()
+    {
+        const char* v = std::getenv("EHG_ICA_DUMP_PRINT");
+        return v != nullptr && v[0] != '\0' && std::string(v) != "0";
+    }
 // ------------------ 环境 & dump ------------------
 bool IsEnvEnabled(const char* key)
 {
@@ -56,17 +60,25 @@ void EnsureDirIca(const std::string& dir)
     if (!IsIcaDumpEnabled()) return;
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
-    if (ec) std::cerr << "[ICA_DUMP] failed to create dir: " << dir << ", error=" << ec.message() << "\n";
+    if (ec && IsIcaDumpPrintEnabled()) {
+        std::cerr << "[ICA_DUMP] failed to create dir: "
+                  << dir << ", error=" << ec.message() << "\n";
+    }
 }
 
-void SaveMatrixCsvIcaF(const MatrixXr& matrix,
+void SaveMatrixCsvIcaF(const MatrixXf& matrix,
                        const std::string& dir,
                        const std::string& name)
 {
     if (!IsIcaDumpEnabled()) return;
     EnsureDirIca(dir);
     std::ofstream file(dir + "/" + name + ".csv");
-    if (!file.is_open()) { std::cerr << "[ICA_DUMP] cannot open " << name << "\n"; return; }
+    if (!file.is_open()) {
+        if (IsIcaDumpPrintEnabled()) {
+            std::cerr << "[ICA_DUMP] cannot open " << name << "\n";
+        }
+        return;
+    }
     file << std::setprecision(17);
     for (int i = 0; i < matrix.rows(); ++i) {
         for (int j = 0; j < matrix.cols(); ++j) {
@@ -77,14 +89,19 @@ void SaveMatrixCsvIcaF(const MatrixXr& matrix,
     }
 }
 
-void SaveVectorCsvIcaF(const VectorXr& vec,
+void SaveVectorCsvIcaF(const VectorXf& vec,
                        const std::string& dir,
                        const std::string& name)
 {
     if (!IsIcaDumpEnabled()) return;
     EnsureDirIca(dir);
     std::ofstream file(dir + "/" + name + ".csv");
-    if (!file.is_open()) { std::cerr << "[ICA_DUMP] cannot open " << name << "\n"; return; }
+    if (!file.is_open()) {
+        if (IsIcaDumpPrintEnabled()) {
+            std::cerr << "[ICA_DUMP] cannot open " << name << "\n";
+        }
+        return;
+    }
     file << std::setprecision(17);
     for (int i = 0; i < vec.size(); ++i) file << vec(i) << "\n";
 }
@@ -96,32 +113,37 @@ void SaveTextIcaF(const std::string& dir,
     if (!IsIcaDumpEnabled()) return;
     EnsureDirIca(dir);
     std::ofstream file(dir + "/" + name + ".txt");
-    if (!file.is_open()) { std::cerr << "[ICA_DUMP] cannot open " << name << "\n"; return; }
+    if (!file.is_open()) {
+        if (IsIcaDumpPrintEnabled()) {
+            std::cerr << "[ICA_DUMP] cannot open " << name << "\n";
+        }
+        return;
+    }
     file << text;
 }
 
 std::string MakeFecgICAfDumpDir() { return GetIcaDumpRoot() + "/FecgICAf/active"; }
 
 // ------------------ 数据标准化 ------------------
-MatrixXr NormalizeColumnsLikeMatlabStd(const Ref<const MatrixXr>& Xe,
-                                       VectorXr& col_mean,
-                                       VectorXr& col_std)
+MatrixXf NormalizeColumnsLikeMatlabStd(const Ref<const MatrixXf>& Xe,
+                                       VectorXf& col_mean,
+                                       VectorXf& col_std)
 {
     const int ndt = Xe.rows();
     const int ns  = Xe.cols();
-    MatrixXr X(ndt, ns);
+    MatrixXf X(ndt, ns);
     col_mean.resize(ns);
     col_std.resize(ns);
 
     for (int c = 0; c < ns; ++c) {
-        Real sum = 0.0;
+        float sum = 0.0;
         for (int r = 0; r < ndt; ++r) sum += Xe(r, c);
-        Real mean = sum / Real(ndt);
+        float mean = sum / float(ndt);
         col_mean(c) = mean;
 
-        Real ss = 0.0;
-        for (int r = 0; r < ndt; ++r) { Real d = Xe(r,c)-mean; ss += d*d; }
-        Real sd = (ndt > 1) ? std::sqrt(ss/Real(ndt-1)) : 0.0;
+        float ss = 0.0;
+        for (int r = 0; r < ndt; ++r) { float d = Xe(r,c)-mean; ss += d*d; }
+        float sd = (ndt > 1) ? std::sqrt(ss/float(ndt-1)) : 0.0;
         col_std(c) = sd;
 
         if (!std::isfinite(sd) || std::abs(sd) < 1e-12) {
@@ -134,7 +156,7 @@ MatrixXr NormalizeColumnsLikeMatlabStd(const Ref<const MatrixXr>& Xe,
     return X;
 }
 
-void PrintShape(const std::string& name, const MatrixXr& m)
+void PrintShape(const std::string& name, const MatrixXf& m)
 {
     std::printf("[FecgICAf] %s shape = %d x %d\n",
                 name.c_str(),
@@ -145,10 +167,10 @@ void PrintShape(const std::string& name, const MatrixXr& m)
 } // namespace
 
 // ------------------ 主接口 ------------------
-MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
+MatrixXf FecgICAf(const Ref<const MatrixXf>& Xe,
                   int fs,
-                  MatrixXr& Qica,
-                  MatrixXr& wf)
+                  MatrixXf& Qica,
+                  MatrixXf& wf)
 {
     const int ndt = Xe.rows();
     const int ns  = Xe.cols();
@@ -160,12 +182,12 @@ MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
         Qica.resize(0,0);
         wf.resize(0,0);
         SaveTextIcaF(dump_dir, "error", "invalid input\n");
-        return MatrixXr();
+        return MatrixXf();
     }
 
-    VectorXr col_mean, col_std;
-    MatrixXr X_norm = NormalizeColumnsLikeMatlabStd(Xe, col_mean, col_std);
-    MatrixXr X_ica_input = X_norm.transpose().eval();
+    VectorXf col_mean, col_std;
+    MatrixXf X_norm = NormalizeColumnsLikeMatlabStd(Xe, col_mean, col_std);
+    MatrixXf X_ica_input = X_norm.transpose().eval();
 
     SaveMatrixCsvIcaF(Xe, dump_dir, "input_Xe_nxc");
     SaveMatrixCsvIcaF(Xe.transpose().eval(), dump_dir, "input_Xe_raw_transpose");
@@ -177,8 +199,8 @@ MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
     PrintShape("X_norm", X_norm);
     PrintShape("X_ica_input", X_ica_input);
 
-    MatrixXr Se1(ns, ndt);
-    MatrixXr W_columns, W_transpose, w_init;
+    MatrixXf Se1(ns, ndt);
+    MatrixXf W_columns, W_transpose, w_init;
     int cerr = 0, cerr_cosh = 0, used_method = 1;
 
     SetFpDeIcaDumpContextForDebug("FecgICAf_active");
@@ -186,7 +208,7 @@ MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
     std::printf("[FecgICAf] before cosh: X_ica_input shape = %d x %d\n",
                 static_cast<int>(X_ica_input.rows()),
                 static_cast<int>(X_ica_input.cols()));
-
+    SetFpDeIcaDumpScopeForDebug("FecgICAf", "active");
     coshFpDeIca(X_ica_input, Se1, cerr, &W_columns, &W_transpose, &w_init);
     cerr_cosh = cerr;
 
@@ -195,7 +217,7 @@ MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
 
     if (cerr) {
         used_method = 2;
-        MatrixXr W_columns_kurt, W_transpose_kurt, w_init_kurt;
+        MatrixXf W_columns_kurt, W_transpose_kurt, w_init_kurt;
         cerr = 0;
         Se1.setZero();
         std::printf("[FecgICAf] cosh failed, before kurt\n");
@@ -209,7 +231,7 @@ MatrixXr FecgICAf(const Ref<const MatrixXr>& Xe,
 
     Qica.resize(0,0);      // MATLAB 第二输出为空
     wf = W_transpose;       // 输出解混矩阵
-    MatrixXr Ser_nxs = Se1.transpose().eval();
+    MatrixXf Ser_nxs = Se1.transpose().eval();
 
     SaveMatrixCsvIcaF(Se1, dump_dir, "output_Se1_src_by_time");
     SaveMatrixCsvIcaF(Ser_nxs, dump_dir, "output_Ser_nxs");

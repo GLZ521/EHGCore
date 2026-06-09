@@ -4,7 +4,7 @@
  */
 
 #include "core/hr/offline_sliding/qrs/FetalQrsEnhancer.h"
-#include "core/hr/offline_sliding/NumericTypes.h"
+
 #include "utils/FilterUtils.h"
 #include "utils/CustomMath.h"
 
@@ -15,8 +15,7 @@
 #include <algorithm>
 #include <numeric>
 #include <limits>
-using OfflineSliding::Real;
-using OfflineSliding::MatrixXr;
+
 
 DEFAULT_NAMESPACE_BEGIN
 namespace OfflineSliding {
@@ -184,21 +183,21 @@ Eigen::VectorXd FetalQrsEnhancer::BandpassFilter(const Eigen::VectorXd& x, int f
     for (auto& b : b_coeffs) { b /= a0; }
 
     // 转换为 MatrixXf 调用 FilterUtils::FiltFilt
-    MatrixXr b_mat(1, n_coeff);
-    MatrixXr a_mat(1, n_coeff);
+    MatrixXf b_mat(1, n_coeff);
+    MatrixXf a_mat(1, n_coeff);
 
     for (int i = 0; i < n_coeff; ++i) {
-        b_mat(0, i) = static_cast<Real>(b_coeffs[i]);
-        a_mat(0, i) = static_cast<Real>(a_coeffs[i]);
+        b_mat(0, i) = static_cast<float>(b_coeffs[i]);
+        a_mat(0, i) = static_cast<float>(a_coeffs[i]);
     }
     
     const int n_samples = static_cast<int>(x.size());
-    MatrixXr x_mat(1, n_samples);
+    MatrixXf x_mat(1, n_samples);
     for (int i = 0; i < n_samples; ++i) {
-        x_mat(0, i) = static_cast<Real>(x(i));
+        x_mat(0, i) = static_cast<float>(x(i));
     }
 
-    MatrixXr y_mat = FilterUtils::FiltFilt(b_mat, a_mat, x_mat);
+    MatrixXf y_mat = FilterUtils::FiltFilt(b_mat, a_mat, x_mat);
 
     Eigen::VectorXd result(n_samples);
     for (int i = 0; i < n_samples; ++i) {

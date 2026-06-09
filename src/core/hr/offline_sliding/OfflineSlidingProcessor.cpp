@@ -4,6 +4,10 @@
  */
 
 #include "core/hr/offline_sliding/OfflineSlidingProcessor.h"
+#include "core/hr/offline_sliding/DebugDumpControl.h"
+#include "core/hr/offline_sliding/WindowDebugContext.h"
+#include "core/hr/offline_sliding/debug_dump.h"
+
 #include "core/config/EHGCoreConfig.h"
 #include "core/common/logger.h"
 
@@ -16,13 +20,11 @@
 #include <limits>
 #include <chrono>
 #include <sstream>
+#include <iostream>
+#include <iomanip>
 
 DEFAULT_NAMESPACE_BEGIN
 namespace OfflineSliding {
-
-// ============================================================
-//  配置工厂方法 (对应 MATLAB test0423.m 中的 struct 初始化)
-// ============================================================
 
 FhrGridConfig OfflineSlidingProcessor::GetFhrGridConfig()
 {
@@ -1005,6 +1007,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
     }
 
     const int k = win_count_;
+    const int focus_win_id = static_cast<int>(k + 1);
 
     if (ecg_win.rows() != off_win_) {
         LOGGER_ERROR("ProcessOneWindow: ecg_win rows {} != configured off_win {} (win={:.2f}s, step={:.2f}s, fs={})",
@@ -1024,7 +1027,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
     // 1 = 倒数第二个 step：    [off_win - 2*step, off_win - step)
     // 2 = 倒数第三个 step：    [off_win - 3*step, off_win - 2*step)
     // ============================================================
-    constexpr int kOutputDelaySteps = 1;  // 今晚测试：先用 1；再改成 2 对照
+    constexpr int kOutputDelaySteps = 0;  // 今晚测试：先用 1；再改成 2 对照
 
     // 动态增长缓冲区: 确保 fecg_full_ 至少能容纳 win_end_1b 个采样
     if (fecg_full_.size() < win_end_1b) {
@@ -1041,32 +1044,59 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
     }
     N_total_ = static_cast<int>(fecg_full_.size());
 
-    LOGGER_DEBUG("窗 {} | 范围 [{:.2f}, {:.2f}] s | 缓冲长度: {}",
-                 k + 1,
-                 static_cast<double>(win_start_0b) / fs_,
-                 static_cast<double>(win_end_0b + 1) / fs_,
-                 N_total_);
+    // 当前窗 debug 上下文，只用于 FOCUS_WIN 控制保存/打印
+WindowDebugContext debug_ctx;
+debug_ctx.win_id = focus_win_id;
+debug_ctx.start_sample = win_start_0b;
+debug_ctx.end_sample = win_end_0b + 1;
+debug_ctx.t_start_sec = static_cast<double>(win_start_0b) / static_cast<double>(fs_);
+debug_ctx.t_end_sec = static_cast<double>(win_end_0b + 1) / static_cast<double>(fs_);
+
+const bool focus_log_enabled = DebugDumpControl::ShouldDump(focus_win_id);
+if (focus_log_enabled) {
+    std::cout << "[FOCUS_WIN_STDOUT] win=" << focus_win_id
+              << " win_range=[" << debug_ctx.t_start_sec
+              << "," << debug_ctx.t_end_sec
+              << ") sample=[" << debug_ctx.start_sample
+              << "," << debug_ctx.end_sample
+              << ")" << std::endl;
+}
+if (focus_log_enabled) {
+    std::ostringstream focus_oss;
+    focus_oss << "win=" << focus_win_id << "\n"
+              << "win_start_sec=" << debug_ctx.t_start_sec << "\n"
+              << "win_end_sec=" << debug_ctx.t_end_sec << "\n"
+              << "start_sample=" << debug_ctx.start_sample << "\n"
+              << "end_sample=" << debug_ctx.end_sample << "\n";
+
+    std::ostringstream focus_dir;
+    focus_dir << DebugDump::Root() << "/focus_windows/win_"
+              << std::setw(6) << std::setfill('0') << focus_win_id;
+
+    DebugDump::SaveText(focus_dir.str(), "focus_context", focus_oss.str());
+}
+// LOGGER_DEBUG("窗 {} | 范围 [{:.2f}, {:.2f}) s | 缓冲长度: {} | focus={}",
+//              focus_win_id,
+//              debug_ctx.t_start_sec,
+//              debug_ctx.t_end_sec,
+//              N_total_,
+//              focus_log_enabled ? 1 : 0);
 
     // -------- 1) SingleWindowProcessor --------
     SingleWindowResult sw_result;
     try {
-        sw_result = single_proc_.Process(ecg_win, fs_);
+        sw_result = single_proc_.Process(ecg_win, fs_, debug_ctx);
     } catch (const std::exception& ex) {
-        LOGGER_ERROR("SingleWindowProcessor failed at win {}: {}", k + 1, ex.what());
+        LOGGER_ERROR("SingleWindowProcessor failed at win {} [{:.3f},{:.3f}) s: {}",
+                    focus_win_id,
+                    debug_ctx.t_start_sec,
+                    debug_ctx.t_end_sec,
+                    ex.what());
         win_diag_.push_back(WinDiag{});
         win_count_++;
         inc_result.win_index = k;
         return inc_result;
     }
-
-    LOGGER_INFO("win {} single-window total_time={:.6f}s", k + 1, sw_result.total_time);
-    for (size_t i = 0; i < sw_result.stage_names.size() && i < sw_result.stage_times.size(); ++i) {
-        LOGGER_INFO("win {} stage {} time={:.6f}s",
-                    k + 1,
-                    sw_result.stage_names[i],
-                    sw_result.stage_times[i]);
-    }
-
         // -------- 2) 输出区间与调试工具 --------
         // int out_local_start  = off_win_ - off_step_;
         // int out_global_start = win_end_1b - off_step_;
@@ -1074,6 +1104,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
         const int out_local_start = off_win_ - (kOutputDelaySteps + 1) * off_step_;
         const int out_local_end = out_local_start + off_step_;
         const int out_global_start = win_start_0b + out_local_start;
+        
         if (out_local_start < 0 || out_local_end > off_win_) {
             LOGGER_ERROR(
                 "Invalid output segment: delay_steps={} out_local=[{}, {}) off_win={} off_step={}",
@@ -1083,25 +1114,11 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
                 off_win_,
                 off_step_
             );
-
+        
             inc_result.win_index = k;
             return inc_result;
         }
-    
-        const int focus_win_id = static_cast<int>(k + 1);
-    
-        auto is_focus_win = [](int w) {
-            return
-                // [30,35) 附近
-                (w >= 1 && w <= 4) ||
         
-                // [315,320) 附近
-                (w >= 59 && w <= 66) ||
-        
-                // [545,550) 附近
-                (w >= 105 && w <= 112);
-        };
-    
         auto vec_to_string = [](const std::vector<int>& v) {
             std::ostringstream oss;
             oss << "[";
@@ -1147,7 +1164,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
                 qrs_new.end());
         };
     
-        if (is_focus_win(focus_win_id)) {
+        if (focus_log_enabled) {
             LOGGER_INFO(
                 "[FOCUS_PRE_SELECT] win={} win_range=[{:.3f},{:.3f}) out_range=[{:.3f},{:.3f}) "
                 "yt1_shape={}x{} qrscf={} qrsM={} yc_count={} refer_count={} qrscf_count={} "
@@ -1181,7 +1198,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
             prev_stable_bpm = sw_result.hr_med;
         }
         std::vector<SourceDiag> source_diags;
-        if (is_focus_win(focus_win_id)) {
+        if (focus_log_enabled) {
             source_diags = BuildSourceDiagLite(
                 sw_result.yt1,
                 sw_result.qrscf,
@@ -1195,7 +1212,7 @@ IncrementalWindowResult OfflineSlidingProcessor::ProcessOneWindow(
         if (!fetal_source_valid) {
             LOGGER_WARN("窗 {}: 未选出有效胎心源, 本窗跳过胎儿信号拼接，但继续保留母亲QRS/母亲ECG/QRS诊断", k + 1);
     
-            if (is_focus_win(focus_win_id)) {
+            if (focus_log_enabled) {
                 LOGGER_WARN(
                     "[FOCUS_SKIP] win={} skipped_after_SelectBestFecg "
                     "yt1_shape={}x{} qrscf={} qrsM={} best_idx={}",
@@ -1341,7 +1358,7 @@ if (reject_fetal_qrs) {
 }
 
 // -------- Focus window QRS debug: Release模式轻量日志 --------
-if (is_focus_win(focus_win_id)) {
+if (focus_log_enabled) {
     LOGGER_INFO(
         "[FOCUS_WIN] win={}  output_delay_steps={} fetal_source_valid={} best_idx={} "
         "win_range=[{:.3f},{:.3f}) out_range=[{:.3f},{:.3f}) "

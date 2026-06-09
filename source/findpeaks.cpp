@@ -81,13 +81,13 @@ void getAllPeaks(const MatrixXf &y,MatrixXi &iPk){
 
     if(MatrixXiindex(iTemp,iNeq)) return;
 
-    MatrixXr ytt;
-    if(MatrixXrindex(yTemp,iTemp,ytt)) return;
+    MatrixXf ytt;
+    if(MatrixXfindex(yTemp,iTemp,ytt)) return;
 
-    MatrixXr yt = ytt.bottomRows(ytt.rows()-1) - ytt.topRows(ytt.rows()-1);
-    MatrixXr s = yt.array().sign();
+    MatrixXf yt = ytt.bottomRows(ytt.rows()-1) - ytt.topRows(ytt.rows()-1);
+    MatrixXf s = yt.array().sign();
 
-    MatrixXi iMax = find_loc((-1*(s.bottomRows(s.rows()-1) - s.topRows(s.rows()-1))).cast<Real>());
+    MatrixXi iMax = find_loc((-1*(s.bottomRows(s.rows()-1) - s.topRows(s.rows()-1))).cast<float>());
 
     // 这里显式 +1 用 array
     iMax = iMax.array() + 1;
@@ -104,8 +104,8 @@ void removePeaksBelowMinPeakHeight(const MatrixXf &y,MatrixXi &iPk,float th){
     }
 }
 
-void removePeaksBelowThreshold(const MatrixXr &y, MatrixXi &iPk){
-    MatrixXr base = MatrixXr::Zero(iPk.rows(),1);
+void removePeaksBelowThreshold(const MatrixXf &y, MatrixXi &iPk){
+    MatrixXf base = MatrixXf::Zero(iPk.rows(),1);
     for(int i=0;i<iPk.rows();i++){
         if(y(iPk(i,0)-1,0)>y(iPk(i,0)+1,0))
             base(i,0)=y(iPk(i,0)-1,0);
